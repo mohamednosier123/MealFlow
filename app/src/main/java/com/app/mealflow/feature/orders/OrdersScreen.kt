@@ -1,0 +1,112 @@
+package com.app.mealflow.feature.orders
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.app.mealflow.AppContainer
+import com.app.mealflow.R
+import com.app.mealflow.core.network.GroupSummaryDto
+import com.app.mealflow.core.ui.FormField
+import com.app.mealflow.core.ui.ScreenScaffold
+import com.app.mealflow.core.ui.SectionCard
+import com.app.mealflow.core.ui.SectionTitle
+import com.app.mealflow.core.ui.StateContent
+import com.app.mealflow.core.ui.StatusChip
+import com.app.mealflow.core.ui.formatInstant
+import com.app.mealflow.core.ui.label
+import com.app.mealflow.core.ui.rememberActions
+import com.app.mealflow.core.ui.rememberLoader
+import kotlinx.coroutines.delay
+
+@Composable
+fun OrdersScreen(container: AppContainer, onOpenOrder: (String) -> Unit, onOpenGroup: (String) -> Unit, onBrowse: () -> Unit) {
+    val vm = rememberLoader("my-orders") { container.groups.ordersOverview() }
+    LaunchedEffect(Unit) { while (true) { delay(15_000); vm.load() } }   // keeps statuses fresh while the screen is open
+    var showJoin by remember { mutableStateOf(false) }
+    val actions = rememberActions()
+
+    ScreenScaffold(
+        title = stringResource(R.string.orders_title),
+        actions = { IconButton(onClick = vm::load) { Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh)) } },
+    ) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { data ->
+            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = onBrowse, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.order_now)) }
+                        OutlinedButton(onClick = { showJoin = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.join_with_code)) }
+                    }
+                }
+                if (data.groups.isNotEmpty()) {
+                    item { SectionTitle(stringResource(R.string.group_orders_title)) }
+                    items(data.groups, key = { "g-" + it.id }) { GroupRow(it, onClick = { onOpenGroup(it.id) }) }
+                }
+                item { SectionTitle(stringResource(R.string.orders_title)) }
+                if (data.orders.isEmpty()) {
+                    item { Text(stringResource(R.string.no_orders), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                items(data.orders, key = { it.id }) { OrderRow(it, onClick = { onOpenOrder(it.id) }) }
+            }
+        }
+    }
+
+    if (showJoin) {
+        var code by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showJoin = false },
+            title = { Text(stringResource(R.string.join_with_code)) },
+            text = { FormField(code, { code = it.uppercase().take(12) }, stringResource(R.string.code_hint)) },
+            confirmButton = {
+                TextButton(
+                    enabled = code.length >= 4,
+                    onClick = { actions.run(onSuccess = { showJoin = false }) { onOpenGroup(container.groups.join(code).id) } },
+                ) { Text(stringResource(R.string.join)) }
+            },
+            dismissButton = { TextButton(onClick = { showJoin = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun GroupRow(g: GroupSummaryDto, onClick: () -> Unit) {
+    SectionCard(Modifier.clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(g.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            StatusChip(statusLabel(g.status), statusColor(g.status))
+        }
+        Text(
+            stringResource(R.string.people_count, g.memberCount) + "  -  " + stringResource(R.string.items_count, g.itemCount),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        g.closesAt?.let { Text(stringResource(R.string.group_deadline_label,it),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error) }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(formatInstant(g.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(g.myPays.label(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+    }
+}

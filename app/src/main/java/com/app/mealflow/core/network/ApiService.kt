@@ -1,0 +1,153 @@
+package com.app.mealflow.core.network
+
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.PATCH
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+interface ApiService {
+    @POST("api/v1/payments") suspend fun createPayment(@Body request: CreatePaymentRequest): PaymentIntentDto
+    @GET("api/v1/payments/orders/{orderId}/balance") suspend fun paymentBalance(@Path("orderId") orderId: String): PaymentBalanceDto
+    @POST("api/v1/payments/orders/{orderId}/cancel-pending") suspend fun cancelPendingPayment(@Path("orderId") orderId: String)
+    @GET("api/v1/admin/audit") suspend fun auditEvents(@Query("limit") limit: Int = 200,@Query("action") action: String? = null,@Query("resourceType") resourceType: String? = null,@Query("from") from: String? = null,@Query("to") to: String? = null): List<AuditEventDto>
+    @GET("api/v1/payments/pending") suspend fun pendingPayments(): List<PendingPaymentDto>
+    @POST("api/v1/payments/{id}/confirm-settlement") suspend fun confirmSettlement(@Path("id") id: String,@Body request: ConfirmSettlementRequest): PaymentIntentDto
+
+    @GET("api/v1/me/food-preferences") suspend fun foodPreferences(): FoodPreferencesDto
+    @PUT("api/v1/me/food-preferences") suspend fun updateFoodPreferences(@Body request: FoodPreferencesRequest)
+    @GET("api/v1/me/nutrition/daily") suspend fun dailyNutrition(@Query("date") date: String? = null): DailyNutritionDto
+    @GET("api/v1/me/recommendations") suspend fun recommendations(@Query("limit") limit: Int = 10): List<RecommendationDto>
+    @GET("api/v1/menu-items/{id}/nutrition") suspend fun nutrition(@Path("id") id: String): NutritionDto
+    @PUT("api/v1/menu-items/{id}/nutrition") suspend fun updateNutrition(@Path("id") id: String, @Body request: NutritionRequest): NutritionDto
+    @POST("api/v1/menu-items/{id}/nutrition/verify") suspend fun verifyNutrition(@Path("id") id: String)
+
+    @POST("api/v1/auth/login") suspend fun login(@Body request: LoginRequest): LoginResponse
+    @POST("api/v1/auth/refresh") suspend fun refresh(@Body request: RefreshRequest): RefreshResponse
+    @POST("api/v1/auth/logout") suspend fun logout(@Body request: LogoutRequest)
+    @POST("api/v1/auth/forgot-password") suspend fun forgotPassword(@Body request: ForgotPasswordRequest): GenericMessageDto
+    @POST("api/v1/auth/reset-password") suspend fun resetPassword(@Body request: ResetPasswordRequest): GenericMessageDto
+
+    @GET("api/v1/employees/me") suspend fun me(): EmployeeDto
+    @GET("api/v1/me/wallet") suspend fun wallet(): WalletDto
+    @GET("api/v1/me/ledger") suspend fun ledger(@Query("page") page: Int, @Query("size") size: Int): List<LedgerEntryDto>
+
+    @GET("api/v1/vendors") suspend fun vendors(): List<VendorDto>
+    @GET("api/v1/vendors/{id}/menu") suspend fun menu(@Path("id") id: String): MenuDto
+    @GET("api/v1/menu-items/{id}/options") suspend fun itemOptions(@Path("id") id: String): List<OptionGroupDto>
+    @POST("api/v1/menu-items/{id}/option-groups") suspend fun createOptionGroup(@Path("id") id: String, @Body request: CreateOptionGroupRequest): OptionGroupDto
+    @POST("api/v1/option-groups/{id}/options") suspend fun createOption(@Path("id") id: String, @Body request: CreateOptionRequest): OptionDto
+    @DELETE("api/v1/option-groups/{id}") suspend fun deleteOptionGroup(@Path("id") id: String)
+    @POST("api/v1/settlements/vendors/preview") suspend fun previewVendorSettlement(@Body request: VendorSettlementPeriodRequest): VendorSettlementPreviewDto
+    @POST("api/v1/settlements/vendors") suspend fun createVendorSettlement(@Body request: VendorSettlementPeriodRequest): VendorSettlementDto
+    @GET("api/v1/settlements/vendors") suspend fun vendorSettlements(): List<VendorSettlementDto>
+    @POST("api/v1/settlements/vendors/{id}/approve") suspend fun approveVendorSettlement(@Path("id") id: String): VendorSettlementDto
+    @POST("api/v1/settlements/vendors/{id}/pay") suspend fun payVendorSettlement(@Path("id") id: String, @Body request: VendorSettlementPayRequest): VendorSettlementDto
+    @POST("api/v1/settlements/vendors/{id}/void") suspend fun voidVendorSettlement(@Path("id") id: String, @Body request: VendorSettlementVoidRequest): VendorSettlementDto
+
+    @POST("api/v1/orders/quote") suspend fun quote(@Body request: PlaceOrderRequest): OrderQuoteDto
+    @POST("api/v1/orders") suspend fun placeOrder(@Body request: PlaceOrderRequest, @Header("Idempotency-Key") key: String): OrderDto
+    @GET("api/v1/orders/mine") suspend fun myOrders(@Query("page") page: Int, @Query("size") size: Int): List<OrderDto>
+    @GET("api/v1/orders/{id}") suspend fun order(@Path("id") id: String): OrderDto
+    @POST("api/v1/orders/{id}/cancel-mine") suspend fun cancelMine(@Path("id") id: String): OrderDto
+
+    @GET("api/v1/orders") suspend fun allOrders(@Query("status") status: String?, @Query("page") page: Int, @Query("size") size: Int): List<OrderDto>
+    @POST("api/v1/orders/{id}/{action}") suspend fun orderAction(@Path("id") id: String, @Path("action") action: String): OrderDto
+
+    @GET("api/v1/employees") suspend fun employees(): List<EmployeeDto>
+    @GET("api/v1/employees/drivers") suspend fun drivers(): List<EmployeeDto>
+    @POST("api/v1/employees") suspend fun addEmployee(@Body request: AddEmployeeRequest): EmployeeDto
+    @GET("api/v1/departments") suspend fun departments(): List<DepartmentDto>
+    @POST("api/v1/departments") suspend fun addDepartment(@Body request: NameRequest): DepartmentDto
+
+    @GET("api/v1/subsidy-policies") suspend fun policies(): List<PolicyDto>
+    @POST("api/v1/subsidy-policies") suspend fun createPolicy(@Body request: CreatePolicyRequest): PolicyDto
+    @DELETE("api/v1/subsidy-policies/{id}") suspend fun deactivatePolicy(@Path("id") id: String)
+    @PUT("api/v1/allowances/company") suspend fun setCompanyAllowance(@Body request: AllowanceRequest)
+
+    @GET("api/v1/inventory/vendors/{vendorId}/stock") suspend fun stock(@Path("vendorId") vendorId: String): List<StockDto>
+    @GET("api/v1/inventory/stock/{stockId}/movements") suspend fun stockMovements(@Path("stockId") stockId: String): List<StockMovementDto>
+    @POST("api/v1/inventory/vendors/{vendorId}/stock") suspend fun createStock(@Path("vendorId") vendorId: String, @Body request: CreateStockRequest): StockDto
+    @POST("api/v1/inventory/stock/{stockId}/adjustments") suspend fun adjustStock(@Path("stockId") stockId: String, @Body request: StockAdjustmentRequest): StockMovementDto
+    @GET("api/v1/inventory/vendors/{vendorId}/menu-items/{menuItemId}/recipe") suspend fun menuRecipe(@Path("vendorId") vendorId: String,@Path("menuItemId") menuItemId: String): List<RecipeComponentDto>
+    @PUT("api/v1/inventory/vendors/{vendorId}/menu-items/{menuItemId}/recipe") suspend fun replaceMenuRecipe(@Path("vendorId") vendorId: String,@Path("menuItemId") menuItemId: String,@Body request: RecipeRequest): List<RecipeComponentDto>
+
+    @POST("api/v1/vendors") suspend fun createVendor(@Body request: CreateVendorRequest): VendorDto
+    @PATCH("api/v1/vendors/{id}/active") suspend fun setVendorActive(@Path("id") id: String, @Body request: ActiveRequest)
+    @POST("api/v1/vendors/{id}/categories") suspend fun addCategory(@Path("id") id: String, @Body request: NameRequest): CategoryDto
+    @POST("api/v1/vendors/{id}/items") suspend fun addItem(@Path("id") id: String, @Body request: CreateItemRequest): MenuItemDto
+    @PATCH("api/v1/menu-items/{id}") suspend fun updateItem(@Path("id") id: String, @Body request: UpdateItemRequest): MenuItemDto
+
+    @GET("api/v1/employees/directory") suspend fun directory(): List<DirectoryEntryDto>
+    @POST("api/v1/group-orders") suspend fun createGroup(@Body request: CreateGroupRequest): GroupOrderDto
+    @POST("api/v1/group-orders/join") suspend fun joinGroup(@Body request: JoinGroupRequest): GroupOrderDto
+    @GET("api/v1/group-orders/mine") suspend fun myGroups(@Query("page") page: Int, @Query("size") size: Int): List<GroupSummaryDto>
+    @GET("api/v1/group-orders/{id}") suspend fun group(@Path("id") id: String): GroupOrderDto
+    @POST("api/v1/group-orders/{id}/invite") suspend fun inviteToGroup(@Path("id") id: String, @Body request: InviteRequest): GroupOrderDto
+    @PUT("api/v1/group-orders/{id}/my-items") suspend fun setMyItems(@Path("id") id: String, @Body request: MyItemsRequest): GroupOrderDto
+    @POST("api/v1/group-orders/{id}/confirm") suspend fun confirmGroup(@Path("id") id: String): GroupOrderDto
+    @POST("api/v1/group-orders/{id}/cancel-mine") suspend fun cancelGroup(@Path("id") id: String): GroupOrderDto
+    @GET("api/v1/group-orders") suspend fun allGroups(@Query("status") status: String?, @Query("page") page: Int, @Query("size") size: Int): List<GroupOrderDto>
+    @POST("api/v1/group-orders/{id}/{action}") suspend fun groupAction(@Path("id") id: String, @Path("action") action: String): GroupOrderDto
+
+    @GET("api/v1/me/notification-preferences") suspend fun notificationPreferences(): List<NotificationPreferenceDto>
+    @PUT("api/v1/me/notification-preferences") suspend fun updateNotificationPreference(@Body request: NotificationPreferenceRequest)
+    @GET("api/v1/notifications") suspend fun notifications(@Query("page") page: Int, @Query("size") size: Int): List<NotificationDto>
+    @GET("api/v1/notifications/unread-count") suspend fun unreadCount(): UnreadDto
+    @POST("api/v1/notifications/{id}/read") suspend fun markNotificationRead(@Path("id") id: String)
+    @POST("api/v1/notifications/read-all") suspend fun markAllNotificationsRead()
+    @PUT("api/v1/me/device") suspend fun registerDevice(@Body request: DeviceRequest)
+
+    @GET("api/v1/group-orders/{id}/messages") suspend fun groupMessages(@Path("id") id: String, @Query("after") after: String?): List<ChatMessageDto>
+    @POST("api/v1/group-orders/{id}/messages") suspend fun sendGroupMessage(@Path("id") id: String, @Body request: SendMessageRequest): ChatMessageDto
+    @POST("api/v1/group-orders/{id}/nudge") suspend fun nudgeGroup(@Path("id") id: String)
+
+    @POST("api/v1/ai/chat") suspend fun assistantChat(@Body request: AssistantChatRequest): AssistantReplyDto
+    @GET("api/v1/ai/history") suspend fun assistantHistory(): List<AssistantMessageDto>
+    @DELETE("api/v1/ai/history") suspend fun clearAssistantHistory()
+    @POST("api/v1/ai/drafts/{id}/confirm") suspend fun confirmDraft(@Path("id") id: String): ConfirmedDto
+
+    @POST("api/v1/group-orders/from-order/{orderId}") suspend fun shareOrder(@Path("orderId") orderId: String): GroupOrderDto
+    @PATCH("api/v1/vendors/{id}/phone") suspend fun setVendorPhone(@Path("id") id: String, @Body request: PhoneRequest)
+
+    @POST("api/v1/orders/{id}/calls") suspend fun startOrderCall(@Path("id") id: String, @Body request: StartCallRequest): CallDto
+    @POST("api/v1/group-orders/{id}/calls") suspend fun startGroupCall(@Path("id") id: String, @Body request: StartCallRequest): CallDto
+    @GET("api/v1/orders/{id}/calls") suspend fun orderCalls(@Path("id") id: String): List<CallDto>
+    @GET("api/v1/group-orders/{id}/calls") suspend fun groupCalls(@Path("id") id: String): List<CallDto>
+    @POST("api/v1/calls/{id}/answer") suspend fun answerCall(@Path("id") id: String): CallDto
+    @POST("api/v1/calls/{id}/end") suspend fun endCall(@Path("id") id: String): CallDto
+    @POST("api/v1/ai/calls/{id}/analyze") suspend fun analyzeCall(@Path("id") id: String, @Body request: CallNoteRequest): CallAnalysisDto
+
+    @POST("api/v1/companies") suspend fun registerCompany(@Body request: RegisterCompanyRequest): CompanyDto
+
+    @GET("api/v1/buffets") suspend fun buffets(): List<BuffetSessionDto>
+    @GET("api/v1/buffets/me/buffet-reservations") suspend fun myBuffetReservations(): List<MyBuffetReservationDto>
+    @POST("api/v1/buffets/{sessionId}/reservations/{reservationId}/cancel") suspend fun cancelBuffetReservation(
+        @Path("sessionId") sessionId: String,@Path("reservationId") reservationId: String
+    )
+    @POST("api/v1/buffets") suspend fun createBuffet(@Body request: CreateBuffetRequest): BuffetSessionDto
+    @GET("api/v1/buffets/{id}/items") suspend fun buffetItems(@Path("id") id: String): List<BuffetItemDto>
+    @POST("api/v1/buffets/{id}/items") suspend fun addBuffetItem(@Path("id") id: String, @Body request: CreateBuffetItemRequest): BuffetItemDto
+    @POST("api/v1/buffets/{id}/reserve") suspend fun reserveBuffet(@Path("id") id: String, @Body request: BuffetReservationRequest): BuffetReservationDto
+    @POST("api/v1/orders/{orderId}/delivery/assign") suspend fun assignDelivery(@Path("orderId") orderId: String, @Body request: AssignDeliveryRequest): DeliveryTrackingDto
+    @GET("api/v1/orders/{orderId}/tracking") suspend fun deliveryTracking(@Path("orderId") orderId: String): DeliveryTrackingDto
+    @GET("api/v1/driver/deliveries") suspend fun driverDeliveries(): List<DriverDeliveryDto>
+    @POST("api/v1/driver/deliveries/{id}/location") suspend fun updateDriverLocation(@Path("id") id: String, @Body request: DriverLocationRequest)
+    @POST("api/v1/driver/deliveries/{id}/status") suspend fun updateDriverStatus(@Path("id") id: String, @Body request: DriverStatusRequest)
+    @GET("api/v1/reports/orders/summary") suspend fun orderReportSummary(): OrderReportSummaryDto
+    @GET("api/v1/reports/orders/by-department") suspend fun orderReportByDepartment(): List<ReportDimensionDto>
+    @GET("api/v1/reports/orders/by-vendor") suspend fun orderReportByVendor(): List<ReportDimensionDto>
+    @GET("api/v1/team-polls") suspend fun teamPolls(): List<TeamPollDto>
+    @POST("api/v1/team-polls") suspend fun createTeamPoll(@Body request: CreateTeamPollRequest): TeamPollDto
+    @POST("api/v1/team-polls/{id}/vote") suspend fun voteTeamPoll(@Path("id") id: String, @Body request: VoteTeamPollRequest)
+    @GET("api/v1/recurring-orders") suspend fun recurringOrders(): List<RecurringOrderDto>
+    @POST("api/v1/recurring-orders") suspend fun createRecurringOrder(@Body request: CreateRecurringOrderRequest): RecurringOrderDto
+    @POST("api/v1/recurring-orders/{id}/deactivate") suspend fun deactivateRecurringOrder(@Path("id") id: String)
+
+}
+
+@kotlinx.serialization.Serializable data class StockMovementDto(val id: String, val stockItemId: String, val movementType: String, val quantity: Double, val balanceAfter: Double, val reason: String? = null, val idempotencyKey: String, val createdAt: String)

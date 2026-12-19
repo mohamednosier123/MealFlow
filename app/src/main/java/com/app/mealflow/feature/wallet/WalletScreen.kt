@@ -1,0 +1,101 @@
+package com.app.mealflow.feature.wallet
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.app.mealflow.AppContainer
+import com.app.mealflow.R
+import com.app.mealflow.core.network.LedgerEntryDto
+import com.app.mealflow.core.network.userMessage
+import com.app.mealflow.core.ui.EmptyView
+import com.app.mealflow.core.ui.ScreenScaffold
+import com.app.mealflow.core.ui.SectionTitle
+import com.app.mealflow.core.ui.StateContent
+import com.app.mealflow.core.ui.formatInstant
+import com.app.mealflow.core.ui.label
+import com.app.mealflow.core.ui.rememberLoader
+import com.app.mealflow.feature.home.WalletSummary
+
+private const val PAGE_SIZE = 20
+
+@Composable
+fun WalletScreen(container: AppContainer, onBack: () -> Unit) {
+    val summary = rememberLoader("wallet") { container.wallet.wallet() }
+    var entries by remember { mutableStateOf<List<LedgerEntryDto>>(emptyList()) }
+    var page by remember { mutableStateOf(0) }
+    var hasMore by remember { mutableStateOf(false) }
+    var loaded by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+
+    LaunchedEffect(page) {
+        try {
+            val next = container.wallet.ledger(page, PAGE_SIZE)
+            entries = if (page == 0) next else entries + next
+            hasMore = next.size == PAGE_SIZE
+            error = null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e.userMessage(context)
+        }
+        loaded = true
+    }
+
+    ScreenScaffold(title = stringResource(R.string.wallet_title), onBack = onBack) { padding ->
+        StateContent(summary, Modifier.padding(padding)) { wallet ->
+            LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                item { WalletSummary(wallet) }
+                item { SectionTitle(stringResource(R.string.history_title)) }
+                if (loaded && entries.isEmpty() && error == null) item { EmptyView(stringResource(R.string.no_history), Modifier.padding(24.dp)) }
+                error?.let { msg -> item { Text(msg, color = MaterialTheme.colorScheme.error) } }
+                items(entries, key = { it.transactionId + it.type + it.amount.amount + it.createdAt }) { EntryRow(it) }
+                if (hasMore) item { OutlinedButton(onClick = { page += 1 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.load_more)) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EntryRow(e: LedgerEntryDto) {
+    val label = stringResource(
+        when (e.type) {
+            "ORDER_CHARGE" -> R.string.tx_ORDER_CHARGE
+            "EMPLOYEE_PAYMENT" -> R.string.tx_EMPLOYEE_PAYMENT
+            "CASH_COLLECTION" -> R.string.tx_CASH_COLLECTION
+            "REFUND" -> R.string.tx_REFUND
+            "CANCELLATION_ADJUSTMENT" -> R.string.tx_CANCELLATION_ADJUSTMENT
+            "CORRECTION" -> R.string.tx_CORRECTION
+            "VENDOR_SETTLEMENT" -> R.string.tx_VENDOR_SETTLEMENT
+            else -> R.string.err_generic
+        },
+    )
+    val credit = e.amount.amount.startsWith("-")   // money coming off what I owe
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        androidx.compose.foundation.layout.Column {
+            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(formatInstant(e.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(
+            e.amount.label(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+            color = if (credit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}

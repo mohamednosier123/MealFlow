@@ -1,0 +1,253 @@
+package com.app.mealflow.core.data
+
+import com.app.mealflow.core.network.*
+import java.util.UUID
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import retrofit2.HttpException
+
+data class HomeData(val me: EmployeeDto?, val wallet: WalletDto?, val recentOrders: List<OrderDto>)
+
+class AuthRepository(private val api: ApiService, private val store: SessionStore) {
+    val session = store.session
+
+    suspend fun login(email: String, password: String) {
+        val r = api.login(LoginRequest(email.trim(), password))
+        store.save(r.token, r.roles, r.refreshToken)
+    }
+
+    suspend fun refresh(): Boolean {
+        val current=store.session.first() ?: return false
+        val refresh=current.refreshToken ?: return false
+        return try {
+            val next=api.refresh(RefreshRequest(refresh))
+            store.save(next.token,next.roles,next.refreshToken)
+            true
+        } catch (_: Exception) { store.clear(); false }
+    }
+    suspend fun logout() {
+        val refresh=store.session.first()?.refreshToken
+        try { if(!refresh.isNullOrBlank()) api.logout(LogoutRequest(refresh)) } finally { store.clear() }
+    }
+    suspend fun forgotPassword(email: String)=api.forgotPassword(ForgotPasswordRequest(email.trim()))
+    suspend fun resetPassword(token: String,password: String)=api.resetPassword(ResetPasswordRequest(token,password))
+
+    /** Platform administrators have no employee profile: that is a normal state, not an error. */
+    suspend fun home(): HomeData {
+        val me = try { api.me() } catch (e: HttpException) { if (e.code() == 404) null else throw e }
+        if (me == null) return HomeData(null, null, emptyList())
+        return coroutineScope {
+            val wallet = async { api.wallet() }
+            val orders = async { api.myOrders(0, 3) }
+            HomeData(me, wallet.await(), orders.await())
+        }
+    }
+
+    suspend fun me(): EmployeeDto? = try { api.me() } catch (e: HttpException) { if (e.code() == 404) null else throw e }
+}
+
+class CatalogRepository(private val api: ApiService,private val cache: CatalogCache) {
+    suspend fun vendors(): List<VendorDto> = try {
+        val items=api.vendors()
+        cache.saveVendors(items)
+        items
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+      catch (e: Exception) { cache.loadVendors() ?: throw e }
+    suspend fun menu(vendorId: String): MenuDto = try {
+        val menu=api.menu(vendorId)
+        cache.saveMenu(vendorId,menu)
+        menu
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+      catch (e: Exception) { cache.loadMenu(vendorId) ?: throw e }
+
+    /** Sizes, add-ons and choices of one item. Empty for a plain item. Never cached: availability and price deltas must be fresh. */
+    suspend fun itemOptions(itemId: String): List<OptionGroupDto> = api.itemOptions(itemId)
+}
+
+class WalletRepository(private val api: ApiService) {
+    suspend fun wallet() = api.wallet()
+    suspend fun ledger(page: Int, size: Int = 20) = api.ledger(page, size)
+}
+
+class OrderRepository(private val api: ApiService) {
+    fun offlineRequest(cart: CartState, note: String?) = PlaceOrderRequest(
+        vendorId = requireNotNull(cart.vendor).id,
+        lines = cart.lines.map { OrderLineRequest(it.item.id, it.quantity, it.optionIds) },
+        note = note?.takeIf { it.isNotBlank() },
+    )
+
+    suspend fun quote(cart: CartState) = api.quote(offlineRequest(cart, null))
+
+    /** The key makes a retry (for example after a dropped connection) return the same order instead of charging twice. */
+    suspend fun place(cart: CartState, note: String?, idempotencyKey: String = UUID.randomUUID().toString()) =
+        api.placeOrder(offlineRequest(cart, note), idempotencyKey)
+    suspend fun placeQueued(request: PlaceOrderRequest, idempotencyKey: String) = api.placeOrder(request,idempotencyKey)
+
+    suspend fun mine(page: Int = 0, size: Int = 30) = api.myOrders(page, size)
+    suspend fun order(id: String) = api.order(id)
+    suspend fun cancel(id: String) = api.cancelMine(id)
+
+    /** Turns the order into a shared one (same items) so colleagues can add theirs. */
+    suspend fun share(id: String) = api.shareOrder(id)
+    suspend fun all(status: String?) = api.allOrders(status, 0, 50)
+    suspend fun action(id: String, action: String) = api.orderAction(id, action)
+}
+
+class AdminRepository(private val api: ApiService) {
+    suspend fun createOptionGroup(itemId: String, name: String, multi: Boolean, required: Boolean, maxSelect: Int) =
+        api.createOptionGroup(itemId, CreateOptionGroupRequest(name, multi, required, if (required) 1 else 0, if (multi) maxSelect else 1))
+    suspend fun createOption(groupId: String, name: String, priceDelta: String) = api.createOption(groupId, CreateOptionRequest(name, priceDelta))
+    suspend fun deleteOptionGroup(groupId: String) = api.deleteOptionGroup(groupId)
+    suspend fun employees() = api.employees()
+    suspend fun drivers() = api.drivers()
+    suspend fun departments() = api.departments()
+    suspend fun addEmployee(r: AddEmployeeRequest) = api.addEmployee(r)
+    suspend fun addDepartment(name: String) = api.addDepartment(NameRequest(name))
+    suspend fun policies() = api.policies()
+    suspend fun createPolicy(r: CreatePolicyRequest) = api.createPolicy(r)
+    suspend fun deactivatePolicy(id: String) = api.deactivatePolicy(id)
+    suspend fun setCompanyAllowance(r: AllowanceRequest) = api.setCompanyAllowance(r)
+    suspend fun setVendorPhone(id: String, phone: String?) = api.setVendorPhone(id, PhoneRequest(phone))
+    suspend fun createVendor(r: CreateVendorRequest) = api.createVendor(r)
+    suspend fun setVendorActive(id: String, active: Boolean) = api.setVendorActive(id, ActiveRequest(active))
+    suspend fun addCategory(vendorId: String, name: String) = api.addCategory(vendorId, NameRequest(name))
+    suspend fun addItem(vendorId: String, r: CreateItemRequest) = api.addItem(vendorId, r)
+    suspend fun updateItem(itemId: String, r: UpdateItemRequest) = api.updateItem(itemId, r)
+    suspend fun registerCompany(r: RegisterCompanyRequest) = api.registerCompany(r)
+}
+
+data class OrdersData(val orders: List<OrderDto>, val groups: List<GroupSummaryDto>)
+
+class GroupRepository(private val api: ApiService, private val orders: OrderRepository) {
+    suspend fun create(vendorId: String, title: String?,closesAt: String? = null) =
+        api.createGroup(CreateGroupRequest(vendorId,title?.takeIf { it.isNotBlank() },closesAt?.takeIf { it.isNotBlank() }))
+    suspend fun join(code: String) = api.joinGroup(JoinGroupRequest(code.trim()))
+    suspend fun mine() = api.myGroups(0, 30)
+    suspend fun get(id: String) = api.group(id)
+    suspend fun invite(id: String, employeeId: String) = api.inviteToGroup(id, InviteRequest(employeeId))
+    suspend fun directory() = api.directory()
+    suspend fun messages(id: String, after: String?) = api.groupMessages(id, after)
+    suspend fun sendMessage(id: String, text: String) = api.sendGroupMessage(id, SendMessageRequest(text))
+    suspend fun nudge(id: String) = api.nudgeGroup(id)
+    suspend fun confirm(id: String) = api.confirmGroup(id)
+    suspend fun cancel(id: String) = api.cancelGroup(id)
+    suspend fun all(status: String?) = api.allGroups(status, 0, 50)
+    suspend fun action(id: String, action: String) = api.groupAction(id, action)
+
+    /** Replaces everything this person wants in the order; items not listed are removed (if the status allows it). */
+    suspend fun setMyItems(id: String, quantities: Map<String, Int>) =
+        api.setMyItems(id, MyItemsRequest(quantities.filterValues { it > 0 }.map { GroupItemRequest(it.key, it.value) }))
+
+    /** One screen shows both: my own orders and the shared orders I take part in. */
+    suspend fun ordersOverview(): OrdersData = coroutineScope {
+        val single = async { orders.mine() }
+        val shared = async { mine() }
+        OrdersData(single.await(), shared.await())
+    }
+}
+
+class NotificationsRepository(private val api: ApiService) {
+    suspend fun list(page: Int = 0) = api.notifications(page, 40)
+    suspend fun unread(): Long = api.unreadCount().count
+    suspend fun markRead(id: String) = api.markNotificationRead(id)
+    suspend fun markAllRead() = api.markAllNotificationsRead()
+    suspend fun preferences() = api.notificationPreferences()
+    suspend fun updatePreference(value: NotificationPreferenceDto) = api.updateNotificationPreference(NotificationPreferenceRequest(value.category,value.pushEnabled,value.inAppEnabled))
+}
+
+class AssistantRepository(private val api: ApiService) {
+    suspend fun chat(message: String) = api.assistantChat(AssistantChatRequest(message))
+    suspend fun history() = api.assistantHistory()
+    suspend fun clear() = api.clearAssistantHistory()
+
+    /** Pressing the button on the draft card is the only thing that places the order. */
+    suspend fun confirm(draftId: String) = api.confirmDraft(draftId)
+}
+
+/** Calls to the vendor about an order: by normal phone (the app dials) or inside the app (a call room the vendor joins). */
+class CallRepository(private val api: ApiService) {
+    suspend fun start(kind: String, targetId: String, channel: String): CallDto {
+        val request = StartCallRequest(channel)
+        return if (kind == "GROUP") api.startGroupCall(targetId, request) else api.startOrderCall(targetId, request)
+    }
+    suspend fun list(kind: String, targetId: String): List<CallDto> = if (kind == "GROUP") api.groupCalls(targetId) else api.orderCalls(targetId)
+    suspend fun answer(id: String) = api.answerCall(id)
+    suspend fun end(id: String) = api.endCall(id)
+
+    /** The person says what the vendor said; the assistant works out whether it was confirmed, delayed, refused ... and the minutes. */
+    suspend fun analyze(callId: String, note: String) = api.analyzeCall(callId, CallNoteRequest(note))
+}
+
+class InventoryRepository(private val api: ApiService) {
+    suspend fun list(vendorId: String) = api.stock(vendorId)
+    suspend fun create(vendorId: String, request: CreateStockRequest) = api.createStock(vendorId, request)
+    suspend fun movements(stockId: String) = api.stockMovements(stockId)
+    suspend fun adjust(stockId: String, delta: Double, reason: String, key: String) =
+        api.adjustStock(stockId, StockAdjustmentRequest(delta, reason, key))
+    suspend fun recipe(vendorId: String,menuItemId: String) = api.menuRecipe(vendorId,menuItemId)
+    suspend fun saveRecipe(vendorId: String,menuItemId: String,components: List<RecipeLineRequest>) = api.replaceMenuRecipe(vendorId,menuItemId,RecipeRequest(components))
+}
+
+
+class BuffetRepository(private val api: ApiService) {
+    suspend fun list() = api.buffets()
+    suspend fun myReservations() = api.myBuffetReservations()
+    suspend fun cancelReservation(sessionId: String,reservationId: String) = api.cancelBuffetReservation(sessionId,reservationId)
+    suspend fun create(request: CreateBuffetRequest) = api.createBuffet(request)
+    suspend fun items(id: String) = api.buffetItems(id)
+    suspend fun addItem(id: String, request: CreateBuffetItemRequest) = api.addBuffetItem(id, request)
+    suspend fun reserve(id: String, people: Int) = api.reserveBuffet(id, BuffetReservationRequest(people, java.util.UUID.randomUUID().toString()))
+}
+class ReportingRepository(private val api: ApiService) {
+    suspend fun summary() = api.orderReportSummary()
+    suspend fun byDepartment() = api.orderReportByDepartment()
+    suspend fun byVendor() = api.orderReportByVendor()
+    suspend fun polls() = api.teamPolls()
+    suspend fun createPoll(request: CreateTeamPollRequest) = api.createTeamPoll(request)
+    suspend fun vote(id: String, option: String) = api.voteTeamPoll(id, VoteTeamPollRequest(option))
+    suspend fun recurring() = api.recurringOrders()
+    suspend fun createRecurring(request: CreateRecurringOrderRequest) = api.createRecurringOrder(request)
+    suspend fun deactivateRecurring(id: String) = api.deactivateRecurringOrder(id)
+}
+
+class DeliveryRepository(private val api: ApiService) {
+    suspend fun tracking(orderId: String) = api.deliveryTracking(orderId)
+    suspend fun assign(orderId: String,driverUserId: String) = api.assignDelivery(orderId,AssignDeliveryRequest(driverUserId))
+    suspend fun myDeliveries() = api.driverDeliveries()
+    suspend fun updateLocation(id: String, latitude: Double, longitude: Double, accuracy: Double? = null) = api.updateDriverLocation(id,DriverLocationRequest(latitude,longitude,accuracy))
+    suspend fun updateStatus(id: String,status: String) = api.updateDriverStatus(id,DriverStatusRequest(status))
+}
+
+class NutritionRepository(private val api: ApiService) {
+    suspend fun preferences() = api.foodPreferences()
+    suspend fun updatePreferences(request: FoodPreferencesRequest) = api.updateFoodPreferences(request)
+    suspend fun recommendations(limit: Int = 10) = api.recommendations(limit)
+    suspend fun daily(date: String? = null) = api.dailyNutrition(date)
+    suspend fun nutrition(itemId: String) = api.nutrition(itemId)
+    suspend fun updateNutrition(itemId: String, request: NutritionRequest) = api.updateNutrition(itemId,request)
+    suspend fun verifyNutrition(itemId: String) = api.verifyNutrition(itemId)
+}
+
+class PaymentRepository(private val api: ApiService) {
+    suspend fun create(provider: String,amount: Double,orderId: String) =
+        api.createPayment(CreatePaymentRequest(provider,amount,"payment-$orderId-$provider",orderId))
+    suspend fun balance(orderId: String) = api.paymentBalance(orderId)
+    suspend fun cancelPending(orderId: String) = api.cancelPendingPayment(orderId)
+    suspend fun pending() = api.pendingPayments()
+    suspend fun confirm(id: String,reference: String) = api.confirmSettlement(id,ConfirmSettlementRequest(reference))
+
+    // vendor settlements: the server computes every amount from delivered orders
+    suspend fun previewVendorSettlement(vendorId: String,from: String,to: String,commissionRate: String) =
+        api.previewVendorSettlement(VendorSettlementPeriodRequest(vendorId,from,to,commissionRate))
+    suspend fun createVendorSettlement(vendorId: String,from: String,to: String,commissionRate: String) =
+        api.createVendorSettlement(VendorSettlementPeriodRequest(vendorId,from,to,commissionRate))
+    suspend fun vendorSettlements() = api.vendorSettlements()
+    suspend fun approveVendorSettlement(id: String) = api.approveVendorSettlement(id)
+    suspend fun payVendorSettlement(id: String,reference: String) = api.payVendorSettlement(id,VendorSettlementPayRequest(reference))
+    suspend fun voidVendorSettlement(id: String,reason: String) = api.voidVendorSettlement(id,VendorSettlementVoidRequest(reason))
+}
+
+class AuditRepository(private val api: ApiService) {
+    suspend fun events(limit: Int = 200,action: String? = null,resourceType: String? = null,from: String? = null,to: String? = null) = api.auditEvents(limit,action,resourceType,from,to)
+}

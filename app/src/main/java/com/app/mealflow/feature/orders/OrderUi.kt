@@ -1,0 +1,75 @@
+package com.app.mealflow.feature.orders
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import com.app.mealflow.R
+import com.app.mealflow.core.network.OrderDto
+import com.app.mealflow.core.ui.SectionCard
+import com.app.mealflow.core.ui.StatusChip
+import com.app.mealflow.core.ui.formatInstant
+import com.app.mealflow.core.ui.label
+
+@Composable
+fun statusLabel(status: String): String = stringResource(
+    when (status) {
+        "OPEN" -> R.string.status_OPEN
+        "SHARED" -> R.string.status_SHARED
+        "SUBMITTED" -> R.string.status_SUBMITTED
+        "ACCEPTED" -> R.string.status_ACCEPTED
+        "REJECTED" -> R.string.status_REJECTED
+        "CANCELLED" -> R.string.status_CANCELLED
+        "PREPARING" -> R.string.status_PREPARING
+        "READY" -> R.string.status_READY
+        "DELIVERED" -> R.string.status_DELIVERED
+        else -> R.string.err_generic
+    },
+)
+
+@Composable
+fun paymentLabel(status: String): String = stringResource(
+    when (status) {
+        "UNPAID" -> R.string.pay_UNPAID
+        "PARTIALLY_PAID" -> R.string.pay_PARTIALLY_PAID
+        "PAID" -> R.string.pay_PAID
+        "REFUND_PENDING" -> R.string.pay_REFUND_PENDING
+        "REFUNDED" -> R.string.pay_REFUNDED
+        else -> R.string.err_generic
+    },
+)
+
+fun statusColor(status: String): Color = when (status) {
+    "OPEN", "SHARED" -> Color(0xFF7B5EA7)
+    "SUBMITTED" -> Color(0xFF3A5BA0)
+    "ACCEPTED", "READY" -> Color(0xFF0B6E4F)
+    "PREPARING" -> Color(0xFFB85C00)
+    "REJECTED", "CANCELLED" -> Color(0xFFBA1A1A)
+    else -> Color(0xFF5B6470)
+}
+
+@Composable
+fun OrderRow(order: OrderDto, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    SectionCard(modifier.clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(order.vendorName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            StatusChip(statusLabel(order.status), statusColor(order.status))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column {
+                Text(formatInstant(order.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(order.lines.joinToString { "${it.quantity}x ${it.name}" + (it.options?.let { o -> " ($o)" } ?: "") }, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+            }
+            Text(order.employeePays.label(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+    }
+}

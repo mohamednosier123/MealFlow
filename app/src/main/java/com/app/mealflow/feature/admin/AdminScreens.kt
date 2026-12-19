@@ -1,0 +1,716 @@
+package com.app.mealflow.feature.admin
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.mealflow.AppContainer
+import com.app.mealflow.R
+import com.app.mealflow.core.network.*
+import com.app.mealflow.core.ui.EmptyView
+import com.app.mealflow.core.ui.FormColumn
+import com.app.mealflow.core.ui.FormField
+import com.app.mealflow.core.ui.LabeledRow
+import com.app.mealflow.core.ui.ScreenScaffold
+import com.app.mealflow.core.ui.SectionCard
+import com.app.mealflow.core.ui.StateContent
+import com.app.mealflow.core.ui.StatusChip
+import com.app.mealflow.core.ui.UiState
+import com.app.mealflow.core.ui.label
+import com.app.mealflow.core.ui.rememberActions
+import com.app.mealflow.core.ui.rememberLoader
+import com.app.mealflow.core.ui.toastOf
+import com.app.mealflow.feature.orders.statusColor
+import com.app.mealflow.feature.orders.statusLabel
+import com.app.mealflow.navigation.Routes
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+
+private val ListPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
+
+@Composable
+private fun FormDialog(
+    title: String,
+    confirmLabel: String,
+    enabled: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() } },
+        confirmButton = { TextButton(onClick = onConfirm, enabled = enabled) { Text(confirmLabel) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun AddAction(onClick: () -> Unit) {
+    IconButton(onClick = onClick) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add)) }
+}
+
+// ------------------------------------------------------------------ hub
+
+@Composable
+fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
+    val tiles = buildList {
+        if (session.isCompanyAdmin) {
+            add(R.string.admin_employees to Routes.AdminEmployees)
+            add(R.string.admin_departments to Routes.AdminDepartments)
+            add(R.string.admin_policies to Routes.AdminPolicies)
+            add(R.string.admin_allowance to Routes.AdminAllowance)
+            add(R.string.admin_reports to Routes.AdminReports)
+            add(R.string.admin_audit to Routes.AdminAudit)
+        }
+        if (session.isStaff) {
+            add(R.string.admin_catalog to Routes.AdminCatalog)
+            add(R.string.admin_inventory to Routes.AdminInventory)
+            add(R.string.admin_deliveries to Routes.AdminDeliveries)
+            add(R.string.admin_buffets to Routes.AdminBuffets)
+            add(R.string.admin_orders to Routes.AdminOrders)
+        }
+        if (session.isFinanceAdmin) add(R.string.admin_payments to Routes.AdminPayments)
+        if (session.isFinanceAdmin || session.isCompanyAdmin) add(R.string.admin_vendor_settlements to Routes.AdminVendorSettlements)
+        if (session.isPlatformAdmin) add(R.string.admin_companies to Routes.AdminCompany)
+    }
+    ScreenScaffold(title = stringResource(R.string.admin_title)) { padding ->
+        LazyColumn(Modifier.padding(padding), contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(tiles) { (label, route) ->
+                SectionCard(Modifier.clickable { onNavigate(route) }) {
+                    Text(stringResource(label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ employees and departments
+
+@Composable
+fun AdminEmployeesScreen(container: AppContainer, onBack: () -> Unit) {
+    val vm = rememberLoader("admin-employees") { container.admin.employees() }
+    val departments = rememberLoader("admin-employee-departments") { container.admin.departments() }
+    val departmentState by departments.state.collectAsStateWithLifecycle()
+    var showAdd by remember { mutableStateOf(false) }
+    val actions = rememberActions()
+    val toast = toastOf()
+    val savedText = stringResource(R.string.saved)
+
+    ScreenScaffold(title = stringResource(R.string.admin_employees), onBack = onBack, actions = { AddAction { showAdd = true } }) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { employees ->
+            LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(employees, key = { it.id }) { e ->
+                    SectionCard {
+                        Text(e.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(e.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAdd) {
+        var name by rememberSaveable { mutableStateOf("") }
+        var email by rememberSaveable { mutableStateOf("") }
+        var password by rememberSaveable { mutableStateOf("") }
+        var departmentId by rememberSaveable { mutableStateOf<String?>(null) }
+        var vendorManager by rememberSaveable { mutableStateOf(false) }
+        var driver by rememberSaveable { mutableStateOf(false) }
+        var financeAdmin by rememberSaveable { mutableStateOf(false) }
+        val deps = (departmentState as? UiState.Success)?.data.orEmpty()
+        FormDialog(
+            title = stringResource(R.string.add_employee), confirmLabel = stringResource(R.string.create),
+            enabled = name.isNotBlank() && email.isNotBlank() && password.length >= 10,
+            onDismiss = { showAdd = false },
+            onConfirm = {
+                actions.run(onSuccess = { showAdd = false; toast(savedText); vm.load() }) {
+                    container.admin.addEmployee(AddEmployeeRequest(name.trim(), email.trim(), password, departmentId,
+                        buildList { if (vendorManager) add("VENDOR_MANAGER"); if (driver) add("DRIVER"); if (financeAdmin) add("FINANCE_ADMIN") }.ifEmpty { null }))
+                }
+            },
+        ) {
+            FormField(name, { name = it }, stringResource(R.string.full_name))
+            FormField(email, { email = it }, stringResource(R.string.email), keyboard = KeyboardType.Email)
+            FormField(password, { password = it }, stringResource(R.string.initial_password))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = vendorManager, onCheckedChange = { vendorManager = it })
+                Text(stringResource(R.string.vendor_manager_role))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = driver, onCheckedChange = { driver = it })
+                Text(stringResource(R.string.driver_role))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = financeAdmin, onCheckedChange = { financeAdmin = it })
+                Text(stringResource(R.string.finance_admin_role))
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = departmentId == null, onClick = { departmentId = null }, label = { Text(stringResource(R.string.department_none)) })
+                deps.forEach { d -> FilterChip(selected = departmentId == d.id, onClick = { departmentId = d.id }, label = { Text(d.name) }) }
+            }
+        }
+    }
+}
+
+@Composable
+fun AdminDepartmentsScreen(container: AppContainer, onBack: () -> Unit) {
+    val vm = rememberLoader("admin-departments") { container.admin.departments() }
+    var showAdd by remember { mutableStateOf(false) }
+    val actions = rememberActions()
+    val toast = toastOf()
+    val savedText = stringResource(R.string.saved)
+
+    ScreenScaffold(title = stringResource(R.string.admin_departments), onBack = onBack, actions = { AddAction { showAdd = true } }) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { list ->
+            LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(list, key = { it.id }) { SectionCard { Text(it.name, style = MaterialTheme.typography.titleMedium) } }
+            }
+        }
+    }
+    if (showAdd) {
+        var name by rememberSaveable { mutableStateOf("") }
+        FormDialog(stringResource(R.string.admin_departments), stringResource(R.string.create), name.isNotBlank(), { showAdd = false }, {
+            actions.run(onSuccess = { showAdd = false; toast(savedText); vm.load() }) { container.admin.addDepartment(name.trim()) }
+        }) { FormField(name, { name = it }, stringResource(R.string.department_name)) }
+    }
+}
+
+// ------------------------------------------------------------------ policies and allowance
+
+@Composable
+fun AdminPoliciesScreen(container: AppContainer, onBack: () -> Unit) {
+    val vm = rememberLoader("admin-policies") { container.admin.policies() }
+    var showAdd by remember { mutableStateOf(false) }
+    val actions = rememberActions()
+    val toast = toastOf()
+    val savedText = stringResource(R.string.saved)
+
+    ScreenScaffold(title = stringResource(R.string.admin_policies), onBack = onBack, actions = { AddAction { showAdd = true } }) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { list ->
+            LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(list, key = { it.id }) { p ->
+                    SectionCard {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(p.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            if (!p.active) StatusChip(stringResource(R.string.inactive), MaterialTheme.colorScheme.error)
+                        }
+                        val kind = stringResource(when (p.kind) {
+                            "PERCENTAGE" -> R.string.policy_kind_percentage
+                            "FIXED_AMOUNT" -> R.string.policy_kind_fixed
+                            else -> R.string.policy_kind_delivery
+                        })
+                        Text("$kind: ${p.value.toString().removeSuffix(".0")}${if (p.kind == "FIXED_AMOUNT") "" else "%"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (p.active) {
+                            TextButton(onClick = { actions.run(onSuccess = vm::load) { container.admin.deactivatePolicy(p.id) } }) { Text(stringResource(R.string.deactivate)) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (showAdd) {
+        var name by rememberSaveable { mutableStateOf("") }
+        var kind by rememberSaveable { mutableStateOf("PERCENTAGE") }
+        var value by rememberSaveable { mutableStateOf("") }
+        FormDialog(stringResource(R.string.admin_policies), stringResource(R.string.create), name.isNotBlank() && (value.toDoubleOrNull() ?: 0.0) > 0.0, { showAdd = false }, {
+            actions.run(onSuccess = { showAdd = false; toast(savedText); vm.load() }) { container.admin.createPolicy(CreatePolicyRequest(name.trim(), "COMPANY", kind, value.toDouble())) }
+        }) {
+            FormField(name, { name = it }, stringResource(R.string.policy_name))
+            FilterChip(selected = kind == "PERCENTAGE", onClick = { kind = "PERCENTAGE" }, label = { Text(stringResource(R.string.policy_kind_percentage)) })
+            FilterChip(selected = kind == "FIXED_AMOUNT", onClick = { kind = "FIXED_AMOUNT" }, label = { Text(stringResource(R.string.policy_kind_fixed)) })
+            FilterChip(selected = kind == "DELIVERY_FEE_PERCENTAGE", onClick = { kind = "DELIVERY_FEE_PERCENTAGE" }, label = { Text(stringResource(R.string.policy_kind_delivery)) })
+            FormField(value, { value = it }, stringResource(R.string.policy_value), keyboard = KeyboardType.Decimal)
+        }
+    }
+}
+
+@Composable
+fun AdminAllowanceScreen(container: AppContainer, onBack: () -> Unit) {
+    var monthly by rememberSaveable { mutableStateOf("") }
+    var daily by rememberSaveable { mutableStateOf("") }
+    var perOrder by rememberSaveable { mutableStateOf("") }
+    val actions = rememberActions()
+    val toast = toastOf()
+    val savedText = stringResource(R.string.saved)
+
+    ScreenScaffold(title = stringResource(R.string.admin_allowance), onBack = onBack) { padding ->
+        Column(Modifier.padding(padding)) {
+            FormColumn {
+                Text(stringResource(R.string.allowance_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FormField(monthly, { monthly = it }, stringResource(R.string.allowance_monthly), keyboard = KeyboardType.Decimal)
+                FormField(daily, { daily = it }, stringResource(R.string.allowance_daily), keyboard = KeyboardType.Decimal)
+                FormField(perOrder, { perOrder = it }, stringResource(R.string.allowance_per_order), keyboard = KeyboardType.Decimal)
+                Button(
+                    onClick = {
+                        actions.run(onSuccess = { toast(savedText) }) {
+                            container.admin.setCompanyAllowance(AllowanceRequest(monthly.toDoubleOrNull(), daily.toDoubleOrNull(), perOrder.toDoubleOrNull()))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.save)) }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ vendors and menus
+
+@Composable
+fun AdminCatalogScreen(container: AppContainer, onBack: () -> Unit, onOpenVendor: (String) -> Unit) {
+    val vm = rememberLoader("admin-vendors") { container.catalog.vendors() }
+    var editingPhone by remember { mutableStateOf<VendorDto?>(null) }
+    var showAdd by remember { mutableStateOf(false) }
+    val actions = rememberActions()
+    val toast = toastOf()
+    val savedText = stringResource(R.string.saved)
+
+    ScreenScaffold(title = stringResource(R.string.admin_catalog), onBack = onBack, actions = { AddAction { showAdd = true } }) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { vendors ->
+            LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(vendors, key = { it.id }) { v ->
+                    SectionCard(Modifier.clickable { onOpenVendor(v.id) }) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(v.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.delivery_fee_label, v.deliveryFee.label()), style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = { editingPhone = v }) { Text(stringResource(R.string.edit_phone) + ": " + (v.phone ?: "-")) }
+                            }
+                            Switch(checked = v.active, onCheckedChange = { on -> actions.run(onSuccess = vm::load) { container.admin.setVendorActive(v.id, on) } })
+                        }
+                    }
+                }
+            }
+        }
+    }
+    editingPhone?.let { v ->
+        var phone by rememberSaveable(v.id) { mutableStateOf(v.phone.orEmpty()) }
+        FormDialog(v.name, stringResource(R.string.save), true, { editingPhone = null }, {
+            actions.run(onSuccess = { editingPhone = null; toast(savedText); vm.load() }) { container.admin.setVendorPhone(v.id, phone.trim().ifBlank { null }) }
+        }) { FormField(phone, { phone = it }, stringResource(R.string.vendor_phone), keyboard = KeyboardType.Phone) }
+    }
+    if (showAdd) {
+        var name by rememberSaveable { mutableStateOf("") }
+        var type by rememberSaveable { mutableStateOf("RESTAURANT") }
+        var fee by rememberSaveable { mutableStateOf("") }
+        var phone by rememberSaveable { mutableStateOf("") }
+        FormDialog(stringResource(R.string.add_vendor), stringResource(R.string.create), name.isNotBlank(), { showAdd = false }, {
+            actions.run(onSuccess = { showAdd = false; toast(savedText); vm.load() }) { container.admin.createVendor(CreateVendorRequest(name.trim(), type, null, fee.toDoubleOrNull(), phone.trim().ifBlank { null })) }
+        }) {
+            FormField(name, { name = it }, stringResource(R.string.vendor_name))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = type == "RESTAURANT", onClick = { type = "RESTAURANT" }, label = { Text(stringResource(R.string.type_restaurant)) })
+                FilterChip(selected = type == "COFFEE_SHOP", onClick = { type = "COFFEE_SHOP" }, label = { Text(stringResource(R.string.type_coffee)) })
+            }
+            FormField(fee, { fee = it }, stringResource(R.string.delivery_fee_input), keyboard = KeyboardType.Decimal)
+            FormField(phone, { phone = it }, stringResource(R.string.vendor_phone), keyboard = KeyboardType.Phone)
+        }
+    }
+}
+
+@Composable
+fun AdminMenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit) {
+    val vm = rememberLoader("admin-menu-$vendorId") { container.catalog.menu(vendorId) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    var dialog by remember { mutableStateOf<String?>(null) }
+    var editing by remember { mutableStateOf<MenuItemDto?>(null) }
+    var nutritionEditing by remember { mutableStateOf<MenuItemDto?>(null) }
+    var optionsEditing by remember { mutableStateOf<MenuItemDto?>(null) }
+    val actions = rememberActions()
+    val toast = toastOf()
+    val savedText = stringResource(R.string.saved)
+    val categories = (state as? UiState.Success)?.data?.categories.orEmpty()
+
+    ScreenScaffold(
+        title = (state as? UiState.Success)?.data?.vendor?.name ?: stringResource(R.string.admin_catalog),
+        onBack = onBack,
+        bottomBar = {
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = { dialog = "category" }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.add_category)) }
+                Button(onClick = { dialog = "item" }, enabled = categories.isNotEmpty(), modifier = Modifier.weight(1f)) { Text(stringResource(R.string.add_item)) }
+            }
+        },
+    ) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { menu ->
+            if (menu.categories.isEmpty()) EmptyView(stringResource(R.string.menu_empty))
+            else LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                menu.categories.forEach { c ->
+                    item(key = "c-${c.id}") { Text(c.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp)) }
+                    items(c.items, key = { it.id }) { item ->
+                        Row(Modifier.fillMaxWidth().clickable { editing = item }.padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(item.name, fontWeight = FontWeight.Medium)
+                                Text(item.price.label(), color = MaterialTheme.colorScheme.primary)
+                            }
+                            TextButton(onClick={optionsEditing=item}) { Text(stringResource(R.string.item_options)) }
+                            TextButton(onClick={nutritionEditing=item}) { Text("Nutrition") }
+                            Text(stringResource(R.string.available), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 8.dp))
+                            Switch(checked = item.available, onCheckedChange = { on -> actions.run(onSuccess = vm::load) { container.admin.updateItem(item.id, UpdateItemRequest(available = on)) } })
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    optionsEditing?.let { ItemOptionsAdminDialog(it, container) { optionsEditing = null } }
+
+    if (dialog == "category") {
+        var name by rememberSaveable { mutableStateOf("") }
+        FormDialog(stringResource(R.string.add_category), stringResource(R.string.create), name.isNotBlank(), { dialog = null }, {
+            actions.run(onSuccess = { dialog = null; toast(savedText); vm.load() }) { container.admin.addCategory(vendorId, name.trim()) }
+        }) { FormField(name, { name = it }, stringResource(R.string.category)) }
+    }
+    if (dialog == "item") {
+        var categoryId by rememberSaveable { mutableStateOf(categories.firstOrNull()?.id.orEmpty()) }
+        var name by rememberSaveable { mutableStateOf("") }
+        var price by rememberSaveable { mutableStateOf("") }
+        FormDialog(stringResource(R.string.add_item), stringResource(R.string.create), name.isNotBlank() && price.toDoubleOrNull() != null && categoryId.isNotBlank(), { dialog = null }, {
+            actions.run(onSuccess = { dialog = null; toast(savedText); vm.load() }) { container.admin.addItem(vendorId, CreateItemRequest(categoryId, name.trim(), null, price.toDouble())) }
+        }) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                categories.forEach { c -> FilterChip(selected = categoryId == c.id, onClick = { categoryId = c.id }, label = { Text(c.name) }) }
+            }
+            FormField(name, { name = it }, stringResource(R.string.item_name))
+            FormField(price, { price = it }, stringResource(R.string.price), keyboard = KeyboardType.Decimal)
+        }
+    }
+    nutritionEditing?.let { item ->
+        var calories by rememberSaveable(item.id) { mutableStateOf("500") }
+        var protein by rememberSaveable(item.id) { mutableStateOf("20") }
+        var carbs by rememberSaveable(item.id) { mutableStateOf("50") }
+        var fat by rememberSaveable(item.id) { mutableStateOf("15") }
+        var fiber by rememberSaveable(item.id) { mutableStateOf("5") }
+        var serving by rememberSaveable(item.id) { mutableStateOf("1 serving") }
+        var tags by rememberSaveable(item.id) { mutableStateOf("") }
+        var allergens by rememberSaveable(item.id) { mutableStateOf("") }
+        FormDialog("Nutrition · ${item.name}", "Save", calories.toIntOrNull()!=null&&protein.toDoubleOrNull()!=null&&carbs.toDoubleOrNull()!=null&&fat.toDoubleOrNull()!=null&&fiber.toDoubleOrNull()!=null,
+            {nutritionEditing=null}, {
+                actions.run(onSuccess={nutritionEditing=null;toast("Nutrition saved")}) {
+                    container.nutrition.updateNutrition(item.id,NutritionRequest(
+                        calories.toInt(),protein.toDouble(),carbs.toDouble(),fat.toDouble(),fiber.toDouble(),serving,
+                        tags.split(",").map{it.trim().lowercase()}.filter{it.isNotBlank()},
+                        allergens.split(",").map{it.trim().lowercase()}.filter{it.isNotBlank()},false
+                    ))
+                }
+            }) {
+            FormField(calories,{calories=it},"Calories (kcal)",keyboard=KeyboardType.Number)
+            FormField(protein,{protein=it},"Protein (g)",keyboard=KeyboardType.Decimal)
+            FormField(carbs,{carbs=it},"Carbohydrates (g)",keyboard=KeyboardType.Decimal)
+            FormField(fat,{fat=it},"Fat (g)",keyboard=KeyboardType.Decimal)
+            FormField(fiber,{fiber=it},"Fiber (g)",keyboard=KeyboardType.Decimal)
+            FormField(serving,{serving=it},"Serving size")
+            FormField(tags,{tags=it},"Dietary tags (comma separated)")
+            FormField(allergens,{allergens=it},"Allergens (comma separated)")
+        }
+    }
+    editing?.let { item ->
+        var price by rememberSaveable(item.id) { mutableStateOf(item.price.amount) }
+        FormDialog(item.name, stringResource(R.string.save), price.toDoubleOrNull() != null, { editing = null }, {
+            actions.run(onSuccess = { editing = null; toast(savedText); vm.load() }) { container.admin.updateItem(item.id, UpdateItemRequest(price = price.toDouble())) }
+        }) { FormField(price, { price = it }, stringResource(R.string.price), keyboard = KeyboardType.Decimal) }
+    }
+}
+
+// ------------------------------------------------------------------ incoming orders (vendor manager / admin)
+
+private val FILTERS = listOf("SUBMITTED", "ACCEPTED", "PREPARING", "READY", null)
+
+@Composable
+fun AdminOrdersScreen(container: AppContainer, onBack: () -> Unit) {
+    var filter by rememberSaveable { mutableStateOf<String?>("SUBMITTED") }
+    val vm = rememberLoader("admin-orders-${filter ?: "all"}") {
+        coroutineScope {
+            val single = async { container.orders.all(filter) }
+            val shared = async { container.groups.all(filter) }
+            single.await() to shared.await()
+        }
+    }
+    LaunchedEffect(filter) { while (true) { delay(15_000); vm.load() } }
+    val actions = rememberActions()
+
+    ScreenScaffold(title = stringResource(R.string.admin_orders), onBack = onBack) { padding ->
+        Column(Modifier.padding(padding)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FILTERS.forEach { f ->
+                    FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(if (f == null) stringResource(R.string.filter_all) else statusLabel(f)) })
+                }
+            }
+            StateContent(vm) { (orders, groups) ->
+                if (orders.isEmpty() && groups.isEmpty()) EmptyView(stringResource(R.string.no_orders))
+                else LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Shared orders: the vendor prepares the merged list; the per-person detail shows who pays what.
+                    items(groups, key = { "g-" + it.id }) { g ->
+                        SectionCard {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(g.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                StatusChip(statusLabel(g.status), statusColor(g.status))
+                            }
+                            Text(g.vendorName + "  -  " + stringResource(R.string.group_badge) + "  -  " + stringResource(R.string.people_count, g.members.size),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.all_items_for_vendor), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                            g.consolidated.forEach { LabeledRow("${it.quantity} x ${it.name}", it.total.label()) }
+                            Text(stringResource(R.string.by_person), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                            g.members.filter { it.lines.isNotEmpty() }.forEach { m ->
+                                LabeledRow(m.employeeName + ": " + m.lines.joinToString { "${it.quantity} x ${it.name}" }, m.employeePays.label())
+                            }
+                            LabeledRow(stringResource(R.string.total_to_pay), g.employeesPay.label(), emphasized = true)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                nextActions(g.status).forEach { (action, label) ->
+                                    Button(onClick = { actions.run(onSuccess = vm::load) { container.groups.action(g.id, action) } }) { Text(stringResource(label)) }
+                                }
+                            }
+                        }
+                    }
+                    items(orders, key = { it.id }) { o ->
+                        SectionCard {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(o.employeeName.ifBlank { o.vendorName }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                StatusChip(statusLabel(o.status), statusColor(o.status))
+                            }
+                            Text(o.vendorName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            o.lines.forEach { LabeledRow("${it.quantity} x ${it.name}", it.total.label()) }
+                            o.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) }
+                            LabeledRow(stringResource(R.string.you_pay), o.employeePays.label(), emphasized = true)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                nextActions(o.status).forEach { (action, label) ->
+                                    Button(onClick = { actions.run(onSuccess = vm::load) { container.orders.action(o.id, action) } }) { Text(stringResource(label)) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun nextActions(status: String): List<Pair<String, Int>> = when (status) {
+    "SUBMITTED" -> listOf("accept" to R.string.accept, "reject" to R.string.reject)
+    "ACCEPTED" -> listOf("prepare" to R.string.prepare)
+    "PREPARING" -> listOf("ready" to R.string.mark_ready)
+    "READY" -> listOf("deliver" to R.string.deliver)
+    else -> emptyList()
+}
+
+// ------------------------------------------------------------------ platform administrator
+
+@Composable
+fun AdminCompanyScreen(container: AppContainer, onBack: () -> Unit) {
+    var company by rememberSaveable { mutableStateOf("") }
+    var adminName by rememberSaveable { mutableStateOf("") }
+    var adminEmail by rememberSaveable { mutableStateOf("") }
+    var adminPassword by rememberSaveable { mutableStateOf("") }
+    val actions = rememberActions()
+    val toast = toastOf()
+    val createdText = stringResource(R.string.company_created)
+    val valid = company.isNotBlank() && adminName.isNotBlank() && adminEmail.isNotBlank() && adminPassword.length >= 10
+
+    ScreenScaffold(title = stringResource(R.string.admin_companies), onBack = onBack) { padding ->
+        Column(Modifier.padding(padding)) {
+            FormColumn {
+                FormField(company, { company = it }, stringResource(R.string.company_name))
+                FormField(adminName, { adminName = it }, stringResource(R.string.admin_name))
+                FormField(adminEmail, { adminEmail = it }, stringResource(R.string.admin_email), keyboard = KeyboardType.Email)
+                FormField(adminPassword, { adminPassword = it }, stringResource(R.string.initial_password))
+                Button(
+                    onClick = {
+                        actions.run(onSuccess = { toast(createdText); company = ""; adminName = ""; adminEmail = ""; adminPassword = "" }) {
+                            container.admin.registerCompany(RegisterCompanyRequest(company.trim(), adminName.trim(), adminEmail.trim(), adminPassword))
+                        }
+                    },
+                    enabled = valid, modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.create)) }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ inventory
+
+@Composable
+fun AdminInventoryScreen(container: AppContainer, onBack: () -> Unit) {
+    val vendorsVm = rememberLoader("inventory-vendors") { container.catalog.vendors() }
+    val vendorsState by vendorsVm.state.collectAsStateWithLifecycle()
+    var selectedVendor by rememberSaveable { mutableStateOf<String?>(null) }
+    var showCreate by remember { mutableStateOf(false) }
+    var showRecipe by remember { mutableStateOf(false) }
+    var refreshKey by rememberSaveable { mutableStateOf(0) }
+    ScreenScaffold(title = stringResource(R.string.inventory_title), onBack = onBack, actions = {
+        Row { TextButton(onClick={if(selectedVendor!=null)showRecipe=true}){Text("Recipe")} ; AddAction { if (selectedVendor != null) showCreate = true } }
+    }) { padding ->
+        Column(Modifier.padding(padding)) {
+            when (val state = vendorsState) {
+                UiState.Loading -> androidx.compose.material3.CircularProgressIndicator(Modifier.padding(16.dp))
+                is UiState.Error -> Column(Modifier.padding(16.dp)) {
+                    Text(stringResource(R.string.inventory_load_failed), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = vendorsVm::load) { Text(stringResource(R.string.retry)) }
+                }
+                is UiState.Success -> {
+                    val vendors = state.data
+                    if (selectedVendor == null) selectedVendor = vendors.firstOrNull()?.id
+                    if (vendors.isEmpty()) EmptyView(stringResource(R.string.inventory_create_vendor_first))
+                    else {
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            vendors.forEach { vendor ->
+                                FilterChip(selected = selectedVendor == vendor.id, onClick = { selectedVendor = vendor.id }, label = { Text(vendor.name) })
+                            }
+                        }
+                        selectedVendor?.let { vendorId -> InventoryStockList(container, vendorId, refreshKey) }
+                    }
+                }
+            }
+        }
+    }
+    if(showRecipe && selectedVendor!=null){
+        val vendorId=selectedVendor!!
+        val stockVm=rememberLoader("recipe-stock-$vendorId") { container.inventory.list(vendorId) }
+        var menuItemId by rememberSaveable { mutableStateOf("") }
+        val selected=remember { androidx.compose.runtime.mutableStateMapOf<String,String>() }
+        val actions=rememberActions(); val toast=toastOf()
+        AlertDialog(onDismissRequest={showRecipe=false},title={Text("Configure menu recipe")},text={
+            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Text("Set ingredient quantities consumed for one menu item.",style=MaterialTheme.typography.bodySmall)
+                FormField(menuItemId,{menuItemId=it},"Menu item ID")
+                StateContent(stockVm){stocks->
+                    if(stocks.isEmpty()) Text("Create ingredient stock items first.")
+                    stocks.forEach { stock ->
+                        Row(verticalAlignment=Alignment.CenterVertically){
+                            Checkbox(checked=selected.containsKey(stock.id),onCheckedChange={checked->if(checked)selected[stock.id]="1" else selected.remove(stock.id)})
+                            Column(Modifier.weight(1f)){
+                                Text(stock.name,style=MaterialTheme.typography.bodyMedium)
+                                Text("Available ${stock.available} ${stock.unit}",style=MaterialTheme.typography.labelSmall)
+                            }
+                            if(selected.containsKey(stock.id)) FormField(selected[stock.id]?:"1",{selected[stock.id]=it},"Qty/${stock.unit}",keyboard=KeyboardType.Decimal)
+                        }
+                    }
+                }
+            }
+        },confirmButton={TextButton(enabled=menuItemId.isNotBlank()&&selected.isNotEmpty()&&selected.values.all{it.toDoubleOrNull()?.let{q->q>0}==true},onClick={
+            actions.run(onSuccess={showRecipe=false;toast("Recipe saved")}){
+                container.inventory.saveRecipe(vendorId,menuItemId.trim(),selected.map{(id,qty)->RecipeLineRequest(id,qty.toDouble())})
+            }
+        }){Text("Save recipe")}},dismissButton={TextButton(onClick={showRecipe=false}){Text(stringResource(R.string.cancel))}})
+    }
+
+    if (showCreate && selectedVendor != null) {
+        var menuItemId by rememberSaveable { mutableStateOf("") }
+        var name by rememberSaveable { mutableStateOf("") }
+        var sku by rememberSaveable { mutableStateOf("") }
+        var unit by rememberSaveable { mutableStateOf("portion") }
+        var opening by rememberSaveable { mutableStateOf("0") }
+        var threshold by rememberSaveable { mutableStateOf("0") }
+        val actions = rememberActions()
+        val toast = toastOf()
+        val stockCreatedText = stringResource(R.string.inventory_stock_created)
+        FormDialog(
+            title = stringResource(R.string.inventory_add_stock), confirmLabel = stringResource(R.string.create),
+            enabled = name.isNotBlank() && unit.isNotBlank() && opening.toDoubleOrNull() != null && threshold.toDoubleOrNull() != null,
+            onDismiss = { showCreate = false },
+            onConfirm = {
+                actions.run(onSuccess = { showCreate = false; refreshKey += 1; toast(stockCreatedText) }) {
+                    container.inventory.create(selectedVendor!!, CreateStockRequest(menuItemId.trim().takeIf { it.isNotBlank() }, sku.takeIf { it.isNotBlank() }, name.trim(), unit.trim(), opening.toDouble(), threshold.toDouble()))
+                }
+            },
+        ) {
+            Text("Leave menu item ID empty for a reusable ingredient; fill it only for a direct one-to-one stock link.", style = MaterialTheme.typography.bodySmall)
+            FormField(menuItemId, { menuItemId = it }, "Menu item ID (optional)")
+            FormField(name, { name = it }, stringResource(R.string.inventory_stock_name))
+            FormField(sku, { sku = it }, stringResource(R.string.inventory_sku))
+            FormField(unit, { unit = it }, stringResource(R.string.inventory_unit))
+            FormField(opening, { opening = it }, stringResource(R.string.inventory_opening), keyboard = KeyboardType.Decimal)
+            FormField(threshold, { threshold = it }, stringResource(R.string.inventory_threshold), keyboard = KeyboardType.Decimal)
+        }
+    }
+}
+
+@Composable
+private fun InventoryStockList(container: AppContainer, vendorId: String, refreshKey: Int) {
+    val vm = rememberLoader("inventory-stock-$vendorId-$refreshKey") { container.inventory.list(vendorId) }
+    val actions = rememberActions()
+    val toast = toastOf()
+    val stockAdjustedText = stringResource(R.string.inventory_stock_adjusted)
+    val manualIncrementReason = stringResource(R.string.inventory_manual_adjustment)
+    StateContent(vm) { stock ->
+        if (stock.isEmpty()) EmptyView(stringResource(R.string.inventory_empty))
+        else LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(stock, key = { it.id }) { item ->
+                var showHistory by rememberSaveable(item.id) { mutableStateOf(false) }
+                SectionCard {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.inventory_available, "${item.available} ${item.unit}", item.reserved.toString(), item.onHand.toString()), style = MaterialTheme.typography.bodySmall)
+                            Text("${item.status.replace('_', ' ')} · ${item.menuItemId?.take(8)?.let { "Menu item $it" } ?: "Reusable ingredient"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            TextButton(onClick = {
+                                actions.run(onSuccess = { toast(stockAdjustedText); vm.load() }) {
+                                    container.inventory.adjust(item.id, -1.0, manualIncrementReason, java.util.UUID.randomUUID().toString())
+                                }
+                            }) { Text("-1") }
+                            TextButton(onClick = {
+                                actions.run(onSuccess = { toast(stockAdjustedText); vm.load() }) {
+                                    container.inventory.adjust(item.id, 1.0, manualIncrementReason, java.util.UUID.randomUUID().toString())
+                                }
+                            }) { Text("+1") }
+                        }
+                    }
+                    TextButton(onClick = { showHistory = !showHistory }) { Text(stringResource(R.string.inventory_history)) }
+                    if (showHistory) InventoryMovementHistory(container, item.id, refreshKey)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InventoryMovementHistory(container: AppContainer, stockId: String, refreshKey: Int) {
+    val vm = rememberLoader("inventory-history-$stockId-$refreshKey") { container.inventory.movements(stockId) }
+    StateContent(vm) { movements ->
+        if (movements.isEmpty()) Text(stringResource(R.string.inventory_no_history), style = MaterialTheme.typography.bodySmall)
+        else Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            movements.forEach { movement ->
+                Text("${movement.movementType}: ${movement.quantity} → ${movement.balanceAfter}", style = MaterialTheme.typography.bodySmall)
+                movement.reason?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        }
+    }
+}

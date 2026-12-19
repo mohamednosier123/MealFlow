@@ -1,0 +1,98 @@
+package com.app.mealflow.core.network
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.nio.ByteBuffer
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import android.util.Base64
+
+private val Context.dataStore by preferencesDataStore(name = "session")
+
+data class Session(val token: String, val roles: Set<String>, val refreshToken: String? = null) {
+    val isCompanyAdmin get() = "COMPANY_ADMIN" in roles
+    val isVendorManager get() = "VENDOR_MANAGER" in roles
+    val isPlatformAdmin get() = "SUPER_ADMIN" in roles
+    val isDriver get() = "DRIVER" in roles
+    val isFinanceAdmin get() = "FINANCE_ADMIN" in roles
+    val isStaff get() = isCompanyAdmin || isVendorManager
+    val canManage get() = isStaff || isPlatformAdmin || isFinanceAdmin
+}
+
+/** Access and refresh credentials are encrypted with an AES-256 key protected by Android Keystore. */
+class SessionStore(private val context: Context) {
+    private val tokenKey = stringPreferencesKey("access_token")
+    private val rolesKey = stringPreferencesKey("roles")
+    private val refreshKey = stringPreferencesKey("refresh_token")
+    private val serverKey = stringPreferencesKey("server_url")
+    private val alias = "mealflow.session.aes.v1"
+
+    val session: Flow<Session?> = context.dataStore.data.map { prefs ->
+        val stored = prefs[tokenKey] ?: return@map null
+        val token = runCatching { decryptIfNeeded(stored) }.getOrNull() ?: return@map null
+        val refresh = prefs[refreshKey]?.let { runCatching { decryptIfNeeded(it) }.getOrNull() }
+        Session(token, prefs[rolesKey].orEmpty().split(",").filter { it.isNotBlank() }.toSet(), refresh)
+    }
+
+    val serverUrl: Flow<String?> = context.dataStore.data.map { it[serverKey] }
+
+    suspend fun setServerUrl(url: String?) {
+        context.dataStore.edit { if (url.isNullOrBlank()) it.remove(serverKey) else it[serverKey] = url }
+    }
+
+    suspend fun save(token: String, roles: List<String>, refreshToken: String? = null) {
+        context.dataStore.edit {
+            it[tokenKey] = encrypt(token)
+            it[rolesKey] = roles.joinToString(",")
+            if (refreshToken != null) it[refreshKey] = encrypt(refreshToken) else it.remove(refreshKey)
+        }
+    }
+
+    suspend fun clear() { context.dataStore.edit { it.remove(tokenKey); it.remove(rolesKey); it.remove(refreshKey) } }
+
+    private fun decryptIfNeeded(value: String): String = if (value.startsWith("enc:")) decrypt(value.removePrefix("enc:")) else value
+
+    private fun encrypt(plain: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        val encrypted = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+        val packed = ByteBuffer.allocate(4 + cipher.iv.size + encrypted.size)
+            .putInt(cipher.iv.size).put(cipher.iv).put(encrypted).array()
+        return "enc:" + Base64.encodeToString(packed, Base64.NO_WRAP)
+    }
+
+    private fun decrypt(encoded: String): String {
+        val packed = ByteBuffer.wrap(Base64.decode(encoded, Base64.NO_WRAP))
+        val ivLength = packed.int
+        require(ivLength in 12..16 && packed.remaining() > ivLength) { "Invalid encrypted session value" }
+        val iv = ByteArray(ivLength)
+        packed.get(iv)
+        val encrypted = ByteArray(packed.remaining())
+        packed.get(encrypted)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
+        return String(cipher.doFinal(encrypted), Charsets.UTF_8)
+    }
+
+    private fun secretKey(): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (keyStore.getKey(alias, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setRandomizedEncryptionRequired(true)
+            .build())
+        return generator.generateKey()
+    }
+}

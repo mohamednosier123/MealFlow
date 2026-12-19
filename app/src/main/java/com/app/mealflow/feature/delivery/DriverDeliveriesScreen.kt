@@ -1,0 +1,95 @@
+package com.app.mealflow.feature.delivery
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.core.content.ContextCompat.startForegroundService
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.app.mealflow.AppContainer
+import com.app.mealflow.core.ui.*
+
+@Composable
+fun DriverDeliveriesScreen(container: AppContainer) {
+    val context=LocalContext.current
+    var liveLocation by rememberSaveable { mutableStateOf(false) }
+    val locationPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        if(grants[Manifest.permission.ACCESS_FINE_LOCATION]==true || grants[Manifest.permission.ACCESS_COARSE_LOCATION]==true){
+            val intent=Intent(context,DriverLocationService::class.java).setAction(DriverLocationService.ACTION_START)
+            startForegroundService(context,intent)
+            liveLocation=true
+        }
+    }
+    val vm=rememberLoader("driver-deliveries") { container.delivery.myDeliveries() }
+    val actions=rememberActions()
+    val toast=toastOf()
+    ScreenScaffold(title="My deliveries",actions={
+        TextButton(onClick={
+            if(liveLocation){
+                context.startService(Intent(context,DriverLocationService::class.java).setAction(DriverLocationService.ACTION_STOP))
+                liveLocation=false
+            }else{
+                val fine=ContextCompat.checkSelfPermission(context,Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
+                val coarse=ContextCompat.checkSelfPermission(context,Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED
+                if(fine||coarse){
+                    startForegroundService(context,Intent(context,DriverLocationService::class.java).setAction(DriverLocationService.ACTION_START))
+                    liveLocation=true
+                }else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))
+            }
+        }){Text(if(liveLocation) "Stop live GPS" else "Start live GPS")}
+    }) { padding ->
+        StateContent(vm,Modifier.padding(padding)) { deliveries ->
+            if(deliveries.isEmpty()) EmptyView("No deliveries assigned")
+            else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                items(deliveries,key={it.id}) { delivery ->
+                    var latitude by rememberSaveable(delivery.id) { mutableStateOf("") }
+                    var longitude by rememberSaveable(delivery.id) { mutableStateOf("") }
+                    SectionCard {
+                        Text("Order ${delivery.orderId.take(8)}",style=MaterialTheme.typography.titleMedium)
+                        Text("Status: ${delivery.status}")
+                        Text("ETA: ${delivery.estimatedAt ?: "Not set"}",style=MaterialTheme.typography.bodySmall)
+                        val nextStatus=when(delivery.status){
+                            "ASSIGNED" -> "PICKED_UP"
+                            "PICKED_UP" -> "EN_ROUTE"
+                            "EN_ROUTE" -> "ARRIVED"
+                            "ARRIVED" -> "DELIVERED"
+                            else -> null
+                        }
+                        if(nextStatus!=null) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                            TextButton(onClick={
+                                actions.run(onSuccess={vm.load();toast("Status updated")}) {
+                                    container.delivery.updateStatus(delivery.id,nextStatus)
+                                }
+                            }) { Text("Mark ${nextStatus.replace('_',' ').lowercase()}") }
+                            TextButton(onClick={
+                                actions.run(onSuccess={vm.load();toast("Delivery marked failed")}) {
+                                    container.delivery.updateStatus(delivery.id,"FAILED")
+                                }
+                            }) { Text("Failed") }
+                        }
+                        Text("Update GPS coordinates",style=MaterialTheme.typography.labelLarge)
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(latitude,{latitude=it},label={Text("Latitude")},modifier=Modifier.weight(1f))
+                            OutlinedTextField(longitude,{longitude=it},label={Text("Longitude")},modifier=Modifier.weight(1f))
+                        }
+                        Button(enabled=latitude.toDoubleOrNull()?.let { it in -90.0..90.0 } == true && longitude.toDoubleOrNull()?.let { it in -180.0..180.0 } == true,onClick={
+                            actions.run(onSuccess={toast("Location updated")}) {
+                                container.delivery.updateLocation(delivery.id,latitude.toDouble(),longitude.toDouble())
+                            }
+                        },modifier=Modifier.fillMaxWidth()){Text("Send location")}
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,422 @@
+package com.app.mealflow.core.network
+
+import kotlinx.serialization.Serializable
+
+/** Money as the backend sends it: the amount is a string, never a float. */
+@Serializable
+data class MoneyDto(val amount: String, val currency: String = "EGP")
+
+@Serializable data class LoginRequest(val email: String, val password: String)
+
+@Serializable
+data class LoginResponse(val token: String, val expiresAt: String, val userId: String, val tenantId: String, val roles: List<String>, val refreshToken: String, val refreshExpiresAt: String)
+@Serializable data class RefreshRequest(val refreshToken: String)
+@Serializable data class RefreshResponse(val token: String, val expiresAt: String, val refreshToken: String, val refreshExpiresAt: String, val userId: String, val tenantId: String, val roles: List<String>)
+@Serializable data class LogoutRequest(val refreshToken: String)
+@Serializable data class ForgotPasswordRequest(val email: String)
+@Serializable data class ResetPasswordRequest(val token: String, val newPassword: String)
+@Serializable data class GenericMessageDto(val message: String)
+
+@Serializable
+data class EmployeeDto(
+    val id: String,
+    val userId: String,
+    val departmentId: String? = null,
+    val fullName: String,
+    val email: String,
+    val active: Boolean = true,
+)
+
+@Serializable data class DepartmentDto(val id: String, val name: String)
+
+@Serializable
+data class WalletDto(
+    val totalSpending: MoneyDto,
+    val amountPaid: MoneyDto,
+    val outstanding: MoneyDto,
+    val companyContributions: MoneyDto,
+    val monthlyAllowance: MoneyDto? = null,
+    val remainingMonthlyAllowance: MoneyDto? = null,
+    val remainingDailyAllowance: MoneyDto? = null,
+)
+
+@Serializable
+data class LedgerEntryDto(
+    val transactionId: String,
+    val type: String,
+    val orderId: String? = null,
+    val amount: MoneyDto,
+    val memo: String? = null,
+    val createdAt: String,
+)
+
+@Serializable
+data class VendorDto(
+    val id: String,
+    val name: String,
+    val type: String,
+    val description: String? = null,
+    val deliveryFee: MoneyDto,
+    val active: Boolean = true,
+    val phone: String? = null,
+)
+
+@Serializable
+data class MenuItemDto(
+    val id: String,
+    val categoryId: String,
+    val name: String,
+    val description: String? = null,
+    val price: MoneyDto,
+    val available: Boolean = true,
+)
+
+@Serializable data class MenuCategoryDto(val id: String, val name: String, val items: List<MenuItemDto> = emptyList())
+
+@Serializable data class MenuDto(val vendor: VendorDto, val categories: List<MenuCategoryDto>)
+
+@Serializable data class OrderLineRequest(val itemId: String, val quantity: Int, val optionIds: List<String> = emptyList())
+
+@Serializable data class OptionDto(val id: String, val name: String, val priceDelta: MoneyDto, val available: Boolean = true)
+
+@Serializable data class OptionGroupDto(val id: String, val name: String, val multi: Boolean = false, val required: Boolean = false,
+    val minSelect: Int = 0, val maxSelect: Int = 1, val options: List<OptionDto> = emptyList())
+
+@Serializable data class CreateOptionGroupRequest(val name: String, val multi: Boolean, val required: Boolean, val minSelect: Int, val maxSelect: Int)
+
+@Serializable data class CreateOptionRequest(val name: String, val priceDelta: String)
+
+@Serializable data class VendorSettlementPeriodRequest(val vendorId: String, val from: String, val to: String, val commissionRate: String)
+
+@Serializable data class VendorSettlementPayRequest(val payoutReference: String)
+
+@Serializable data class VendorSettlementVoidRequest(val reason: String)
+
+@Serializable data class VendorSettlementPreviewDto(val vendorId: String, val vendorName: String, val from: String, val to: String, val gross: String,
+    val commissionRate: String, val commission: String, val net: String, val orderCount: Int)
+
+@Serializable data class VendorSettlementDto(val id: String, val vendorId: String, val vendorName: String, val periodStart: String, val periodEnd: String,
+    val gross: String, val commissionRate: String, val commission: String, val net: String, val orderCount: Int, val status: String,
+    val payoutReference: String? = null)
+
+@Serializable data class PlaceOrderRequest(val vendorId: String, val lines: List<OrderLineRequest>, val note: String? = null)
+
+@Serializable
+data class OrderLineDto(val itemId: String, val name: String, val unitPrice: MoneyDto, val quantity: Int, val total: MoneyDto, val options: String? = null)
+
+@Serializable
+data class OrderQuoteDto(
+    val vendorId: String,
+    val vendorName: String,
+    val lines: List<OrderLineDto>,
+    val itemsTotal: MoneyDto,
+    val deliveryFee: MoneyDto,
+    val deliverySubsidy: MoneyDto,
+    val companySubsidy: MoneyDto,
+    val employeePays: MoneyDto,
+    val notes: List<String> = emptyList(),
+)
+
+@Serializable
+data class OrderDto(
+    val id: String,
+    val employeeId: String,
+    val employeeName: String = "",
+    val vendorId: String,
+    val vendorName: String,
+    val status: String,
+    val paymentStatus: String,
+    val lines: List<OrderLineDto> = emptyList(),
+    val itemsTotal: MoneyDto,
+    val deliveryFee: MoneyDto,
+    val companySubsidy: MoneyDto,
+    val employeePays: MoneyDto,
+    val note: String? = null,
+    val createdAt: String,
+)
+
+@Serializable
+data class PolicyDto(
+    val id: String,
+    val name: String,
+    val scope: String,
+    val scopeRef: String? = null,
+    val kind: String,
+    val value: Double,
+    val active: Boolean = true,
+)
+
+// ---- admin requests ----
+@Serializable data class NameRequest(val name: String)
+@Serializable data class ActiveRequest(val active: Boolean)
+@Serializable data class CategoryDto(val id: String, val name: String)
+
+@Serializable
+data class AddEmployeeRequest(
+    val fullName: String,
+    val email: String,
+    val initialPassword: String,
+    val departmentId: String? = null,
+    val roles: List<String>? = null,
+)
+
+@Serializable
+data class CreatePolicyRequest(val name: String, val scope: String = "COMPANY", val kind: String, val value: Double)
+
+@Serializable
+data class AllowanceRequest(val monthlyAmount: Double? = null, val dailyAmount: Double? = null, val perOrderCap: Double? = null)
+
+@Serializable
+data class CreateVendorRequest(val name: String, val type: String, val description: String? = null, val deliveryFee: Double? = null, val phone: String? = null)
+
+@Serializable data class PhoneRequest(val phone: String?)
+
+@Serializable
+data class CreateItemRequest(val categoryId: String, val name: String, val description: String? = null, val price: Double)
+
+@Serializable
+data class UpdateItemRequest(val name: String? = null, val price: Double? = null, val available: Boolean? = null)
+
+@Serializable
+data class RegisterCompanyRequest(val companyName: String, val adminFullName: String, val adminEmail: String, val adminPassword: String)
+
+@Serializable data class CompanyDto(val id: String, val name: String)
+
+// ---- shared (group) orders ----
+@Serializable data class DirectoryEntryDto(val id: String, val fullName: String)
+
+@Serializable
+data class GroupMemberDto(
+    val employeeId: String,
+    val employeeName: String = "",
+    val lines: List<OrderLineDto> = emptyList(),
+    val itemsTotal: MoneyDto,
+    val deliveryShare: MoneyDto,
+    val companySubsidy: MoneyDto,
+    val employeePays: MoneyDto,
+)
+
+@Serializable
+data class GroupOrderDto(
+    val me: String,
+    val id: String,
+    val title: String,
+    val shareCode: String,
+    val organizerId: String,
+    val organizerName: String = "",
+    val vendorId: String,
+    val vendorName: String,
+    val status: String,
+    val canAddItems: Boolean = false,
+    val canReduceItems: Boolean = false,
+    val deliveryFee: MoneyDto,
+    val consolidated: List<OrderLineDto> = emptyList(),
+    val members: List<GroupMemberDto> = emptyList(),
+    val itemsTotal: MoneyDto,
+    val companySubsidy: MoneyDto,
+    val employeesPay: MoneyDto,
+    val createdAt: String,
+    val closesAt: String? = null,
+    val confirmedAt: String? = null,
+)
+
+@Serializable
+data class GroupSummaryDto(
+    val id: String,
+    val title: String,
+    val vendorName: String,
+    val status: String,
+    val organizerName: String = "",
+    val memberCount: Int,
+    val itemCount: Int,
+    val myPays: MoneyDto,
+    val createdAt: String,
+    val closesAt: String? = null,
+)
+
+@Serializable data class CreateGroupRequest(val vendorId: String, val title: String? = null,val closesAt: String? = null)
+@Serializable data class JoinGroupRequest(val code: String)
+@Serializable data class InviteRequest(val employeeId: String)
+@Serializable data class GroupItemRequest(val itemId: String, val quantity: Int)
+@Serializable data class MyItemsRequest(val items: List<GroupItemRequest>)
+
+// ---- notifications ----
+@Serializable
+data class NotificationDto(
+    val id: String,
+    val type: String,
+    val title: String,
+    val body: String,
+    val targetType: String? = null,
+    val targetId: String? = null,
+    val read: Boolean = false,
+    val createdAt: String,
+)
+
+@Serializable data class UnreadDto(val count: Long)
+@Serializable data class DeviceRequest(val token: String, val platform: String = "android", val language: String = "en")
+
+// ---- shared order chat ----
+@Serializable
+data class ChatMessageDto(
+    val id: String,
+    val kind: String,
+    val senderId: String? = null,
+    val senderName: String = "",
+    val text: String? = null,
+    val payload: String? = null,
+    val status: String? = null,
+    val createdAt: String,
+)
+
+@Serializable data class SendMessageRequest(val text: String)
+
+// ---- assistant ----
+@Serializable data class AssistantChatRequest(val message: String)
+@Serializable data class DraftLineDto(val itemId: String, val name: String, val quantity: Int, val unitPrice: MoneyDto)
+
+@Serializable
+data class DraftDto(
+    val id: String,
+    val vendorId: String,
+    val vendorName: String,
+    val lines: List<DraftLineDto> = emptyList(),
+    val itemsTotal: MoneyDto,
+    val deliveryFee: MoneyDto,
+    val companySubsidy: MoneyDto,
+    val employeePays: MoneyDto,
+    val notes: List<String> = emptyList(),
+)
+
+@Serializable
+data class AssistantReplyDto(val language: String, val text: String, val quickReplies: List<String> = emptyList(), val draft: DraftDto? = null)
+
+@Serializable data class AssistantMessageDto(val role: String, val text: String, val createdAt: String)
+@Serializable data class ConfirmedDto(val orderId: String, val vendorName: String, val status: String, val employeePays: MoneyDto)
+
+// ---- calls to the vendor ----
+@Serializable data class StartCallRequest(val channel: String)
+@Serializable data class CallNoteRequest(val note: String)
+@Serializable data class CallAnalysisDto(val outcome: String, val etaMinutes: Int? = null)
+
+@Serializable
+data class CallDto(
+    val id: String,
+    val targetKind: String,
+    val targetId: String,
+    val channel: String,
+    val status: String,
+    val roomUrl: String? = null,
+    val vendorPhone: String? = null,
+    val vendorName: String = "",
+    val callerName: String = "",
+    val outcome: String? = null,
+    val etaMinutes: Int? = null,
+    val note: String? = null,
+    val createdAt: String,
+    val answeredAt: String? = null,
+    val endedAt: String? = null,
+)
+
+@Serializable
+data class StockDto(
+    val id: String, val vendorId: String, val menuItemId: String? = null, val sku: String? = null, val name: String, val unit: String,
+    val onHand: Double, val reserved: Double, val available: Double, val lowStockThreshold: Double, val status: String, val updatedAt: String,
+)
+@Serializable data class CreateStockRequest(val menuItemId: String? = null, val sku: String? = null, val name: String, val unit: String, val openingQuantity: Double, val lowStockThreshold: Double)
+@Serializable data class StockAdjustmentRequest(val quantityDelta: Double, val reason: String, val idempotencyKey: String)
+@Serializable data class RecipeLineRequest(val stockItemId: String,val quantityPerMenuItem: Double)
+@Serializable data class RecipeRequest(val components: List<RecipeLineRequest>)
+@Serializable data class RecipeComponentDto(val stockItemId: String,val stockName: String,val unit: String,val quantityPerMenuItem: Double)
+
+
+@Serializable data class BuffetSessionDto(
+    val id: String, val vendorId: String, val name: String, val description: String? = null,
+    val startsAt: String, val endsAt: String, val capacity: Int, val status: String
+)
+@Serializable data class CreateBuffetRequest(
+    val vendorId: String, val name: String, val description: String? = null,
+    val startsAt: String, val endsAt: String, val capacity: Int
+)
+@Serializable data class BuffetItemDto(
+    val id: String, val sessionId: String, val name: String, val description: String? = null,
+    val price: Double, val quantity: Int, val active: Boolean,val stockItemId: String? = null,val perPersonQuantity: Double? = null
+)
+@Serializable data class CreateBuffetItemRequest(val name: String, val description: String? = null, val price: Double, val quantity: Int,
+    val stockItemId: String? = null,val perPersonQuantity: Double? = null)
+@Serializable data class BuffetReservationRequest(val headCount: Int, val idempotencyKey: String)
+@Serializable data class BuffetReservationDto(val id: String, val sessionId: String, val headCount: Int, val status: String, val createdAt: String, val chargeAmount: Double = 0.0)
+@Serializable data class OrderReportSummaryDto(val orders: Long, val amount: String, val companySubsidy: String, val employeePays: String)
+@Serializable data class TeamPollDto(val id: String, val vendorId: String, val title: String, val options: List<String>, val closesAt: String, val status: String)
+@Serializable data class CreateTeamPollRequest(val vendorId: String, val title: String, val options: List<String>, val closesAt: String)
+@Serializable data class VoteTeamPollRequest(val optionId: String)
+
+@Serializable data class RecurringOrderDto(
+    val id: String, val vendorId: String, val scheduleKind: String, val daysOfWeek: List<Int>,
+    val localTime: String, val orderPayload: String, val active: Boolean, val nextRunAt: String? = null
+)
+@Serializable data class CreateRecurringOrderRequest(
+    val vendorId: String, val scheduleKind: String, val daysOfWeek: List<Int>,
+    val localTime: String, val orderPayload: String
+)
+
+@Serializable data class NotificationPreferenceDto(val category: String, val pushEnabled: Boolean, val inAppEnabled: Boolean)
+@Serializable data class NotificationPreferenceRequest(val category: String, val pushEnabled: Boolean, val inAppEnabled: Boolean)
+
+@Serializable data class AssignDeliveryRequest(val driverUserId: String, val estimatedAt: String? = null)
+@Serializable data class DeliveryTrackingDto(
+    val id: String, val orderId: String, val status: String, val estimatedAt: String? = null,
+    val latitude: Double? = null, val longitude: Double? = null, val accuracyMeters: Double? = null,
+    val lastLocationAt: String? = null
+)
+@Serializable data class DriverDeliveryDto(val id: String,val orderId: String,val status: String,val estimatedAt: String? = null,val updatedAt: String)
+@Serializable data class DriverLocationRequest(val latitude: Double,val longitude: Double,val accuracyMeters: Double? = null)
+@Serializable data class DriverStatusRequest(val status: String)
+
+@Serializable data class NutritionDto(
+    val menuItemId: String,val caloriesKcal: Int,val proteinG: Double,val carbohydratesG: Double,
+    val fatG: Double,val fiberG: Double,val servingSize: String? = null,
+    val dietaryTags: List<String> = emptyList(),val allergens: List<String> = emptyList(),val verified: Boolean = false
+)
+@Serializable data class FoodPreferencesDto(val dietaryTags: List<String> = emptyList(),val excludedAllergens: List<String> = emptyList(),val dailyCalorieTarget: Int? = null)
+@Serializable data class FoodPreferencesRequest(val dietaryTags: List<String> = emptyList(),val excludedAllergens: List<String> = emptyList(),val dailyCalorieTarget: Int? = null)
+@Serializable data class RecommendationDto(
+    val menuItemId: String,val vendorId: String,val vendorName: String,val itemName: String,
+    val description: String? = null,val price: Double,val caloriesKcal: Int? = null,val proteinG: Double? = null,
+    val dietaryTags: List<String> = emptyList(),val allergens: List<String> = emptyList(),val reason: String
+)
+
+@Serializable data class NutritionRequest(
+    val caloriesKcal: Int,val proteinG: Double,val carbohydratesG: Double,val fatG: Double,val fiberG: Double,
+    val servingSize: String? = null,val dietaryTags: List<String> = emptyList(),val allergens: List<String> = emptyList(),val verified: Boolean = false
+)
+
+@Serializable data class DailyNutritionDto(
+    val date: String,val caloriesKcal: Int,val proteinG: Double,val carbohydratesG: Double,
+    val fatG: Double,val fiberG: Double,val calorieTarget: Int? = null
+)
+
+@Serializable data class ReportDimensionDto(val name: String,val orders: Long,val amount: String,val companySubsidy: String,val employeePays: String)
+
+@Serializable data class CreatePaymentRequest(val provider: String,val amount: Double,val idempotencyKey: String,val orderId: String)
+@Serializable data class PaymentIntentDto(
+    val id: String,val provider: String,val providerReference: String? = null,val amount: Double,val currency: String,
+    val status: String,val checkoutUrl: String? = null,val failureReason: String? = null,val createdAt: String,val settledAt: String? = null
+)
+@Serializable data class PaymentBalanceDto(val orderId: String,val employeeContribution: Double,val reservedOrPaid: Double,val remaining: Double)
+
+@Serializable data class PendingPaymentDto(
+    val id: String,val provider: String,val orderId: String,val employeeName: String,val employeeEmail: String,
+    val amount: Double,val status: String,val createdAt: String
+)
+@Serializable data class ConfirmSettlementRequest(val settlementReference: String)
+
+@Serializable data class AuditEventDto(
+    val id: String,val actorId: String,val action: String,val resourceType: String,
+    val resourceId: String,val details: String,val createdAt: String
+)
+
+@Serializable data class MyBuffetReservationDto(
+    val id: String,val sessionId: String,val sessionName: String,val headCount: Int,val status: String,val startsAt: String,val endsAt: String,
+    val chargeAmount: Double = 0.0
+)
