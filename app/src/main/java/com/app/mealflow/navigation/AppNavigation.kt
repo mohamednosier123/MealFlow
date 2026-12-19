@@ -52,6 +52,7 @@ import com.app.mealflow.feature.admin.AdminInventoryScreen
 import com.app.mealflow.feature.admin.AdminBuffetsScreen
 import com.app.mealflow.feature.admin.AdminDeliveriesScreen
 import com.app.mealflow.feature.admin.AdminPaymentsScreen
+import com.app.mealflow.feature.admin.AdminDeliveryLocationScreen
 import com.app.mealflow.feature.admin.AdminVendorSettlementsScreen
 import com.app.mealflow.feature.admin.AdminAuditScreen
 import com.app.mealflow.feature.admin.AdminReportsScreen
@@ -231,6 +232,7 @@ private fun MainShell(container: AppContainer, session: Session) {
             composable(Routes.AdminBuffets) { AdminBuffetsScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminDeliveries) { AdminDeliveriesScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminVendorSettlements) { AdminVendorSettlementsScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.AdminDeliveryLocation) { AdminDeliveryLocationScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminPayments) { AdminPaymentsScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminAudit) { AdminAuditScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminReports) { AdminReportsScreen(container, onBack = { nav.popBackStack() }) }

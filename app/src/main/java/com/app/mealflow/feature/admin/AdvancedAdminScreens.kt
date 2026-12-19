@@ -508,3 +508,28 @@ private fun <T> InlineState(vm: LoadViewModel<T>, content: @Composable (T) -> Un
         is UiState.Success -> content(st.data)
     }
 }
+
+/** Where the company receives deliveries; the server uses it to turn the driver's position into "about N minutes". */
+@Composable
+fun AdminDeliveryLocationScreen(container: AppContainer, onBack: () -> Unit) {
+    val actions = rememberActions()
+    val toast = toastOf()
+    var lat by rememberSaveable { mutableStateOf("") }
+    var lng by rememberSaveable { mutableStateOf("") }
+    var label by rememberSaveable { mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        runCatching { container.delivery.destination() }.getOrNull()?.let { lat = it.latitude.toString(); lng = it.longitude.toString(); label = it.label.orEmpty() }
+    }
+    val ok = (lat.toDoubleOrNull() ?: 999.0) in -90.0..90.0 && (lng.toDoubleOrNull() ?: 999.0) in -180.0..180.0
+    ScreenScaffold(title = androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.admin_delivery_location), onBack = onBack) { padding ->
+        Column(Modifier.padding(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.delivery_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FormField(lat, { lat = it }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.delivery_lat), keyboard = androidx.compose.ui.text.input.KeyboardType.Decimal)
+            FormField(lng, { lng = it }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.delivery_lng), keyboard = androidx.compose.ui.text.input.KeyboardType.Decimal)
+            FormField(label, { label = it }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.delivery_label))
+            Button(enabled = ok, modifier = Modifier.fillMaxWidth(), onClick = {
+                actions.run(onSuccess = { toast("OK"); onBack() }) { container.delivery.setDestination(lat.toDouble(), lng.toDouble(), label) }
+            }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.save)) }
+        }
+    }
+}

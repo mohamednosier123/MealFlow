@@ -135,6 +135,8 @@ interface ApiService {
     @POST("api/v1/buffets/{id}/reserve") suspend fun reserveBuffet(@Path("id") id: String, @Body request: BuffetReservationRequest): BuffetReservationDto
     @POST("api/v1/orders/{orderId}/delivery/assign") suspend fun assignDelivery(@Path("orderId") orderId: String, @Body request: AssignDeliveryRequest): DeliveryTrackingDto
     @GET("api/v1/orders/{orderId}/tracking") suspend fun deliveryTracking(@Path("orderId") orderId: String): DeliveryTrackingDto
+    @GET("api/v1/company/delivery-destination") suspend fun deliveryDestination(): DeliveryDestinationDto
+    @PUT("api/v1/company/delivery-destination") suspend fun setDeliveryDestination(@Body request: DeliveryDestinationRequest): DeliveryDestinationDto
     @GET("api/v1/driver/deliveries") suspend fun driverDeliveries(): List<DriverDeliveryDto>
     @POST("api/v1/driver/deliveries/{id}/location") suspend fun updateDriverLocation(@Path("id") id: String, @Body request: DriverLocationRequest)
     @POST("api/v1/driver/deliveries/{id}/status") suspend fun updateDriverStatus(@Path("id") id: String, @Body request: DriverStatusRequest)

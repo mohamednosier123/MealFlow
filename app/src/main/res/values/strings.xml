@@ -351,4 +351,10 @@
     <string name="option_none">No options yet</string>
     <string name="dialog_ok">OK</string>
     <string name="dialog_next">Next</string>
+    <string name="admin_delivery_location">Delivery location</string>
+    <string name="delivery_lat">Latitude</string>
+    <string name="delivery_lng">Longitude</string>
+    <string name="delivery_label">Name (optional)</string>
+    <string name="delivery_hint">Where drivers deliver. In Google Maps press and hold the spot, then copy the two numbers shown.</string>
+    <string name="eta_about_minutes">Arriving in about %1$d min (%2$s away)</string>
 </resources>

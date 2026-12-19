@@ -216,6 +216,8 @@ class ReportingRepository(private val api: ApiService) {
 
 class DeliveryRepository(private val api: ApiService) {
     suspend fun tracking(orderId: String) = api.deliveryTracking(orderId)
+    suspend fun destination() = api.deliveryDestination()
+    suspend fun setDestination(latitude: Double, longitude: Double, label: String?) = api.setDeliveryDestination(DeliveryDestinationRequest(latitude, longitude, label?.ifBlank { null }))
     suspend fun assign(orderId: String,driverUserId: String) = api.assignDelivery(orderId,AssignDeliveryRequest(driverUserId))
     suspend fun myDeliveries() = api.driverDeliveries()
     suspend fun updateLocation(id: String, latitude: Double, longitude: Double, accuracy: Double? = null) = api.updateDriverLocation(id,DriverLocationRequest(latitude,longitude,accuracy))

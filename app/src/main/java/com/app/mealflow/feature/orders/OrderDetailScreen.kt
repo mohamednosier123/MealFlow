@@ -170,7 +170,9 @@ private fun DeliveryTrackingCard(container: AppContainer, orderId: String) {
         SectionCard {
             Text("Delivery tracking",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
             Text("Status: ${delivery.status}")
-            Text("ETA: ${delivery.estimatedAt ?: "Not available"}")
+            if (delivery.etaMinutes != null) {
+                Text(stringResource(R.string.eta_about_minutes, delivery.etaMinutes, "%.1f km".format((delivery.distanceMeters ?: 0) / 1000.0)), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            } else Text("ETA: ${delivery.estimatedAt ?: "Not available"}")
             if(delivery.latitude!=null&&delivery.longitude!=null) {
                 Text("Last location: ${delivery.latitude}, ${delivery.longitude}",style=MaterialTheme.typography.bodySmall)
                 Text("Updated: ${delivery.lastLocationAt ?: "Unknown"}",style=MaterialTheme.typography.bodySmall)

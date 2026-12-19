@@ -94,6 +94,7 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
     val tiles = buildList {
         if (session.isCompanyAdmin) {
             add(R.string.admin_employees to Routes.AdminEmployees)
+            add(R.string.admin_delivery_location to Routes.AdminDeliveryLocation)
             add(R.string.admin_departments to Routes.AdminDepartments)
             add(R.string.admin_policies to Routes.AdminPolicies)
             add(R.string.admin_allowance to Routes.AdminAllowance)

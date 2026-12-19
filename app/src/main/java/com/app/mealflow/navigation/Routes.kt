@@ -36,6 +36,7 @@ object Routes {
     const val AdminBuffets = "admin/buffets"
     const val AdminDeliveries = "admin/deliveries"
     const val AdminPayments = "admin/payments"
+    const val AdminDeliveryLocation = "admin/delivery-location"
     const val AdminVendorSettlements = "admin/vendor-settlements"
     const val AdminAudit = "admin/audit"
     const val AdminReports = "admin/reports"

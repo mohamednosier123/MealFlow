@@ -342,4 +342,10 @@
     <string name="option_none">لا توجد اختيارات بعد</string>
     <string name="dialog_ok">موافق</string>
     <string name="dialog_next">التالي</string>
+    <string name="admin_delivery_location">موقع التسليم</string>
+    <string name="delivery_lat">خط العرض</string>
+    <string name="delivery_lng">خط الطول</string>
+    <string name="delivery_label">الاسم (اختياري)</string>
+    <string name="delivery_hint">المكان اللي بيسلّم فيه المندوب. في خرائط جوجل اضغط مطوّلاً على المكان وانسخ الرقمين اللي بيظهروا.</string>
+    <string name="eta_about_minutes">هيوصل خلال حوالي %1$d دقيقة (على بعد %2$s)</string>
 </resources>
