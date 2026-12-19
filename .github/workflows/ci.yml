@@ -20,7 +20,17 @@ jobs:
         env:
           GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: if [ -n "$GSJ" ]; then echo "$GSJ" > app/google-services.json; fi
-      - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug -PapiBaseUrl=${{ vars.API_BASE_URL || 'http://10.0.2.2:8080/' }}
+      - name: Build and test
+        shell: bash
+        run: |
+          set +e
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug -PapiBaseUrl=${{ vars.API_BASE_URL || 'http://10.0.2.2:8080/' }} 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          if [ $code -ne 0 ]; then
+            summary=$(grep -E "^e: |error:|FAILED|What went wrong|Execution failed|Unresolved reference|Duplicate" -A1 build.log | head -60 | cut -c1-320 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Android build failed::${summary}"
+          fi
+          exit $code
       - uses: actions/upload-artifact@v4
         with:
           name: mealflow-debug-apk
