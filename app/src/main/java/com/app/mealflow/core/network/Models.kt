@@ -102,7 +102,7 @@ data class MenuItemDto(
 @Serializable data class PlaceOrderRequest(val vendorId: String, val lines: List<OrderLineRequest>, val note: String? = null)
 
 @Serializable
-data class OrderLineDto(val itemId: String, val name: String, val unitPrice: MoneyDto, val quantity: Int, val total: MoneyDto, val options: String? = null)
+data class OrderLineDto(val itemId: String, val name: String, val unitPrice: MoneyDto, val quantity: Int, val total: MoneyDto, val options: String? = null, val optionIds: List<String> = emptyList())
 
 @Serializable
 data class OrderQuoteDto(
@@ -237,7 +237,7 @@ data class GroupSummaryDto(
 @Serializable data class CreateGroupRequest(val vendorId: String, val title: String? = null,val closesAt: String? = null)
 @Serializable data class JoinGroupRequest(val code: String)
 @Serializable data class InviteRequest(val employeeId: String)
-@Serializable data class GroupItemRequest(val itemId: String, val quantity: Int)
+@Serializable data class GroupItemRequest(val itemId: String, val quantity: Int, val optionIds: List<String> = emptyList())
 @Serializable data class MyItemsRequest(val items: List<GroupItemRequest>)
 
 // ---- notifications ----

@@ -107,7 +107,7 @@ fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Uni
                 item {
                     SectionCard {
                         if (g.consolidated.isEmpty()) Text(stringResource(R.string.no_items_yet), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        g.consolidated.forEach { LabeledRow("${it.quantity} x ${it.name}", it.total.label()) }
+                        g.consolidated.forEach { LabeledRow("${it.quantity} x ${it.name}" + (it.options?.let { o -> " ($o)" } ?: ""), it.total.label()) }
                     }
                 }
 
@@ -173,7 +173,7 @@ private fun MemberCard(m: GroupMemberDto, isMe: Boolean) {
         if (m.lines.isEmpty()) {
             Text(stringResource(R.string.no_items_yet), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         } else {
-            m.lines.forEach { LabeledRow("${it.quantity} x ${it.name}", it.total.label()) }
+            m.lines.forEach { LabeledRow("${it.quantity} x ${it.name}" + (it.options?.let { o -> " ($o)" } ?: ""), it.total.label()) }
             Divider()
             LabeledRow(stringResource(R.string.items_total), m.itemsTotal.label())
             LabeledRow(stringResource(R.string.delivery_share), m.deliveryShare.label())

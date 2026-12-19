@@ -136,6 +136,9 @@ class GroupRepository(private val api: ApiService, private val orders: OrderRepo
     suspend fun action(id: String, action: String) = api.groupAction(id, action)
 
     /** Replaces everything this person wants in the order; items not listed are removed (if the status allows it). */
+    /** One entry per line: the same dish with different sizes/add-ons is a different line. The server prices the options. */
+    suspend fun setMyLines(id: String, lines: List<GroupItemRequest>) = api.setMyItems(id, MyItemsRequest(lines.filter { it.quantity > 0 }))
+
     suspend fun setMyItems(id: String, quantities: Map<String, Int>) =
         api.setMyItems(id, MyItemsRequest(quantities.filterValues { it > 0 }.map { GroupItemRequest(it.key, it.value) }))
 

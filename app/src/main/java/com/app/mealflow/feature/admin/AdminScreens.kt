@@ -486,7 +486,7 @@ fun AdminOrdersScreen(container: AppContainer, onBack: () -> Unit) {
                             Text(g.vendorName + "  -  " + stringResource(R.string.group_badge) + "  -  " + stringResource(R.string.people_count, g.members.size),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(stringResource(R.string.all_items_for_vendor), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                            g.consolidated.forEach { LabeledRow("${it.quantity} x ${it.name}", it.total.label()) }
+                            g.consolidated.forEach { LabeledRow("${it.quantity} x ${it.name}" + (it.options?.let { o -> " ($o)" } ?: ""), it.total.label()) }
                             Text(stringResource(R.string.by_person), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                             g.members.filter { it.lines.isNotEmpty() }.forEach { m ->
                                 LabeledRow(m.employeeName + ": " + m.lines.joinToString { "${it.quantity} x ${it.name}" }, m.employeePays.label())

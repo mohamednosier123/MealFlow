@@ -17,7 +17,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +29,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.app.mealflow.AppContainer
 import com.app.mealflow.R
+import com.app.mealflow.core.network.GroupItemRequest
 import com.app.mealflow.core.network.MenuItemDto
+import com.app.mealflow.core.network.OptionGroupDto
+import com.app.mealflow.feature.restaurants.OptionsDialog
 import com.app.mealflow.core.ui.ScreenScaffold
 import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.StatusChip
@@ -34,6 +40,11 @@ import com.app.mealflow.core.ui.label
 import com.app.mealflow.core.ui.rememberActions
 import com.app.mealflow.core.ui.rememberLoader
 import com.app.mealflow.core.ui.toastOf
+
+/** One line of my shared-order list: a dish, with the sizes/add-ons chosen for it (the same dish with other choices is another line). */
+private data class PickLine(val itemId: String, val optionIds: List<String>, val label: String?, val quantity: Int) {
+    val key: String get() = if (optionIds.isEmpty()) itemId else itemId + "|" + optionIds.sorted().joinToString(",")
+}
 
 /**
  * Pick what you want from the vendor's menu for a shared order. The list you save replaces your previous list.
@@ -52,9 +63,25 @@ fun GroupItemsScreen(groupId: String, container: AppContainer, onBack: () -> Uni
     ScreenScaffold(title = stringResource(R.string.add_my_items), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { (group, menu) ->
             val original = remember(group.id) {
-                group.members.firstOrNull { it.employeeId == group.me }?.lines?.associate { it.itemId to it.quantity }.orEmpty()
+                group.members.firstOrNull { it.employeeId == group.me }?.lines.orEmpty()
+                    .map { PickLine(it.itemId, it.optionIds, it.options, it.quantity) }.associateBy { it.key }
             }
-            val quantities = remember(group.id) { mutableStateMapOf<String, Int>().apply { putAll(original) } }
+            val lines = remember(group.id) { mutableStateMapOf<String, PickLine>().apply { putAll(original) } }
+            val optionCache = remember { mutableMapOf<String, List<OptionGroupDto>>() }
+            var choosing by remember { mutableStateOf<Pair<MenuItemDto, List<OptionGroupDto>>?>(null) }
+
+            fun bump(line: PickLine, by: Int) {
+                val next = (lines[line.key]?.quantity ?: 0) + by
+                if (next <= 0) lines.remove(line.key) else lines[line.key] = line.copy(quantity = next.coerceAtMost(50))
+            }
+            fun minimumOf(key: String) = if (group.canReduceItems) 0 else original[key]?.quantity ?: 0
+
+            choosing?.let { (item, groups) ->
+                OptionsDialog(item, groups, onDismiss = { choosing = null }) { ids, label ->
+                    bump(PickLine(item.id, ids, label, 0), +1)
+                    choosing = null
+                }
+            }
 
             Column {
                 LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -64,21 +91,40 @@ fun GroupItemsScreen(groupId: String, container: AppContainer, onBack: () -> Uni
                                 Text(category.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                             }
                             items(category.items, key = { it.id }) { item ->
-                                val qty = quantities[item.id] ?: 0
-                                val minimum = if (group.canReduceItems) 0 else original[item.id] ?: 0
+                                val mine = lines.values.filter { it.itemId == item.id }
+                                val qty = mine.sumOf { it.quantity }
                                 PickRow(
                                     item = item, quantity = qty,
                                     canAdd = group.canAddItems && item.available && qty < 50,
-                                    canRemove = qty > minimum,
-                                    onAdd = { quantities[item.id] = qty + 1 },
-                                    onRemove = { quantities[item.id] = qty - 1 },
+                                    canRemove = mine.any { it.quantity > minimumOf(it.key) },
+                                    onAdd = {
+                                        actions.run {
+                                            // sizes and add-ons: ask first; the plain dish is added directly
+                                            val groups = optionCache[item.id] ?: runCatching { container.catalog.itemOptions(item.id) }.getOrDefault(emptyList()).also { optionCache[item.id] = it }
+                                            if (groups.isEmpty()) bump(PickLine(item.id, emptyList(), null, 0), +1) else choosing = item to groups
+                                        }
+                                    },
+                                    onRemove = { mine.lastOrNull { it.quantity > minimumOf(it.key) }?.let { bump(it, -1) } },
                                 )
+                                // each variant with its own choices can be adjusted on its own
+                                mine.filter { it.optionIds.isNotEmpty() }.forEach { line ->
+                                    Row(Modifier.fillMaxWidth().padding(start = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text(line.label.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                                        IconButton(onClick = { bump(line, -1) }, enabled = line.quantity > minimumOf(line.key)) { Icon(Icons.Default.Remove, contentDescription = null) }
+                                        Text(line.quantity.toString(), style = MaterialTheme.typography.titleSmall)
+                                        IconButton(onClick = { bump(line, +1) }, enabled = group.canAddItems && line.quantity < 50) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add)) }
+                                    }
+                                }
                             }
                         }
                     }
                 }
                 Button(
-                    onClick = { actions.run(onSuccess = { toast(savedText); onBack() }) { container.groups.setMyItems(group.id, quantities.toMap()) } },
+                    onClick = {
+                        actions.run(onSuccess = { toast(savedText); onBack() }) {
+                            container.groups.setMyLines(group.id, lines.values.map { GroupItemRequest(it.itemId, it.quantity, it.optionIds) })
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                 ) { Text(stringResource(R.string.save_items)) }
             }
