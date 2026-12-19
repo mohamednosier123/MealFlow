@@ -43,8 +43,8 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
         var vendorId by remember { mutableStateOf(vendorList.firstOrNull()?.id.orEmpty()) }
         var name by remember { mutableStateOf("") }
         var description by remember { mutableStateOf("") }
-        var start by remember { mutableStateOf("2026-12-20T11:00:00+02:00") }
-        var end by remember { mutableStateOf("2026-12-20T14:00:00+02:00") }
+        var start by remember { mutableStateOf(com.app.mealflow.core.ui.defaultDateTime(24)) }
+        var end by remember { mutableStateOf(com.app.mealflow.core.ui.defaultDateTime(27)) }
         var capacity by remember { mutableStateOf("50") }
         AlertDialog(onDismissRequest={create=false}, title={Text("Create buffet session")},
             text={ Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -52,8 +52,8 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
                 else vendorList.forEach { v -> Row { RadioButton(vendorId==v.id,{vendorId=v.id}); Text(v.name,Modifier.padding(top=12.dp)) } }
                 OutlinedTextField(name,{name=it},label={Text("Session name")})
                 OutlinedTextField(description,{description=it},label={Text("Description")})
-                OutlinedTextField(start,{start=it},label={Text("Start (ISO-8601 with offset)")})
-                OutlinedTextField(end,{end=it},label={Text("End (ISO-8601 with offset)")})
+                com.app.mealflow.core.ui.DateTimeField(start,{start=it},"Start")
+                com.app.mealflow.core.ui.DateTimeField(end,{end=it},"End")
                 OutlinedTextField(capacity,{capacity=it},label={Text("Capacity")})
             }}, confirmButton={TextButton(enabled=vendorId.isNotBlank()&&name.isNotBlank()&&capacity.toIntOrNull()!=null,onClick={
                 actions.run(onSuccess={create=false;vm.load();toast("Buffet created")}) {
@@ -255,13 +255,13 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
         var vendorId by remember { mutableStateOf(vendorList.firstOrNull()?.id.orEmpty()) }
         var title by remember { mutableStateOf("") }
         var options by remember { mutableStateOf("Chicken,Beef,Vegetarian") }
-        var closesAt by remember { mutableStateOf("2026-12-19T13:00:00+02:00") }
+        var closesAt by remember { mutableStateOf(com.app.mealflow.core.ui.defaultDateTime(2)) }
         AlertDialog(onDismissRequest={createPoll=false},title={Text("Create team poll")},text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 vendorList.forEach { v -> Row { RadioButton(vendorId==v.id,{vendorId=v.id});Text(v.name,Modifier.padding(top=12.dp)) } }
                 OutlinedTextField(title,{title=it},label={Text("Poll title")})
                 OutlinedTextField(options,{options=it},label={Text("Options, comma separated")})
-                OutlinedTextField(closesAt,{closesAt=it},label={Text("Closes at (ISO-8601)")})
+                com.app.mealflow.core.ui.DateTimeField(closesAt,{closesAt=it},"Closes at")
             }
         },confirmButton={TextButton(enabled=vendorId.isNotBlank()&&title.isNotBlank()&&options.split(",").filter{it.isNotBlank()}.size>=2,onClick={
             actions.run(onSuccess={createPoll=false;pollsVm.load();toast("Poll created")}) {
@@ -280,7 +280,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                 vendorList.forEach { v -> Row { RadioButton(vendorId==v.id,{vendorId=v.id});Text(v.name,Modifier.padding(top=12.dp)) } }
                 Row { FilterChip(selected=kind=="DAILY",onClick={kind="DAILY"},label={Text("Daily")});Spacer(Modifier.width(8.dp));FilterChip(selected=kind=="WEEKLY",onClick={kind="WEEKLY"},label={Text("Weekly")}) }
                 OutlinedTextField(days,{days=it},label={Text("Days 1=Mon … 7=Sun")})
-                OutlinedTextField(time,{time=it},label={Text("Local time HH:mm")})
+                com.app.mealflow.core.ui.TimeField(time,{time=it},"Time")
                 OutlinedTextField(payload,{payload=it},label={Text("Order payload JSON")},minLines=4)
             }
         },confirmButton={TextButton(enabled=vendorId.isNotBlank()&&time.matches(Regex("\\d{2}:\\d{2}"))&&payload.contains("lines"),onClick={
@@ -434,8 +434,8 @@ fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
                             }
                         }
                     }
-                    FormField(from, { from = it; preview = null }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_from))
-                    FormField(to, { to = it; preview = null }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_to))
+                    com.app.mealflow.core.ui.DateField(from, { from = it; preview = null }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_from))
+                    com.app.mealflow.core.ui.DateField(to, { to = it; preview = null }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_to))
                     FormField(commission, { commission = it; preview = null }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_commission),
                         keyboard = androidx.compose.ui.text.input.KeyboardType.Decimal)
                     OutlinedButton(enabled = ready, modifier = Modifier.fillMaxWidth(), onClick = {
@@ -467,8 +467,11 @@ private fun SettlementCard(s: VendorSettlementDto, container: AppContainer, relo
     var reference by rememberSaveable(s.id) { mutableStateOf("") }
     var reason by rememberSaveable(s.id) { mutableStateOf("") }
     SectionCard {
-        Text("${s.vendorName} · ${s.periodStart} → ${s.periodEnd}", style = MaterialTheme.typography.titleMedium)
-        Text("${s.status} · ${androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_orders, s.orderCount)}", style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(s.vendorName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            com.app.mealflow.core.ui.StatusPill(s.status, when (s.status) { "PAID" -> androidx.compose.ui.graphics.Color(0xFF0B6E4F); "APPROVED" -> androidx.compose.ui.graphics.Color(0xFF3A5BA0); "VOID" -> MaterialTheme.colorScheme.error; else -> androidx.compose.ui.graphics.Color(0xFFB85C00) })
+        }
+        Text("${s.periodStart} → ${s.periodEnd} · ${androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_orders, s.orderCount)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), s.net, emphasized = true)
         s.payoutReference?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         when (s.status) {

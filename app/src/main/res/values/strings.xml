@@ -324,8 +324,8 @@
     <string name="group_deadline_label">Closes at: %1$s</string>
     <string name="admin_vendor_settlements">Vendor settlements</string>
     <string name="settle_vendor">Restaurant</string>
-    <string name="settle_from">From (yyyy-mm-dd)</string>
-    <string name="settle_to">To (yyyy-mm-dd)</string>
+    <string name="settle_from">From date</string>
+    <string name="settle_to">To date</string>
     <string name="settle_commission">Commission % (0-50)</string>
     <string name="settle_preview">Preview</string>
     <string name="settle_create">Create settlement</string>
@@ -349,4 +349,6 @@
     <string name="option_add_option">Add option</string>
     <string name="option_delete_group">Delete group</string>
     <string name="option_none">No options yet</string>
+    <string name="dialog_ok">OK</string>
+    <string name="dialog_next">Next</string>
 </resources>

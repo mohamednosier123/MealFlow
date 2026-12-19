@@ -48,7 +48,15 @@ private val AppShapes = Shapes(
     large = RoundedCornerShape(24.dp),
 )
 
+private val AppTypography = androidx.compose.material3.Typography().let { base ->
+    base.copy(
+        titleLarge = base.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+        titleMedium = base.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+        labelLarge = base.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+    )
+}
+
 @Composable
 fun MealFlowTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, shapes = AppShapes, content = content)
+    MaterialTheme(colorScheme = if (darkTheme) DarkColors else LightColors, shapes = AppShapes, typography = AppTypography, content = content)
 }

@@ -112,8 +112,7 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
             text = {
                 Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     com.app.mealflow.core.ui.FormField(title, { title = it }, stringResource(R.string.group_title_hint))
-                    OutlinedTextField(closesAt,{closesAt=it},label={Text(stringResource(R.string.group_closes_at))},
-                        placeholder={Text("2026-12-18T19:00:00+02:00")},modifier=Modifier.fillMaxWidth())
+                    com.app.mealflow.core.ui.DateTimeField(closesAt, { closesAt = it }, stringResource(R.string.group_closes_at), clearable = true)
                 }
             },
             confirmButton = {

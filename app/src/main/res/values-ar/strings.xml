@@ -315,8 +315,8 @@
     <string name="group_deadline_label">موعد الإغلاق: %1$s</string>
     <string name="admin_vendor_settlements">تسويات المطاعم</string>
     <string name="settle_vendor">المطعم</string>
-    <string name="settle_from">من (yyyy-mm-dd)</string>
-    <string name="settle_to">إلى (yyyy-mm-dd)</string>
+    <string name="settle_from">من تاريخ</string>
+    <string name="settle_to">إلى تاريخ</string>
     <string name="settle_commission">العمولة % (من 0 إلى 50)</string>
     <string name="settle_preview">معاينة</string>
     <string name="settle_create">إنشاء تسوية</string>
@@ -340,4 +340,6 @@
     <string name="option_add_option">إضافة اختيار</string>
     <string name="option_delete_group">حذف المجموعة</string>
     <string name="option_none">لا توجد اختيارات بعد</string>
+    <string name="dialog_ok">موافق</string>
+    <string name="dialog_next">التالي</string>
 </resources>
