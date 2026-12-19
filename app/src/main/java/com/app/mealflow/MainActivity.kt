@@ -17,6 +17,7 @@ import com.app.mealflow.core.ui.MealFlowTheme
 import com.app.mealflow.navigation.AppRoot
 
 /** AppCompatActivity so the in-app language switch (English / Arabic with RTL) works on every Android version. */
+@dagger.hilt.android.AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
     private val askNotificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }

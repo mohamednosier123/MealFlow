@@ -1,0 +1,27 @@
+name: android-ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      # Optional: set the repository secret GOOGLE_SERVICES_JSON for phone alerts, and the variable API_BASE_URL for a default server.
+      - name: Firebase configuration (optional)
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: if [ -n "$GSJ" ]; then echo "$GSJ" > app/google-services.json; fi
+      - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug -PapiBaseUrl=${{ vars.API_BASE_URL || 'http://10.0.2.2:8080/' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mealflow-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
