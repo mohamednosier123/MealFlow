@@ -109,7 +109,12 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
             )
             androidx.compose.material3.OutlinedButton(
                 onClick = {
-                    val clean = server.trim().let { if (it.isNotEmpty() && !it.startsWith("http")) "https://$it" else it }
+                    val clean = server.trim().let { s ->
+                        if (s.isEmpty()) ""
+                        else if (!s.startsWith("http://") && !s.startsWith("https://")) {
+                            if (s.startsWith("10.") || s.startsWith("192.168.") || s.startsWith("172.") || s.startsWith("localhost") || s.contains(":")) "http://$s" else "https://$s"
+                        } else s
+                    }
                     actions.run(onSuccess = { server = clean; android.widget.Toast.makeText(context, serverSaved, android.widget.Toast.LENGTH_SHORT).show() }) {
                         container.sessionStore.setServerUrl(clean)
                     }
