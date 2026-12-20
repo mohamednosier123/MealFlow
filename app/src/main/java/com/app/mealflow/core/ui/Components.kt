@@ -16,6 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -182,17 +184,17 @@ fun ItemCard(modifier: Modifier = Modifier, content: @Composable androidx.compos
 fun QuantityStepper(quantity: Int, onAdd: () -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier, canAdd: Boolean = true, canRemove: Boolean = true) {
     if (quantity <= 0) {
         androidx.compose.material3.FilledIconButton(onClick = onAdd, enabled = canAdd, modifier = modifier.size(Dimens.minTouch - Spacing.xxs)) {
-            Icon(androidx.compose.material.icons.Icons.Default.Add, contentDescription = stringResource(R.string.add))
+            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add))
         }
     } else {
         Surface(modifier, shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onRemove, enabled = canRemove, modifier = Modifier.size(Dimens.minTouch - Spacing.xxs)) {
-                    Icon(androidx.compose.material.icons.Icons.Default.Remove, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Icon(Icons.Filled.Remove, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
                 Text(quantity.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(horizontal = Spacing.xxs))
                 IconButton(onClick = onAdd, enabled = canAdd, modifier = Modifier.size(Dimens.minTouch - Spacing.xxs)) {
-                    Icon(androidx.compose.material.icons.Icons.Default.Add, contentDescription = stringResource(R.string.add), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
         }
