@@ -144,7 +144,7 @@ class GroupRepository(private val api: ApiService, private val orders: OrderRepo
 
     /** One screen shows both: my own orders and the shared orders I take part in. */
     suspend fun ordersOverview(): OrdersData = coroutineScope {
-        val single = async { orders.mine() }
+        val single = async { orders.mine(0, 100) }
         val shared = async { mine() }
         OrdersData(single.await(), shared.await())
     }

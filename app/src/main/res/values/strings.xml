@@ -381,4 +381,18 @@
     <string name="delivery_open_maps">Open in Maps app</string>
     <string name="map_driver">Driver</string>
     <string name="map_destination">Delivery location</string>
+    <string name="orders_search_hint">Search by restaurant, dish or name</string>
+    <string name="filter_all">All</string>
+    <string name="filter_alone">Alone</string>
+    <string name="filter_shared">Shared</string>
+    <string name="period_any">Any time</string>
+    <string name="period_today">Today</string>
+    <string name="period_week">Last 7 days</string>
+    <string name="period_month">Last 30 days</string>
+    <string name="period_custom">Choose dates</string>
+    <string name="filter_clear">Clear filters</string>
+    <string name="filter_results">%1$d results</string>
+    <string name="filter_no_match">No orders match your filters</string>
+    <string name="filter_from">From</string>
+    <string name="filter_to">To</string>
 </resources>

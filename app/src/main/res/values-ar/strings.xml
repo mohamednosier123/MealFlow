@@ -372,4 +372,18 @@
     <string name="delivery_open_maps">افتح في تطبيق الخرائط</string>
     <string name="map_driver">المندوب</string>
     <string name="map_destination">مكان التسليم</string>
+    <string name="orders_search_hint">ابحث باسم المطعم أو الأكلة أو الاسم</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_alone">فردي</string>
+    <string name="filter_shared">مشترك</string>
+    <string name="period_any">أي وقت</string>
+    <string name="period_today">اليوم</string>
+    <string name="period_week">آخر 7 أيام</string>
+    <string name="period_month">آخر 30 يوم</string>
+    <string name="period_custom">تحديد تواريخ</string>
+    <string name="filter_clear">مسح الفلاتر</string>
+    <string name="filter_results">%1$d نتيجة</string>
+    <string name="filter_no_match">مفيش طلبات مطابقة للفلاتر</string>
+    <string name="filter_from">من</string>
+    <string name="filter_to">إلى</string>
 </resources>

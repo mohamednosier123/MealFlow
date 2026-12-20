@@ -1,6 +1,13 @@
 package com.app.mealflow.feature.orders
 
 import androidx.compose.foundation.clickable
+import com.app.mealflow.core.ui.DateField
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +56,11 @@ fun OrdersScreen(container: AppContainer, onOpenOrder: (String) -> Unit, onOpenG
     val vm = rememberLoader("my-orders") { container.groups.ordersOverview() }
     LaunchedEffect(Unit) { while (true) { delay(15_000); vm.load() } }   // keeps statuses fresh while the screen is open
     var showJoin by remember { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf(OrderKind.ALL) }
+    var period by rememberSaveable { mutableStateOf(OrderPeriod.ANY) }
+    var from by rememberSaveable { mutableStateOf("") }
+    var to by rememberSaveable { mutableStateOf("") }
     val actions = rememberActions()
 
     ScreenScaffold(
@@ -55,6 +68,9 @@ fun OrdersScreen(container: AppContainer, onOpenOrder: (String) -> Unit, onOpenG
         actions = { IconButton(onClick = vm::load) { Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh)) } },
     ) { padding ->
         StateContent(vm, Modifier.padding(padding)) { data ->
+            val filter = OrderFilter(query, kind, period, from, to)
+            val orders = data.orders.filter { filter.matchesOrder(it) }
+            val groups = data.groups.filter { filter.matchesGroup(it) }
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -62,15 +78,30 @@ fun OrdersScreen(container: AppContainer, onOpenOrder: (String) -> Unit, onOpenG
                         OutlinedButton(onClick = { showJoin = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.join_with_code)) }
                     }
                 }
-                if (data.groups.isNotEmpty()) {
+                item {
+                    OrderFilterBar(
+                        query = query, onQuery = { query = it },
+                        kind = kind, onKind = { kind = it },
+                        period = period, onPeriod = { period = it },
+                        from = from, onFrom = { from = it }, to = to, onTo = { to = it },
+                        resultCount = orders.size + groups.size, active = filter.isActive,
+                        onClear = { query = ""; kind = OrderKind.ALL; period = OrderPeriod.ANY; from = ""; to = "" },
+                    )
+                }
+                if (groups.isNotEmpty()) {
                     item { SectionTitle(stringResource(R.string.group_orders_title)) }
-                    items(data.groups, key = { "g-" + it.id }) { GroupRow(it, onClick = { onOpenGroup(it.id) }) }
+                    items(groups, key = { "g-" + it.id }) { GroupRow(it, onClick = { onOpenGroup(it.id) }) }
                 }
                 item { SectionTitle(stringResource(R.string.orders_title)) }
-                if (data.orders.isEmpty()) {
-                    item { Text(stringResource(R.string.no_orders), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (orders.isEmpty()) {
+                    item {
+                        Text(
+                            stringResource(if (filter.isActive) R.string.filter_no_match else R.string.no_orders),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-                items(data.orders, key = { it.id }) { OrderRow(it, onClick = { onOpenOrder(it.id) }) }
+                items(orders, key = { it.id }) { OrderRow(it, onClick = { onOpenOrder(it.id) }) }
             }
         }
     }
@@ -107,6 +138,50 @@ private fun GroupRow(g: GroupSummaryDto, onClick: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(formatInstant(g.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(g.myPays.label(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Search box, shared/alone chips and the period chips (with a date range when "choose dates" is picked). Clear shows only while a filter is on. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun OrderFilterBar(
+    query: String, onQuery: (String) -> Unit, kind: OrderKind, onKind: (OrderKind) -> Unit, period: OrderPeriod, onPeriod: (OrderPeriod) -> Unit,
+    from: String, onFrom: (String) -> Unit, to: String, onTo: (String) -> Unit, resultCount: Int, active: Boolean, onClear: () -> Unit,
+) {
+    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.material3.OutlinedTextField(
+            value = query, onValueChange = onQuery, singleLine = true, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(stringResource(R.string.orders_search_hint)) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.filter_clear)) } },
+        )
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OrderKind.values().forEach { k ->
+                FilterChip(selected = kind == k, onClick = { onKind(k) }, label = { Text(stringResource(when (k) { OrderKind.ALL -> R.string.filter_all; OrderKind.ALONE -> R.string.filter_alone; OrderKind.SHARED -> R.string.filter_shared })) })
+            }
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OrderPeriod.values().forEach { p ->
+                FilterChip(selected = period == p, onClick = { onPeriod(p) }, label = {
+                    Text(stringResource(when (p) {
+                        OrderPeriod.ANY -> R.string.period_any; OrderPeriod.TODAY -> R.string.period_today; OrderPeriod.WEEK -> R.string.period_week
+                        OrderPeriod.MONTH -> R.string.period_month; OrderPeriod.CUSTOM -> R.string.period_custom
+                    }))
+                })
+            }
+        }
+        if (period == OrderPeriod.CUSTOM) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) { DateField(from, onFrom, stringResource(R.string.filter_from), clearable = true) }
+                Box(Modifier.weight(1f)) { DateField(to, onTo, stringResource(R.string.filter_to), clearable = true) }
+            }
+        }
+        if (active) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.filter_results, resultCount), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = onClear) { Text(stringResource(R.string.filter_clear)) }
+            }
         }
     }
 }

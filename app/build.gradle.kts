@@ -69,5 +69,6 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.hilt.android)
     implementation(libs.osmdroid)
+    testImplementation(libs.junit)
     ksp(libs.hilt.compiler)
 }
