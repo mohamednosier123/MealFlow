@@ -28,6 +28,7 @@ import com.app.mealflow.core.network.Session
 import com.app.mealflow.core.network.WalletDto
 import com.app.mealflow.core.ui.LabeledRow
 import com.app.mealflow.core.ui.ScreenScaffold
+import com.app.mealflow.core.ui.Stat
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.height
 import com.app.mealflow.core.ui.StatusChip
