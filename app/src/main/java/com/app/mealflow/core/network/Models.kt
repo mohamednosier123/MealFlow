@@ -367,8 +367,12 @@ data class StockDto(
 @Serializable data class DeliveryTrackingDto(
     val id: String, val orderId: String, val status: String, val estimatedAt: String? = null,
     val latitude: Double? = null, val longitude: Double? = null, val accuracyMeters: Double? = null,
-    val lastLocationAt: String? = null, val etaMinutes: Int? = null, val distanceMeters: Int? = null
+    val lastLocationAt: String? = null, val etaMinutes: Int? = null, val distanceMeters: Int? = null, val etaSource: String? = null,
+    val driverName: String? = null, val events: List<DeliveryEventDto> = emptyList(), val path: List<DeliveryPointDto> = emptyList(),
+    val destination: DeliveryDestinationDto? = null
 )
+@Serializable data class DeliveryEventDto(val status: String, val at: String)
+@Serializable data class DeliveryPointDto(val latitude: Double, val longitude: Double, val at: String? = null)
 
 @Serializable data class DeliveryDestinationDto(val latitude: Double, val longitude: Double, val label: String? = null)
 @Serializable data class DeliveryDestinationRequest(val latitude: Double, val longitude: Double, val label: String? = null)

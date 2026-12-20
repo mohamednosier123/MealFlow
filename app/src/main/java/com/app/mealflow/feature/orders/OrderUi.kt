@@ -65,12 +65,11 @@ fun OrderRow(order: OrderDto, onClick: () -> Unit, modifier: Modifier = Modifier
             Text(order.vendorName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             StatusChip(statusLabel(order.status), statusColor(order.status))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column {
-                Text(formatInstant(order.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(order.lines.joinToString { "${it.quantity}x ${it.name}" + (it.options?.let { o -> " ($o)" } ?: "") }, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
-            }
-            Text(order.employeePays.label(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        // the amount gets its own line-end slot and never wraps; the long list of dishes takes the full width underneath
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(formatInstant(order.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            Text(order.employeePays.label(), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 12.dp))
         }
+        Text(order.lines.joinToString { "${it.quantity}x ${it.name}" + (it.options?.let { o -> " ($o)" } ?: "") }, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }

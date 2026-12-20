@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
@@ -69,7 +70,7 @@ fun ContactVendorCard(container: AppContainer, kind: String, targetId: String, v
     val toast = toastOf()
     val context = LocalContext.current
     var noteFor by remember { mutableStateOf<CallDto?>(null) }
-    val waitHint = stringResource(R.string.contact_wait_hint)
+    var waiting by androidx.compose.runtime.saveable.rememberSaveable(targetId) { mutableStateOf(false) }
     val opening = stringResource(R.string.call_opening)
     val calls = (state as? UiState.Success)?.data.orEmpty()
 
@@ -81,7 +82,15 @@ fun ContactVendorCard(container: AppContainer, kind: String, targetId: String, v
         }
         if (active) {
             Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { toast(waitHint) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.contact_wait)) }
+                if (waiting) {
+                    androidx.compose.material3.Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Text(stringResource(R.string.contact_waiting), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { waiting = false }) { Text(stringResource(R.string.cancel)) }
+                        }
+                    }
+                } else OutlinedButton(onClick = { waiting = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.contact_wait)) }
                 Button(
                     onClick = {
                         actions.run(onSuccess = vm::load) {
@@ -93,7 +102,7 @@ fun ContactVendorCard(container: AppContainer, kind: String, targetId: String, v
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(stringResource(R.string.contact_phone)) }
-                Button(
+                androidx.compose.material3.FilledTonalButton(
                     onClick = {
                         actions.run(onSuccess = vm::load) {
                             val call = container.calls.start(kind, targetId, "APP")

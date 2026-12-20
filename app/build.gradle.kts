@@ -68,5 +68,6 @@ dependencies {
     implementation(libs.androidx.work.runtime)
     ksp(libs.androidx.room.compiler)
     implementation(libs.hilt.android)
+    implementation(libs.osmdroid)
     ksp(libs.hilt.compiler)
 }

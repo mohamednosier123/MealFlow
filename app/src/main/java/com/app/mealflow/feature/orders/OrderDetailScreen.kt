@@ -65,8 +65,8 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                     }
                 }
                 item { Timeline(order) }
-                if (order.status in listOf("READY", "DELIVERED")) {
-                    item { DeliveryTrackingCard(container, order.id) }
+                if (order.status in listOf("ACCEPTED", "PREPARING", "READY", "DELIVERED")) {
+                    item { com.app.mealflow.feature.delivery.DeliverySection(container, order.id, order.status) }
                 }
                 if (order.status in listOf("SUBMITTED", "ACCEPTED", "PREPARING", "READY")) {
                     item { ContactVendorCard(container, "ORDER", order.id, order.vendorName, active = true) }
@@ -162,26 +162,3 @@ private fun Timeline(order: OrderDto) {
 }
 
 
-@Composable
-private fun DeliveryTrackingCard(container: AppContainer, orderId: String) {
-    val context=LocalContext.current
-    val tracking=rememberLoader("delivery-tracking-$orderId") { container.delivery.tracking(orderId) }
-    LaunchedEffect(orderId) { while(true) { kotlinx.coroutines.delay(15_000); tracking.load() } }
-    StateContent(tracking) { delivery ->
-        SectionCard {
-            Text("Delivery tracking",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-            Text("Status: ${delivery.status}")
-            if (delivery.etaMinutes != null) {
-                Text(stringResource(R.string.eta_about_minutes, delivery.etaMinutes, "%.1f km".format((delivery.distanceMeters ?: 0) / 1000.0)), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            } else Text("ETA: ${delivery.estimatedAt ?: "Not available"}")
-            if(delivery.latitude!=null&&delivery.longitude!=null) {
-                Text("Last location: ${delivery.latitude}, ${delivery.longitude}",style=MaterialTheme.typography.bodySmall)
-                Text("Updated: ${delivery.lastLocationAt ?: "Unknown"}",style=MaterialTheme.typography.bodySmall)
-                TextButton(onClick={
-                    val uri=Uri.parse("geo:${delivery.latitude},${delivery.longitude}?q=${delivery.latitude},${delivery.longitude}(MealFlow%20driver)")
-                    context.startActivity(Intent(Intent.ACTION_VIEW,uri))
-                }) { Text("Open driver location in Maps") }
-            } else Text("Waiting for the driver to share a location",style=MaterialTheme.typography.bodySmall)
-        }
-    }
-}

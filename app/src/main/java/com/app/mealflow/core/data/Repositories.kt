@@ -216,6 +216,10 @@ class ReportingRepository(private val api: ApiService) {
 
 class DeliveryRepository(private val api: ApiService) {
     suspend fun tracking(orderId: String) = api.deliveryTracking(orderId)
+
+    /** Null while no driver has been assigned yet (the server answers 404): that is a normal state, not an error. */
+    suspend fun trackingOrNull(orderId: String): DeliveryTrackingDto? =
+        try { api.deliveryTracking(orderId) } catch (e: retrofit2.HttpException) { if (e.code() == 404) null else throw e }
     suspend fun destination() = api.deliveryDestination()
     suspend fun setDestination(latitude: Double, longitude: Double, label: String?) = api.setDeliveryDestination(DeliveryDestinationRequest(latitude, longitude, label?.ifBlank { null }))
     suspend fun assign(orderId: String,driverUserId: String) = api.assignDelivery(orderId,AssignDeliveryRequest(driverUserId))

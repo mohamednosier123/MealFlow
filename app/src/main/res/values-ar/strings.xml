@@ -354,4 +354,22 @@
     <string name="macro_fat">دهون</string>
     <string name="recommended_title">مقترحات لك</string>
     <string name="recommended_empty">حدّد تفضيلاتك الغذائية أو تصفّح المنيو لتظهر لك اقتراحات.</string>
+    <string name="contact_waiting">بنستنى المطعم. هنبلّغك فور ما يرد.</string>
+    <string name="delivery_title">التوصيل</string>
+    <string name="delivery_none_yet">لسه ما اتعيّنش مندوب. بيتعيّن مندوب لما الطلب يبقى جاهز.</string>
+    <string name="delivery_assign">تعيين مندوب</string>
+    <string name="delivery_pick_driver">اختر المندوب</string>
+    <string name="delivery_no_drivers">مفيش مناديب في الشركة لسه.</string>
+    <string name="delivery_driver">المندوب: %1$s</string>
+    <string name="delivery_status_ASSIGNED">تم تعيين المندوب</string>
+    <string name="delivery_status_PICKED_UP">استلم الطلب من المطعم</string>
+    <string name="delivery_status_EN_ROUTE">في الطريق</string>
+    <string name="delivery_status_ARRIVED">وصل لمكان التسليم</string>
+    <string name="delivery_status_DELIVERED">تم التسليم</string>
+    <string name="delivery_status_FAILED">فشل التوصيل</string>
+    <string name="delivery_delivered_at">تم التسليم في %1$s</string>
+    <string name="delivery_waiting_location">بنستنى المندوب يشارك موقعه</string>
+    <string name="delivery_open_maps">افتح في تطبيق الخرائط</string>
+    <string name="map_driver">المندوب</string>
+    <string name="map_destination">مكان التسليم</string>
 </resources>

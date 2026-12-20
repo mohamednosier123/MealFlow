@@ -363,4 +363,22 @@
     <string name="macro_fat">Fat</string>
     <string name="recommended_title">Recommended for you</string>
     <string name="recommended_empty">Add food preferences or browse the menu to get suggestions.</string>
+    <string name="contact_waiting">Waiting for the vendor. We will notify you as soon as the restaurant responds.</string>
+    <string name="delivery_title">Delivery</string>
+    <string name="delivery_none_yet">No driver has been assigned yet. A driver is assigned when the order is ready.</string>
+    <string name="delivery_assign">Assign a driver</string>
+    <string name="delivery_pick_driver">Choose a driver</string>
+    <string name="delivery_no_drivers">No drivers in this company yet.</string>
+    <string name="delivery_driver">Driver: %1$s</string>
+    <string name="delivery_status_ASSIGNED">Driver assigned</string>
+    <string name="delivery_status_PICKED_UP">Picked up from the restaurant</string>
+    <string name="delivery_status_EN_ROUTE">On the way</string>
+    <string name="delivery_status_ARRIVED">Arrived at the destination</string>
+    <string name="delivery_status_DELIVERED">Delivered</string>
+    <string name="delivery_status_FAILED">Delivery failed</string>
+    <string name="delivery_delivered_at">Delivered on %1$s</string>
+    <string name="delivery_waiting_location">Waiting for the driver to share a location</string>
+    <string name="delivery_open_maps">Open in Maps app</string>
+    <string name="map_driver">Driver</string>
+    <string name="map_destination">Delivery location</string>
 </resources>
