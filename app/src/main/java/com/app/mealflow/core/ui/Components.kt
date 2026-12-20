@@ -39,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -131,6 +132,35 @@ fun SectionCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
         border = androidx.compose.foundation.BorderStroke(Dimens.cardBorder, MaterialTheme.colorScheme.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) { Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { content() } }
+}
+
+/** A rounded progress bar in the theme's colours. */
+@Composable
+fun SoftProgress(progress: Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
+    androidx.compose.material3.LinearProgressIndicator(
+        progress = { progress.coerceIn(0f, 1f) },
+        modifier = modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)),
+        color = color, trackColor = MaterialTheme.colorScheme.surfaceVariant,
+    )
+}
+
+/** A number with a small caption under it; several sit side by side in a row. */
+@Composable
+fun Stat(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = MaterialTheme.colorScheme.onSurface) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleSmall, color = valueColor, maxLines = 1)
+    }
+}
+
+/** The main card of a screen: tinted with the brand colour so it reads as the first thing to look at. */
+@Composable
+fun HeroCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Card(
+        modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) { Column(Modifier.padding(Spacing.md + Spacing.xxs), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) { content() } }
 }
 
 /** A small coloured label for a status such as DRAFT or PAID. */

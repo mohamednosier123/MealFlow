@@ -348,4 +348,10 @@
     <string name="delivery_label">الاسم (اختياري)</string>
     <string name="delivery_hint">المكان اللي بيسلّم فيه المندوب. في خرائط جوجل اضغط مطوّلاً على المكان وانسخ الرقمين اللي بيظهروا.</string>
     <string name="eta_about_minutes">هيوصل خلال حوالي %1$d دقيقة (على بعد %2$s)</string>
+    <string name="nutrition_today">تغذية اليوم</string>
+    <string name="macro_protein">بروتين</string>
+    <string name="macro_carbs">كربوهيدرات</string>
+    <string name="macro_fat">دهون</string>
+    <string name="recommended_title">مقترحات لك</string>
+    <string name="recommended_empty">حدّد تفضيلاتك الغذائية أو تصفّح المنيو لتظهر لك اقتراحات.</string>
 </resources>

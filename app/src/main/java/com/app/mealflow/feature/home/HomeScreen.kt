@@ -28,6 +28,13 @@ import com.app.mealflow.core.network.Session
 import com.app.mealflow.core.network.WalletDto
 import com.app.mealflow.core.ui.LabeledRow
 import com.app.mealflow.core.ui.ScreenScaffold
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.height
+import com.app.mealflow.core.ui.StatusChip
+import com.app.mealflow.core.ui.Spacing
+import com.app.mealflow.core.ui.SoftProgress
+import com.app.mealflow.core.ui.HeroCard
+import com.app.mealflow.core.ui.Dimens
 import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.SectionTitle
 import com.app.mealflow.core.ui.StateContent
@@ -67,38 +74,45 @@ fun HomeScreen(
                         }
                     }
                 } else {
-                    item { Text(stringResource(R.string.home_greeting, data.me.fullName), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                    item { Text(stringResource(R.string.home_greeting, data.me.fullName), style = MaterialTheme.typography.headlineSmall) }
                     data.wallet?.let { w -> item { WalletSummary(w, onOpenWallet) } }
-                    item { Button(onClick = onOrderNow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.order_now)) } }
+                    item { Button(onClick = onOrderNow, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(stringResource(R.string.order_now), style = MaterialTheme.typography.titleMedium) } }
                     item {
                         StateContent(dailyNutritionVm) { nutrition ->
                             SectionCard {
-                                Text("Today's nutrition",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-                                Text("${nutrition.caloriesKcal} / ${nutrition.calorieTarget?.let { "$it" } ?: "—"} kcal")
-                                if(nutrition.calorieTarget!=null) {
-                                    val progress=(nutrition.caloriesKcal.toFloat()/nutrition.calorieTarget.coerceAtLeast(1)).coerceIn(0f,1f)
-                                    LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth())
+                                Text(stringResource(R.string.nutrition_today), style = MaterialTheme.typography.titleMedium)
+                                Text("${nutrition.caloriesKcal} / ${nutrition.calorieTarget?.let { "$it" } ?: "—"} kcal", style = MaterialTheme.typography.headlineSmall)
+                                if (nutrition.calorieTarget != null) {
+                                    SoftProgress(nutrition.caloriesKcal.toFloat() / nutrition.calorieTarget.coerceAtLeast(1))
                                 }
-                                Text("Protein ${nutrition.proteinG}g · Carbs ${nutrition.carbohydratesG}g · Fat ${nutrition.fatG}g",style=MaterialTheme.typography.bodySmall)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                                    Stat(stringResource(R.string.macro_protein), "${nutrition.proteinG} g", Modifier.weight(1f))
+                                    Stat(stringResource(R.string.macro_carbs), "${nutrition.carbohydratesG} g", Modifier.weight(1f))
+                                    Stat(stringResource(R.string.macro_fat), "${nutrition.fatG} g", Modifier.weight(1f))
+                                }
                             }
                         }
                     }
                     item {
-                        Text("Recommended for you",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.SemiBold)
+                        Text(stringResource(R.string.recommended_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = Spacing.xs))
                         StateContent(recommendationsVm) { suggestions ->
-                            if(suggestions.isEmpty()) Text("Add food preferences or browse the menu to get suggestions.",color=MaterialTheme.colorScheme.onSurfaceVariant)
-                            else Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                            if (suggestions.isEmpty()) Text(stringResource(R.string.recommended_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            else Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                                 suggestions.forEach { item ->
                                     SectionCard {
-                                        Text(item.itemName,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-                                        Text(item.vendorName,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                                            if(item.caloriesKcal!=null) Text("${item.caloriesKcal} kcal")
-                                            Text("${item.price} EGP")
-                                            if(item.proteinG!=null) Text("${item.proteinG}g protein")
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(item.itemName, style = MaterialTheme.typography.titleMedium)
+                                                Text(item.vendorName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            StatusChip("${item.price} EGP", MaterialTheme.colorScheme.primary)
                                         }
-                                        Text(item.reason,style=MaterialTheme.typography.bodySmall)
-                                        if(item.dietaryTags.isNotEmpty()) Text(item.dietaryTags.joinToString(" · "),style=MaterialTheme.typography.labelSmall)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                                            if (item.caloriesKcal != null) Text("${item.caloriesKcal} kcal", style = MaterialTheme.typography.bodySmall)
+                                            if (item.proteinG != null) Text("${item.proteinG} g ${stringResource(R.string.macro_protein)}", style = MaterialTheme.typography.bodySmall)
+                                        }
+                                        Text(item.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        if (item.dietaryTags.isNotEmpty()) Text(item.dietaryTags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                     }
                                 }
                             }
@@ -125,13 +139,14 @@ fun HomeScreen(
 @Composable
 fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
     val credit = w.outstanding.amount.startsWith("-")
-    SectionCard(if (onClick != null) Modifier.padding(0.dp) else Modifier) {
-        Text(stringResource(if (credit) R.string.outstanding_credit else R.string.outstanding), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(w.outstanding.label().removePrefix("-"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-            color = if (credit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-        LabeledRow(stringResource(R.string.spending), w.totalSpending.label())
-        LabeledRow(stringResource(R.string.paid), w.amountPaid.label())
-        LabeledRow(stringResource(R.string.company_pays), w.companyContributions.label())
+    HeroCard {
+        Text(stringResource(if (credit) R.string.outstanding_credit else R.string.outstanding), style = MaterialTheme.typography.labelLarge)
+        Text(w.outstanding.label().removePrefix("-"), style = MaterialTheme.typography.displaySmall)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Stat(stringResource(R.string.spending), w.totalSpending.label(), Modifier.weight(1f))
+            Stat(stringResource(R.string.paid), w.amountPaid.label(), Modifier.weight(1f))
+            Stat(stringResource(R.string.company_pays), w.companyContributions.label(), Modifier.weight(1f))
+        }
         AllowanceBar(R.string.allowance_month_left, w.remainingMonthlyAllowance, w.monthlyAllowance)
         if (w.remainingDailyAllowance != null) LabeledRow(stringResource(R.string.allowance_day_left), w.remainingDailyAllowance.label())
         if (onClick != null) TextButton(onClick = onClick) { Text(stringResource(R.string.history_title)) }
@@ -146,6 +161,6 @@ private fun AllowanceBar(labelRes: Int, remaining: MoneyDto?, total: MoneyDto?) 
     val progress = if (left != null && all != null && all.signum() > 0) left.divide(all, 4, java.math.RoundingMode.HALF_EVEN).toFloat().coerceIn(0f, 1f) else 0f
     Column(Modifier.padding(top = 8.dp)) {
         LabeledRow(stringResource(labelRes), "${remaining.label()} / ${total.label()}")
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+        SoftProgress(progress)
     }
 }
