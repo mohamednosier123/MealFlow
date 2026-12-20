@@ -382,7 +382,6 @@
     <string name="map_driver">Driver</string>
     <string name="map_destination">Delivery location</string>
     <string name="orders_search_hint">Search by restaurant, dish or name</string>
-    <string name="filter_all">All</string>
     <string name="filter_alone">Alone</string>
     <string name="filter_shared">Shared</string>
     <string name="period_any">Any time</string>

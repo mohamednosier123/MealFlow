@@ -373,7 +373,6 @@
     <string name="map_driver">المندوب</string>
     <string name="map_destination">مكان التسليم</string>
     <string name="orders_search_hint">ابحث باسم المطعم أو الأكلة أو الاسم</string>
-    <string name="filter_all">الكل</string>
     <string name="filter_alone">فردي</string>
     <string name="filter_shared">مشترك</string>
     <string name="period_any">أي وقت</string>
