@@ -357,7 +357,7 @@
     <string name="delivery_label">Name (optional)</string>
     <string name="delivery_hint">Where drivers deliver. In Google Maps press and hold the spot, then copy the two numbers shown.</string>
     <string name="eta_about_minutes">Arriving in about %1$d min (%2$s away)</string>
-    <string name="nutrition_today">Today's nutrition</string>
+    <string name="nutrition_today">Today\'s nutrition</string>
     <string name="macro_protein">Protein</string>
     <string name="macro_carbs">Carbs</string>
     <string name="macro_fat">Fat</string>
