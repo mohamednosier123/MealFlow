@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.orders
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
 import com.app.mealflow.core.ui.extra
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
