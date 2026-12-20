@@ -469,7 +469,7 @@ private fun SettlementCard(s: VendorSettlementDto, container: AppContainer, relo
     SectionCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(s.vendorName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            com.app.mealflow.core.ui.StatusPill(s.status, when (s.status) { "PAID" -> androidx.compose.ui.graphics.Color(0xFF0B6E4F); "APPROVED" -> androidx.compose.ui.graphics.Color(0xFF3A5BA0); "VOID" -> MaterialTheme.colorScheme.error; else -> androidx.compose.ui.graphics.Color(0xFFB85C00) })
+            com.app.mealflow.core.ui.StatusPill(s.status, when (s.status) { "PAID" -> MaterialTheme.extra.success; "APPROVED" -> MaterialTheme.extra.info; "VOID" -> MaterialTheme.colorScheme.error; else -> MaterialTheme.extra.warning })
         }
         Text("${s.periodStart} → ${s.periodEnd} · ${androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_orders, s.orderCount)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), s.net, emphasized = true)

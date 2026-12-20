@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.orders
 
+import com.app.mealflow.core.ui.extra
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -144,7 +145,7 @@ private fun Timeline(order: OrderDto) {
     SectionCard {
         STEPS.forEachIndexed { index, step ->
             val on = index <= reached
-            val color = if (on) statusColor(step) else Color.Gray
+            val color = if (on) statusColor(step) else MaterialTheme.colorScheme.outlineVariant
             Row(Modifier.padding(vertical = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 androidx.compose.foundation.layout.Box(
                     Modifier.size(14.dp).background(color, androidx.compose.foundation.shape.CircleShape),

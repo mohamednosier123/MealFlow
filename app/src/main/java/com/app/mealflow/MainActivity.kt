@@ -24,6 +24,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        androidx.activity.enableEdgeToEdge()
         val container = (application as MealFlowApp).container
         readDeepLink(intent)
         // Android 13+ asks the person before showing phone alerts.
@@ -34,7 +35,7 @@ class MainActivity : AppCompatActivity() {
         }
         setContent {
             MealFlowTheme {
-                Surface(Modifier.fillMaxSize()) { AppRoot(container) }
+                Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) { AppRoot(container) }
             }
         }
     }

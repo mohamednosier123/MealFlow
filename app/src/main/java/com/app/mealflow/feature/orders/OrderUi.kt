@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.orders
 
+import com.app.mealflow.core.ui.extra
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,13 +49,13 @@ fun paymentLabel(status: String): String = stringResource(
     },
 )
 
+@Composable
 fun statusColor(status: String): Color = when (status) {
-    "OPEN", "SHARED" -> Color(0xFF7B5EA7)
-    "SUBMITTED" -> Color(0xFF3A5BA0)
-    "ACCEPTED", "READY" -> Color(0xFF0B6E4F)
-    "PREPARING" -> Color(0xFFB85C00)
-    "REJECTED", "CANCELLED" -> Color(0xFFBA1A1A)
-    else -> Color(0xFF5B6470)
+    "OPEN", "SHARED", "SUBMITTED" -> MaterialTheme.extra.info
+    "ACCEPTED", "READY", "DELIVERED" -> MaterialTheme.extra.success
+    "PREPARING" -> MaterialTheme.extra.warning
+    "REJECTED", "CANCELLED" -> MaterialTheme.colorScheme.error
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 @Composable

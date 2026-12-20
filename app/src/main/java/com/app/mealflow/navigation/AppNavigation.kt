@@ -14,6 +14,8 @@ import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -156,14 +158,14 @@ private fun MainShell(container: AppContainer, session: Session) {
                             selected = backStack?.destination?.hierarchy?.any { it.route == tab.route } == true,
                             onClick = { nav.goToTab(tab.route) },
                             icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(stringResource(tab.label)) },
+                            label = { Text(stringResource(tab.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) },
                         )
                     }
                 }
             }
         },
     ) { padding ->
-        NavHost(nav, startDestination = if (session.isDriver) Routes.DriverDeliveries else Routes.Home, modifier = Modifier.padding(padding)) {
+        NavHost(nav, startDestination = if (session.isDriver) Routes.DriverDeliveries else Routes.Home, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {   // the inner screens must not add the same system-bar space again
             composable(Routes.DriverDeliveries) { DriverDeliveriesScreen(container) }
             composable(Routes.Home) {
                 HomeScreen(

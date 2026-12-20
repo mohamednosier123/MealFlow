@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -66,10 +67,21 @@ fun ScreenScaffold(
     bottomBar: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val scroll = androidx.compose.material3.TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(title, fontWeight = FontWeight.SemiBold) },
+                scrollBehavior = scroll,
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+                title = { Text(title, style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
@@ -116,17 +128,14 @@ fun SectionCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-    ) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() } }
+        border = androidx.compose.foundation.BorderStroke(Dimens.cardBorder, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) { Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { content() } }
 }
 
 /** A small coloured label for a status such as DRAFT or PAID. */
 @Composable
-fun StatusPill(text: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
-    androidx.compose.material3.Surface(modifier = modifier, shape = androidx.compose.foundation.shape.RoundedCornerShape(50), color = color.copy(alpha = 0.14f)) {
-        Text(text, Modifier.padding(horizontal = 10.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMedium, color = color, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-    }
-}
+fun StatusPill(text: String, color: Color, modifier: Modifier = Modifier) = StatusChip(text, color, modifier)
 
 @Composable
 fun LabeledRow(label: String, value: String, emphasized: Boolean = false, modifier: Modifier = Modifier) {
@@ -138,19 +147,21 @@ fun LabeledRow(label: String, value: String, emphasized: Boolean = false, modifi
     }
 }
 
+/** A status label: a soft tint of [color] behind text mixed toward the normal text colour so it stays readable in light and dark. */
 @Composable
 fun StatusChip(text: String, color: Color, modifier: Modifier = Modifier) {
+    val textColor = androidx.compose.ui.graphics.lerp(color, MaterialTheme.colorScheme.onSurface, 0.45f)
     Surface(modifier, shape = RoundedCornerShape(50), color = color.copy(alpha = 0.16f)) {
-        Text(text, Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium, color = color, fontWeight = FontWeight.SemiBold)
+        Text(text, Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xxs), style = MaterialTheme.typography.labelMedium, color = textColor)
     }
 }
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.padding(top = 20.dp, bottom = 8.dp), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Text(text, modifier.padding(top = Spacing.lg, bottom = Spacing.xs), style = MaterialTheme.typography.titleMedium)
 }
 
-@Composable fun Divider() = HorizontalDivider(Modifier.padding(vertical = 8.dp))
+@Composable fun Divider() = HorizontalDivider(Modifier.padding(vertical = Spacing.xs), color = MaterialTheme.colorScheme.outlineVariant)
 
 @Composable
 fun FormField(
@@ -162,7 +173,7 @@ fun FormField(
     singleLine: Boolean = true,
 ) {
     OutlinedTextField(
-        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = singleLine,
+        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = singleLine, shape = MaterialTheme.shapes.small,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard), modifier = modifier.fillMaxWidth(),
     )
 }
