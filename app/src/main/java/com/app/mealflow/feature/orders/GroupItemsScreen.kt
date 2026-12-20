@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.orders
 
+import com.app.mealflow.core.ui.QuantityStepper
+import com.app.mealflow.core.ui.ItemCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -84,7 +86,7 @@ fun GroupItemsScreen(groupId: String, container: AppContainer, onBack: () -> Uni
             }
 
             Column {
-                LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     menu.categories.forEach { category ->
                         if (category.items.isNotEmpty()) {
                             item(key = "c-${category.id}") {
@@ -134,19 +136,12 @@ fun GroupItemsScreen(groupId: String, container: AppContainer, onBack: () -> Uni
 
 @Composable
 private fun PickRow(item: MenuItemDto, quantity: Int, canAdd: Boolean, canRemove: Boolean, onAdd: () -> Unit, onRemove: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(item.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text(item.price.label(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+    ItemCard {
+        Column(Modifier.weight(1f)) {
+            Text(item.name, style = MaterialTheme.typography.titleSmall)
+            Text(item.price.label(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         }
-        if (!item.available && quantity == 0) {
-            StatusChip(stringResource(R.string.unavailable), MaterialTheme.colorScheme.error)
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onRemove, enabled = canRemove) { Icon(Icons.Default.Remove, contentDescription = null) }
-                Text(quantity.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                FilledTonalIconButton(onClick = onAdd, enabled = canAdd) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add)) }
-            }
-        }
+        if (!item.available && quantity == 0) StatusChip(stringResource(R.string.unavailable), MaterialTheme.colorScheme.error)
+        else QuantityStepper(quantity, onAdd = onAdd, onRemove = onRemove, canAdd = canAdd, canRemove = canRemove)
     }
 }

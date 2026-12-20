@@ -82,7 +82,7 @@ fun ScreenScaffold(
                     navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                     actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
-                title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+                title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back)) }
@@ -92,7 +92,9 @@ fun ScreenScaffold(
             )
         },
         bottomBar = bottomBar,
-        content = content,
+        // The scaffold's padding (under the top bar, above the bottom bar) is applied here once for every screen. Screens receive zero padding,
+        // so a screen that forgot to use it no longer slides under the bar, and one that used it is not padded twice.
+        content = { padding -> Box(Modifier.fillMaxSize().padding(padding)) { content(PaddingValues(0.dp)) } },
     )
 }
 
@@ -146,9 +148,10 @@ fun SoftProgress(progress: Float, modifier: Modifier = Modifier, color: Color = 
 
 /** A number with a small caption under it; several sit side by side in a row. */
 @Composable
-fun Stat(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = MaterialTheme.colorScheme.onSurface) {
+fun Stat(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = MaterialTheme.colorScheme.onSurface, labelLines: Int = 1) {
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        // minLines keeps the values of side-by-side stats on one line even when one caption needs two
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = labelLines, minLines = labelLines)
         Text(value, style = MaterialTheme.typography.titleSmall, color = valueColor, maxLines = 1)
     }
 }
@@ -161,6 +164,39 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) { Column(Modifier.padding(Spacing.md + Spacing.xxs), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) { content() } }
+}
+
+/** One entry of a list (a dish, a cart line): a bordered card with the text on the start side and the control on the end side. */
+@Composable
+fun ItemCard(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Surface(
+        modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(Dimens.cardBorder, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically, content = content)
+    }
+}
+
+/** A round "+" while the quantity is zero, then a compact "- 2 +" pill. The same control in the menu, the cart and shared orders. */
+@Composable
+fun QuantityStepper(quantity: Int, onAdd: () -> Unit, onRemove: () -> Unit, modifier: Modifier = Modifier, canAdd: Boolean = true, canRemove: Boolean = true) {
+    if (quantity <= 0) {
+        androidx.compose.material3.FilledIconButton(onClick = onAdd, enabled = canAdd, modifier = modifier.size(Dimens.minTouch - Spacing.xxs)) {
+            Icon(androidx.compose.material.icons.Icons.Default.Add, contentDescription = stringResource(R.string.add))
+        }
+    } else {
+        Surface(modifier, shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onRemove, enabled = canRemove, modifier = Modifier.size(Dimens.minTouch - Spacing.xxs)) {
+                    Icon(androidx.compose.material.icons.Icons.Default.Remove, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+                Text(quantity.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(horizontal = Spacing.xxs))
+                IconButton(onClick = onAdd, enabled = canAdd, modifier = Modifier.size(Dimens.minTouch - Spacing.xxs)) {
+                    Icon(androidx.compose.material.icons.Icons.Default.Add, contentDescription = stringResource(R.string.add), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                }
+            }
+        }
+    }
 }
 
 /** A small coloured label for a status such as DRAFT or PAID. */

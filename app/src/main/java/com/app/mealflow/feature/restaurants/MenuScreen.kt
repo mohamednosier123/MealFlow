@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.restaurants
 
+import com.app.mealflow.core.ui.QuantityStepper
+import com.app.mealflow.core.ui.ItemCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,7 +70,7 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
             val vendor = menu.vendor
             if (menu.categories.all { it.items.isEmpty() }) {
                 EmptyView(stringResource(R.string.menu_empty))
-            } else LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            } else LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     Text(vendor.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.delivery_fee_label, vendor.deliveryFee.label()), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -145,23 +147,14 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
 
 @Composable
 private fun ItemRow(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemove: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(item.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+    ItemCard {
+        Column(Modifier.weight(1f)) {
+            Text(item.name, style = MaterialTheme.typography.titleSmall)
             item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(item.price.label(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+            Text(item.price.label(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         }
-        if (!item.available) {
-            StatusChip(stringResource(R.string.unavailable), MaterialTheme.colorScheme.error)
-        } else if (quantity == 0) {
-            FilledTonalIconButton(onClick = onAdd) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add)) }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onRemove) { Icon(Icons.Default.Remove, contentDescription = null) }
-                Text(quantity.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                IconButton(onClick = onAdd) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add)) }
-            }
-        }
+        if (!item.available) StatusChip(stringResource(R.string.unavailable), MaterialTheme.colorScheme.error)
+        else QuantityStepper(quantity, onAdd = onAdd, onRemove = onRemove)
     }
 }
 

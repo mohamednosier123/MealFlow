@@ -24,12 +24,12 @@ class ExtendedColors(
 
 private val LightExtra = ExtendedColors(
     Palette.Success, Palette.SuccessContainer, Palette.OnSuccessContainer,
-    Palette.Secondary, Palette.SecondaryContainer, Palette.OnSecondaryContainer,
+    Palette.Warning, Palette.WarningContainer, Palette.OnWarningContainer,
     Palette.Tertiary, Palette.TertiaryContainer, Palette.OnTertiaryContainer,
 )
 private val DarkExtra = ExtendedColors(
     Palette.DSuccess, Palette.DSuccessContainer, Palette.DOnSuccessContainer,
-    Palette.DSecondary, Palette.DSecondaryContainer, Palette.DOnSecondaryContainer,
+    Palette.DWarning, Palette.DWarningContainer, Palette.DOnWarningContainer,
     Palette.DTertiary, Palette.DTertiaryContainer, Palette.DOnTertiaryContainer,
 )
 

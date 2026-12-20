@@ -11,8 +11,9 @@ internal object Palette {
     // light
     val Primary = Color(0xFF0B6E4F);            val OnPrimary = Color(0xFFFFFFFF)
     val PrimaryContainer = Color(0xFFD4F4E4);   val OnPrimaryContainer = Color(0xFF00311F)
-    val Secondary = Color(0xFFB45309);          val OnSecondary = Color(0xFFFFFFFF)
-    val SecondaryContainer = Color(0xFFFFEDD5); val OnSecondaryContainer = Color(0xFF7C2D12)
+    val Secondary = Color(0xFF4B6358);          val OnSecondary = Color(0xFFFFFFFF)
+    val SecondaryContainer = Color(0xFFDAE8E1); val OnSecondaryContainer = Color(0xFF0F2A20)
+    val Warning = Color(0xFFB45309);            val WarningContainer = Color(0xFFFFEDD5); val OnWarningContainer = Color(0xFF7C2D12)
     val Tertiary = Color(0xFF2F5DA8);           val OnTertiary = Color(0xFFFFFFFF)
     val TertiaryContainer = Color(0xFFDBEAFE);  val OnTertiaryContainer = Color(0xFF1E3A8A)
     val Background = Color(0xFFF6F8F7);         val OnBackground = Color(0xFF14201B)
@@ -28,8 +29,9 @@ internal object Palette {
     // dark
     val DPrimary = Color(0xFF6FD7AC);           val DOnPrimary = Color(0xFF00291A)
     val DPrimaryContainer = Color(0xFF0F4A35);  val DOnPrimaryContainer = Color(0xFFD4F4E4)
-    val DSecondary = Color(0xFFF5B27A);         val DOnSecondary = Color(0xFF4A2500)
-    val DSecondaryContainer = Color(0xFF6B3A10); val DOnSecondaryContainer = Color(0xFFFFEDD5)
+    val DSecondary = Color(0xFFB2CCBF);         val DOnSecondary = Color(0xFF1E352B)
+    val DSecondaryContainer = Color(0xFF354C42); val DOnSecondaryContainer = Color(0xFFCFE8DB)
+    val DWarning = Color(0xFFF5B27A);           val DWarningContainer = Color(0xFF6B3A10); val DOnWarningContainer = Color(0xFFFFEDD5)
     val DTertiary = Color(0xFFA9C4FF);          val DOnTertiary = Color(0xFF0B2A5E)
     val DTertiaryContainer = Color(0xFF1E3F78); val DOnTertiaryContainer = Color(0xFFDBEAFE)
     val DBackground = Color(0xFF0E1512);        val DOnBackground = Color(0xFFE6ECE8)

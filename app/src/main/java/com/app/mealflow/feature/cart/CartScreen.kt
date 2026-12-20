@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.cart
 
+import com.app.mealflow.core.ui.QuantityStepper
+import com.app.mealflow.core.ui.ItemCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -123,15 +125,13 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
 
 @Composable
 private fun CartLineRow(line: CartLine, onChange: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    ItemCard {
         Column(Modifier.weight(1f)) {
-            Text(line.item.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(line.item.name, style = MaterialTheme.typography.titleSmall)
             line.optionsLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             Text(line.item.price.label(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onClick = { onChange(line.quantity - 1) }) { Icon(Icons.Default.Remove, contentDescription = null) }
-        Text(line.quantity.toString(), fontWeight = FontWeight.Bold)
-        IconButton(onClick = { onChange(line.quantity + 1) }) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add)) }
+        QuantityStepper(line.quantity, onAdd = { onChange(line.quantity + 1) }, onRemove = { onChange(line.quantity - 1) })
     }
 }
 

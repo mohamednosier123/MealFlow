@@ -152,15 +152,22 @@ private fun MainShell(container: AppContainer, session: Session) {
     Scaffold(
         bottomBar = {
             if (showBar) {
-                NavigationBar {
+                androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                NavigationBar(containerColor = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.padding(horizontal = 6.dp)) {
                     tabs.forEach { tab ->
                         NavigationBarItem(
                             selected = backStack?.destination?.hierarchy?.any { it.route == tab.route } == true,
                             onClick = { nav.goToTab(tab.route) },
                             icon = { Icon(tab.icon, contentDescription = null) },
                             label = { Text(stringResource(tab.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) },
+                            colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer, selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
                         )
                     }
+                }
                 }
             }
         },

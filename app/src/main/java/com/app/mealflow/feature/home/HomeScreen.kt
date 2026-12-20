@@ -144,9 +144,9 @@ fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
         Text(stringResource(if (credit) R.string.outstanding_credit else R.string.outstanding), style = MaterialTheme.typography.labelLarge)
         Text(w.outstanding.label().removePrefix("-"), style = MaterialTheme.typography.displaySmall)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Stat(stringResource(R.string.spending), w.totalSpending.label(), Modifier.weight(1f))
-            Stat(stringResource(R.string.paid), w.amountPaid.label(), Modifier.weight(1f))
-            Stat(stringResource(R.string.company_pays), w.companyContributions.label(), Modifier.weight(1f))
+            Stat(stringResource(R.string.spending), w.totalSpending.label(), Modifier.weight(1f), labelLines = 2)
+            Stat(stringResource(R.string.paid), w.amountPaid.label(), Modifier.weight(1f), labelLines = 2)
+            Stat(stringResource(R.string.company_pays), w.companyContributions.label(), Modifier.weight(1f), labelLines = 2)
         }
         AllowanceBar(R.string.allowance_month_left, w.remainingMonthlyAllowance, w.monthlyAllowance)
         if (w.remainingDailyAllowance != null) LabeledRow(stringResource(R.string.allowance_day_left), w.remainingDailyAllowance.label())
