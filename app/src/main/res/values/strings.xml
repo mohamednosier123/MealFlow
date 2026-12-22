@@ -394,4 +394,5 @@
     <string name="filter_no_match">No orders match your filters</string>
     <string name="filter_from">From</string>
     <string name="filter_to">To</string>
+    <string name="office_services">Office Services</string>
 </resources>

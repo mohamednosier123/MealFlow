@@ -1,0 +1,106 @@
+package com.app.mealflow.feature.office
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
+import com.app.mealflow.core.network.OfficeLocationDto
+import com.app.mealflow.core.network.OfficeSettingsDto
+import com.app.mealflow.core.ui.Spacing
+import com.app.mealflow.core.ui.StatusChip
+import com.app.mealflow.core.ui.extra
+import java.util.Locale
+
+/** Picks the Arabic or the English text for the language the app is showing, so each screen keeps both wordings side by side. */
+@Composable
+fun t(en: String, ar: String): String = if (LocalConfiguration.current.locales[0].language == "ar") ar else en
+
+fun egp(v: Double?): String = if (v == null) "—" else String.format(Locale.ENGLISH, "%.2f EGP", v)
+
+@Composable
+fun statusLabel(status: String): String = when (status) {
+    "PENDING" -> t("Waiting for the office", "في انتظار المكتب")
+    "ACCEPTED" -> t("Accepted", "تم القبول")
+    "PREPARING" -> t("Being prepared", "جاري التجهيز")
+    "READY_FOR_DELIVERY" -> t("Ready", "جاهز")
+    "OUT_FOR_DELIVERY" -> t("On the way", "في الطريق")
+    "DELIVERED" -> t("Delivered", "تم التسليم")
+    "CANCELLED" -> t("Cancelled", "ملغي")
+    "REJECTED" -> t("Rejected", "مرفوض")
+    "REQUESTED" -> t("Requested", "تم الطلب")
+    "UNDER_REVIEW" -> t("Under review", "قيد المراجعة")
+    "PRICE_PROPOSED" -> t("Price waiting for you", "سعر في انتظار موافقتك")
+    "APPROVED" -> t("Price approved", "تمت الموافقة على السعر")
+    "PURCHASING" -> t("Being bought", "جاري الشراء")
+    "READY" -> t("Ready", "جاهز")
+    "UNAVAILABLE" -> t("Not available", "غير متاح")
+    else -> status
+}
+
+@Composable
+fun statusColor(status: String): Color = when (status) {
+    "DELIVERED" -> MaterialTheme.extra.success
+    "CANCELLED", "REJECTED", "UNAVAILABLE" -> MaterialTheme.colorScheme.error
+    "PRICE_PROPOSED" -> MaterialTheme.extra.warning
+    "PENDING", "REQUESTED", "UNDER_REVIEW" -> MaterialTheme.extra.info
+    else -> MaterialTheme.colorScheme.primary
+}
+
+@Composable fun OfficeStatusChip(status: String) = StatusChip(statusLabel(status), statusColor(status))
+
+@Composable
+fun methodLabel(method: String): String = if (method == "TAB") t("Add to my account", "على حسابي (أدفع لاحقاً)") else t("Pay on delivery", "أدفع عند الاستلام")
+
+/** A tappable card with an icon, a title and a line of explanation: the entry points of Office Services. */
+@Composable
+fun OfficeTile(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(44.dp)) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(10.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Where to deliver: the company's locations, indented by how deep they sit. */
+@Composable
+fun LocationPicker(locations: List<OfficeLocationDto>, selected: String?, onSelect: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        locations.forEach { l ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = selected == l.id, onClick = { onSelect(l.id) })
+                Text(l.path.ifBlank { l.name }, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+fun PaymentChooser(settings: OfficeSettingsDto, method: String, onChange: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        if (settings.payImmediatelyEnabled) FilterChip(selected = method == "IMMEDIATE", onClick = { onChange("IMMEDIATE") }, label = { Text(methodLabel("IMMEDIATE")) })
+        if (settings.payLaterEnabled) FilterChip(selected = method == "TAB", onClick = { onChange("TAB") }, label = { Text(methodLabel("TAB")) })
+    }
+}

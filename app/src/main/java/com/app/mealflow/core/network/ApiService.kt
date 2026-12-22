@@ -150,6 +150,47 @@ interface ApiService {
     @POST("api/v1/recurring-orders") suspend fun createRecurringOrder(@Body request: CreateRecurringOrderRequest): RecurringOrderDto
     @POST("api/v1/recurring-orders/{id}/deactivate") suspend fun deactivateRecurringOrder(@Path("id") id: String)
 
+
+    // ---- Office Services
+    @GET("api/v1/office/settings") suspend fun officeSettings(): OfficeSettingsDto
+    @PUT("api/v1/office/admin/settings") suspend fun saveOfficeSettings(@Body request: OfficeSettingsRequest): OfficeSettingsDto
+    @GET("api/v1/office/locations") suspend fun officeLocations(): List<OfficeLocationDto>
+    @POST("api/v1/office/admin/locations") suspend fun createOfficeLocation(@Body request: OfficeLocationRequest): OfficeLocationDto
+    @GET("api/v1/office/categories") suspend fun officeCategories(): List<OfficeCategoryDto>
+    @POST("api/v1/office/admin/categories") suspend fun createOfficeCategory(@Body request: OfficeCategoryRequest): OfficeCategoryDto
+    @GET("api/v1/office/products") suspend fun officeProducts(@Query("categoryId") categoryId: String? = null, @Query("q") q: String? = null): List<OfficeProductDto>
+    @GET("api/v1/office/manage/inventory") suspend fun officeInventory(): List<OfficeManagedProductDto>
+    @POST("api/v1/office/manage/products") suspend fun createOfficeProduct(@Body request: OfficeProductRequest): OfficeManagedProductDto
+    @PATCH("api/v1/office/manage/products/{id}") suspend fun patchOfficeProduct(@Path("id") id: String, @Body request: OfficeProductPatch): OfficeManagedProductDto
+    @POST("api/v1/office/manage/products/{id}/stock") suspend fun changeOfficeStock(@Path("id") id: String, @Body request: OfficeStockRequest): OfficeManagedProductDto
+    @POST("api/v1/office/orders") suspend fun placeOfficeOrder(@Body request: OfficePlaceOrderRequest): OfficeOrderDto
+    @GET("api/v1/office/orders") suspend fun myOfficeOrders(): List<OfficeOrderDto>
+    @GET("api/v1/office/orders/{id}") suspend fun officeOrder(@Path("id") id: String): OfficeOrderDto
+    @POST("api/v1/office/orders/{id}/cancel") suspend fun cancelOfficeOrder(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeOrderDto
+    @POST("api/v1/office/orders/{id}/receive") suspend fun receiveOfficeOrder(@Path("id") id: String): OfficeOrderDto
+    @POST("api/v1/office/requests") suspend fun createOfficeRequest(@Body request: OfficeCreateRequest): OfficeRequestDto
+    @GET("api/v1/office/requests") suspend fun myOfficeRequests(): List<OfficeRequestDto>
+    @GET("api/v1/office/requests/{id}") suspend fun officeRequest(@Path("id") id: String): OfficeRequestDto
+    @POST("api/v1/office/requests/{id}/approve-price") suspend fun approveOfficePrice(@Path("id") id: String, @Body request: OfficeApproveRequest): OfficeRequestDto
+    @POST("api/v1/office/requests/{id}/decline-price") suspend fun declineOfficePrice(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeRequestDto
+    @POST("api/v1/office/requests/{id}/cancel") suspend fun cancelOfficeRequest(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeRequestDto
+    @POST("api/v1/office/requests/{id}/receive") suspend fun receiveOfficeRequest(@Path("id") id: String): OfficeRequestDto
+    @GET("api/v1/office/account") suspend fun officeAccount(): OfficeAccountDto
+    @GET("api/v1/office/account/transactions") suspend fun officeTransactions(): List<OfficeEntryDto>
+    @GET("api/v1/office/account/statements") suspend fun officeStatement(@Query("period") period: String): OfficeStatementDto
+    @GET("api/v1/office/provider/orders") suspend fun providerOfficeOrders(@Query("status") status: String? = null): List<OfficeOrderDto>
+    @POST("api/v1/office/provider/orders/{id}/{action}") suspend fun providerOrderAction(@Path("id") id: String, @Path("action") action: String, @Body request: OfficeReasonRequest): OfficeOrderDto
+    @GET("api/v1/office/provider/requests") suspend fun providerOfficeRequests(@Query("status") status: String? = null): List<OfficeRequestDto>
+    @POST("api/v1/office/provider/requests/{id}/quotation") suspend fun providerQuote(@Path("id") id: String, @Body request: OfficeQuotationRequest): OfficeRequestDto
+    @POST("api/v1/office/provider/requests/{id}/unavailable") suspend fun providerUnavailable(@Path("id") id: String, @Body request: OfficeUnavailableRequest): OfficeRequestDto
+    @POST("api/v1/office/provider/requests/{id}/reject") suspend fun providerRejectRequest(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeRequestDto
+    @POST("api/v1/office/provider/requests/{id}/ready") suspend fun providerReady(@Path("id") id: String, @Body request: OfficeReadyRequest): OfficeRequestDto
+    @POST("api/v1/office/provider/requests/{id}/{action}") suspend fun providerRequestAction(@Path("id") id: String, @Path("action") action: String): OfficeRequestDto
+    @GET("api/v1/office/provider/accounts") suspend fun providerOfficeAccounts(): List<OfficeAccountRowDto>
+    @POST("api/v1/office/accounts/{employeeId}/payments") suspend fun collectOfficePayment(@Path("employeeId") employeeId: String, @Body request: OfficePaymentRequest): OfficePaymentResultDto
+    @GET("api/v1/office/provider/performance") suspend fun officePerformance(): OfficePerformanceDto
+    @GET("api/v1/office/admin/providers") suspend fun officeProviders(): List<OfficeProviderDto>
+    @PUT("api/v1/office/admin/providers/{employeeId}") suspend fun setOfficeProvider(@Path("employeeId") employeeId: String, @Body request: OfficeProviderRequest): OfficeProviderDto
 }
 
 @kotlinx.serialization.Serializable data class StockMovementDto(val id: String, val stockItemId: String, val movementType: String, val quantity: Double, val balanceAfter: Double, val reason: String? = null, val idempotencyKey: String, val createdAt: String)

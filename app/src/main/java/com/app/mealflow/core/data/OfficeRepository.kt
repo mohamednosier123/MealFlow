@@ -1,0 +1,78 @@
+package com.app.mealflow.core.data
+
+import com.app.mealflow.core.network.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+
+/** Office Services calls plus the shopping cart (kept in memory: a half-filled cart is not worth saving). */
+class OfficeRepository(private val api: ApiService) {
+
+    data class CartLine(val product: OfficeProductDto, val quantity: Int)
+
+    private val _cart = MutableStateFlow<Map<String, CartLine>>(emptyMap())
+    val cart: StateFlow<Map<String, CartLine>> = _cart
+
+    fun quantityOf(productId: String) = _cart.value[productId]?.quantity ?: 0
+
+    fun setQuantity(product: OfficeProductDto, quantity: Int) {
+        _cart.update { c -> if (quantity <= 0) c - product.id else c + (product.id to CartLine(product, quantity.coerceAtMost(100))) }
+    }
+
+    fun clearCart() { _cart.value = emptyMap() }
+
+    // ---- settings and catalogue
+    suspend fun settings() = api.officeSettings()
+    suspend fun saveSettings(r: OfficeSettingsRequest) = api.saveOfficeSettings(r)
+    suspend fun locations() = api.officeLocations()
+    suspend fun createLocation(name: String, parentId: String?) = api.createOfficeLocation(OfficeLocationRequest(parentId, name))
+    suspend fun categories() = api.officeCategories()
+    suspend fun createCategory(name: String) = api.createOfficeCategory(OfficeCategoryRequest(name))
+    suspend fun products(categoryId: String? = null, q: String? = null) = api.officeProducts(categoryId, q?.ifBlank { null })
+
+    // ---- orders
+    suspend fun placeOrder(locationId: String, locationNote: String?, method: String, note: String?, key: String): OfficeOrderDto {
+        val lines = _cart.value.values.map { OfficeItemRequest(it.product.id, it.quantity) }
+        val order = api.placeOfficeOrder(OfficePlaceOrderRequest(lines, locationId, locationNote?.ifBlank { null }, method, note?.ifBlank { null }, key))
+        clearCart()
+        return order
+    }
+    suspend fun myOrders() = api.myOfficeOrders()
+    suspend fun order(id: String) = api.officeOrder(id)
+    suspend fun cancelOrder(id: String) = api.cancelOfficeOrder(id, OfficeReasonRequest())
+    suspend fun receiveOrder(id: String) = api.receiveOfficeOrder(id)
+
+    // ---- requests
+    suspend fun createRequest(r: OfficeCreateRequest) = api.createOfficeRequest(r)
+    suspend fun myRequests() = api.myOfficeRequests()
+    suspend fun request(id: String) = api.officeRequest(id)
+    suspend fun approvePrice(id: String, quotationId: String) = api.approveOfficePrice(id, OfficeApproveRequest(quotationId))
+    suspend fun declinePrice(id: String, reason: String?) = api.declineOfficePrice(id, OfficeReasonRequest(reason?.ifBlank { null }))
+    suspend fun cancelRequest(id: String) = api.cancelOfficeRequest(id, OfficeReasonRequest())
+    suspend fun receiveRequest(id: String) = api.receiveOfficeRequest(id)
+
+    // ---- the employee's tab
+    suspend fun account() = api.officeAccount()
+    suspend fun transactions() = api.officeTransactions()
+    suspend fun statement(period: String) = api.officeStatement(period)
+
+    // ---- office staff
+    suspend fun providerOrders(status: String? = null) = api.providerOfficeOrders(status)
+    suspend fun orderAction(id: String, action: String, reason: String? = null) = api.providerOrderAction(id, action, OfficeReasonRequest(reason?.ifBlank { null }))
+    suspend fun providerRequests(status: String? = null) = api.providerOfficeRequests(status)
+    suspend fun quote(id: String, total: Double, note: String?) = api.providerQuote(id, OfficeQuotationRequest(total, note?.ifBlank { null }))
+    suspend fun unavailable(id: String, reason: String?, alternative: String?) = api.providerUnavailable(id, OfficeUnavailableRequest(reason?.ifBlank { null }, alternative?.ifBlank { null }))
+    suspend fun rejectRequest(id: String, reason: String?) = api.providerRejectRequest(id, OfficeReasonRequest(reason?.ifBlank { null }))
+    suspend fun markReady(id: String, finalTotal: Double?) = api.providerReady(id, OfficeReadyRequest(finalTotal))
+    suspend fun requestAction(id: String, action: String) = api.providerRequestAction(id, action)
+    suspend fun inventory() = api.officeInventory()
+    suspend fun createProduct(r: OfficeProductRequest) = api.createOfficeProduct(r)
+    suspend fun patchProduct(id: String, price: Double?, available: Boolean?) = api.patchOfficeProduct(id, OfficeProductPatch(price, available))
+    suspend fun changeStock(id: String, delta: Int, reason: String) = api.changeOfficeStock(id, OfficeStockRequest(delta, reason))
+    suspend fun accounts() = api.providerOfficeAccounts()
+    suspend fun collect(employeeId: String, amount: Double, method: String, reference: String?, key: String) =
+        api.collectOfficePayment(employeeId, OfficePaymentRequest(amount, method, reference?.ifBlank { null }, key))
+    suspend fun performance() = api.officePerformance()
+    suspend fun providers() = api.officeProviders()
+    suspend fun setProvider(employeeId: String, active: Boolean, locationIds: List<String>) = api.setOfficeProvider(employeeId, OfficeProviderRequest(active, locationIds))
+}

@@ -1,0 +1,484 @@
+package com.app.mealflow.feature.office
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.AddShoppingCart
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.mealflow.AppContainer
+import com.app.mealflow.core.network.OfficeCreateRequest
+import com.app.mealflow.core.network.OfficeLocationDto
+import com.app.mealflow.core.network.OfficeOrderDto
+import com.app.mealflow.core.network.OfficeProductDto
+import com.app.mealflow.core.network.OfficeRequestDto
+import com.app.mealflow.core.network.Session
+import com.app.mealflow.core.ui.EmptyView
+import com.app.mealflow.core.ui.FormField
+import com.app.mealflow.core.ui.HeroCard
+import com.app.mealflow.core.ui.ItemCard
+import com.app.mealflow.core.ui.LabeledRow
+import com.app.mealflow.core.ui.QuantityStepper
+import com.app.mealflow.core.ui.ScreenScaffold
+import com.app.mealflow.core.ui.SectionCard
+import com.app.mealflow.core.ui.SectionTitle
+import com.app.mealflow.core.ui.SoftProgress
+import com.app.mealflow.core.ui.Spacing
+import com.app.mealflow.core.ui.Stat
+import com.app.mealflow.core.ui.StateContent
+import com.app.mealflow.core.ui.extra
+import com.app.mealflow.core.ui.formatInstant
+import com.app.mealflow.core.ui.rememberActions
+import com.app.mealflow.core.ui.rememberLoader
+import com.app.mealflow.core.ui.toastOf
+import kotlinx.coroutines.delay
+import java.util.UUID
+
+/** The front door of Office Services: what an employee can do, and (for office staff and administrators) their own work areas. */
+@Composable
+fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (String) -> Unit, onBack: () -> Unit) {
+    val vm = rememberLoader("office-settings") { container.office.settings() }
+    ScreenScaffold(title = t("Office Services", "خدمات المكتب"), onBack = onBack) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { settings ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                val staff = "OFFICE_PROVIDER" in session.roles || session.isCompanyAdmin
+                if (!settings.enabled && !session.isCompanyAdmin) {
+                    SectionCard { Text(t("Office Services are not switched on for your company yet.", "خدمات المكتب لسه مش متفعّلة في شركتك."), style = MaterialTheme.typography.bodyLarge) }
+                } else {
+                    OfficeTile(Icons.Default.Storefront, t("Browse products", "تصفّح المنتجات"), t("Tea, coffee, snacks and supplies available in the office", "شاي وقهوة وسناكس ومستلزمات متاحة في المكتب")) { onNavigate("office/catalog") }
+                    OfficeTile(Icons.Default.AddShoppingCart, t("Request a product", "اطلب منتج مش موجود"), t("Ask the office to buy something that is not in the list", "اطلب من المكتب يشتري حاجة مش في القايمة")) { onNavigate("office/request/new") }
+                    OfficeTile(Icons.Default.History, t("My office orders", "طلباتي من المكتب"), t("Follow orders and product requests", "تابع الطلبات وطلبات المنتجات")) { onNavigate("office/orders") }
+                    OfficeTile(Icons.Default.AccountBalanceWallet, t("My account", "حسابي"), t("What I owe, my statements and payments", "اللي عليا وكشوف الحساب والمدفوعات")) { onNavigate("office/account") }
+                }
+                if (staff) {
+                    SectionTitle(t("For office staff", "لفريق المكتب"))
+                    OfficeTile(Icons.Default.Dashboard, t("Office dashboard", "لوحة المكتب"), t("Orders, requests, stock and collections", "الطلبات والمنتجات والمخزون والتحصيل")) { onNavigate("office/provider") }
+                }
+                if (session.isCompanyAdmin) OfficeTile(Icons.Default.Settings, t("Office settings", "إعدادات خدمات المكتب"), t("Switch on, payment options, credit limit, locations, office boys", "التفعيل وطرق الدفع وحد الائتمان والأماكن والمسؤولين")) { onNavigate("office/admin") }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ catalogue and cart
+
+@Composable
+fun OfficeCatalogScreen(container: AppContainer, onBack: () -> Unit, onCart: () -> Unit) {
+    val vm = rememberLoader("office-catalog") { container.office.categories() to container.office.products() }
+    val cart by container.office.cart.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf<String?>(null) }
+    ScreenScaffold(
+        title = t("Office products", "منتجات المكتب"), onBack = onBack,
+        bottomBar = {
+            if (cart.isNotEmpty()) {
+                Button(onClick = onCart, modifier = Modifier.fillMaxWidth().padding(Spacing.md)) {
+                    Text(t("View cart", "عرض السلة") + " · " + cart.values.sumOf { it.quantity } + " · " + egp(cart.values.sumOf { it.product.price * it.quantity }))
+                }
+            }
+        },
+    ) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { (categories, products) ->
+            val shown = products.filter { (category == null || it.categoryId == category) && (query.isBlank() || it.name.contains(query.trim(), ignoreCase = true)) }
+            LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                item {
+                    OutlinedTextField(
+                        value = query, onValueChange = { query = it }, singleLine = true, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text(t("Search products", "ابحث عن منتج")) }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    )
+                }
+                item {
+                    Row(Modifier.horizontalScrollCompat(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        FilterChip(selected = category == null, onClick = { category = null }, label = { Text(t("All", "الكل")) })
+                        categories.forEach { c -> FilterChip(selected = category == c.id, onClick = { category = c.id }, label = { Text(c.name) }) }
+                    }
+                }
+                if (shown.isEmpty()) item { Text(t("No products match.", "مفيش منتجات مطابقة."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                items(shown, key = { it.id }) { p -> ProductRow(p, cart[p.id]?.quantity ?: 0, onChange = { container.office.setQuantity(p, it) }) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Modifier.horizontalScrollCompat(): Modifier = this.then(Modifier.horizontalScroll(rememberScrollState()))
+
+@Composable
+private fun ProductRow(p: OfficeProductDto, quantity: Int, onChange: (Int) -> Unit) {
+    val soldOut = !p.available || (!p.inStock && !p.madeToOrder)
+    ItemCard {
+        Column(Modifier.weight(1f)) {
+            Text(p.name, style = MaterialTheme.typography.titleSmall)
+            p.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Text(egp(p.price), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        }
+        if (soldOut) com.app.mealflow.core.ui.StatusChip(t("Out of stock", "غير متاح"), MaterialTheme.colorScheme.error)
+        else QuantityStepper(quantity, onAdd = { onChange(quantity + 1) }, onRemove = { onChange(quantity - 1) })
+    }
+}
+
+@Composable
+fun OfficeCheckoutScreen(container: AppContainer, onBack: () -> Unit, onPlaced: (String) -> Unit) {
+    val vm = rememberLoader("office-checkout") { container.office.settings() to container.office.locations() }
+    val cart by container.office.cart.collectAsStateWithLifecycle()
+    val actions = rememberActions()
+    var location by rememberSaveable { mutableStateOf<String?>(null) }
+    var locationNote by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    var method by rememberSaveable { mutableStateOf("") }
+    val key = rememberSaveable { UUID.randomUUID().toString() }       // one key per checkout, so pressing twice cannot order twice
+    ScreenScaffold(title = t("Checkout", "إتمام الطلب"), onBack = onBack) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { (settings, locations) ->
+            val chosen = method.ifBlank { if (settings.payImmediatelyEnabled) "IMMEDIATE" else "TAB" }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                if (cart.isEmpty()) {
+                    EmptyViewInline(t("Your cart is empty.", "السلة فاضية."))
+                } else {
+                    cart.values.forEach { line -> ProductRow(line.product, line.quantity, onChange = { container.office.setQuantity(line.product, it) }) }
+                    SectionCard {
+                        LabeledRow(t("Total", "الإجمالي"), egp(cart.values.sumOf { it.product.price * it.quantity }), emphasized = true)
+                        Text(t("The final amount is confirmed by the server.", "المبلغ النهائي بيتأكد من السيرفر."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    SectionTitle(t("Deliver to", "مكان التسليم"))
+                    SectionCard {
+                        LocationPicker(locations, location) { location = it }
+                        FormField(locationNote, { locationNote = it }, t("Desk, room or notes (optional)", "المكتب أو الغرفة أو ملاحظات (اختياري)"))
+                    }
+                    SectionTitle(t("Payment", "طريقة الدفع"))
+                    PaymentChooser(settings, chosen) { method = it }
+                    FormField(note, { note = it }, t("Note for the office (optional)", "ملاحظة للمكتب (اختياري)"))
+                    Button(
+                        enabled = location != null, modifier = Modifier.fillMaxWidth().height(52.dp),
+                        onClick = { actions.run { val order = container.office.placeOrder(location!!, locationNote, chosen, note, key); onPlaced(order.id) } },
+                    ) { Text(t("Place order", "تأكيد الطلب"), style = MaterialTheme.typography.titleMedium) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyViewInline(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Spacing.lg))
+
+// ------------------------------------------------------------------ my orders and requests
+
+@Composable
+fun OfficeOrdersScreen(container: AppContainer, onBack: () -> Unit, onOpenOrder: (String) -> Unit, onOpenRequest: (String) -> Unit) {
+    val orders = rememberLoader("office-my-orders") { container.office.myOrders() }
+    val requests = rememberLoader("office-my-requests") { container.office.myRequests() }
+    var tab by rememberSaveable { mutableStateOf(0) }
+    ScreenScaffold(title = t("My office orders", "طلباتي من المكتب"), onBack = onBack, actions = {
+        TextButton(onClick = { orders.load(); requests.load() }) { Text(t("Refresh", "تحديث")) }
+    }) { padding ->
+        Column(Modifier.padding(padding)) {
+            TabRow(selectedTabIndex = tab) {
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(t("Orders", "الطلبات")) })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(t("Requests", "طلبات المنتجات")) })
+            }
+            if (tab == 0) StateContent(orders) { list ->
+                if (list.isEmpty()) EmptyView(t("No orders yet.", "مفيش طلبات لسه."))
+                else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    items(list, key = { it.id }) { o -> OfficeOrderCard(o) { onOpenOrder(o.id) } }
+                }
+            } else StateContent(requests) { list ->
+                if (list.isEmpty()) EmptyView(t("No product requests yet.", "مفيش طلبات منتجات لسه."))
+                else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    items(list, key = { it.id }) { r -> OfficeRequestCard(r) { onOpenRequest(r.id) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun OfficeOrderCard(o: OfficeOrderDto, showEmployee: Boolean = false, onClick: () -> Unit) {
+    SectionCard(modifier = Modifier.clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(if (showEmployee) o.employeeName else o.locationName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            OfficeStatusChip(o.status)
+        }
+        if (showEmployee) Text(o.locationName + (o.locationNote?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(o.items.joinToString { "${it.quantity}x ${it.name}" }, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(formatInstant(o.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(egp(o.total), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+@Composable
+fun OfficeRequestCard(r: OfficeRequestDto, showEmployee: Boolean = false, onClick: () -> Unit) {
+    SectionCard(modifier = Modifier.clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(r.name + " ×" + r.quantity, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            OfficeStatusChip(r.status)
+        }
+        if (showEmployee) Text(r.employeeName + " · " + r.locationName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val price = r.approvedTotal ?: r.quotations.lastOrNull { it.status == "PROPOSED" }?.total
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(formatInstant(r.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (price != null) Text(egp(price), style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+@Composable
+fun OfficeOrderDetailScreen(container: AppContainer, orderId: String, onBack: () -> Unit) {
+    val vm = rememberLoader("office-order-$orderId") { container.office.order(orderId) }
+    LaunchedEffect(orderId) { while (true) { delay(15_000); vm.load() } }
+    val actions = rememberActions()
+    ScreenScaffold(title = t("Order details", "تفاصيل الطلب"), onBack = onBack) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { o ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                SectionCard {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(o.locationName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        OfficeStatusChip(o.status)
+                    }
+                    o.locationNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    o.rejectReason?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    Text(methodLabel(o.paymentMethod), style = MaterialTheme.typography.bodyMedium)
+                }
+                SectionCard {
+                    o.items.forEach { LabeledRow("${it.quantity} x ${it.name}", egp(it.lineTotal)) }
+                    LabeledRow(t("Total", "الإجمالي"), egp(o.total), emphasized = true)
+                }
+                OfficeTimeline(o.events.map { it.to to it.at })
+                if (o.status in listOf("READY_FOR_DELIVERY", "OUT_FOR_DELIVERY")) {
+                    Button(onClick = { actions.run(onSuccess = vm::load) { container.office.receiveOrder(o.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("I received it", "استلمت الطلب")) }
+                }
+                if (o.status in listOf("PENDING", "ACCEPTED")) {
+                    OutlinedButton(onClick = { actions.run(onSuccess = vm::load) { container.office.cancelOrder(o.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Cancel order", "إلغاء الطلب")) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun OfficeTimeline(steps: List<Pair<String, String>>) {
+    SectionCard {
+        steps.forEach { (status, at) ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(statusLabel(status), style = MaterialTheme.typography.bodyMedium, color = statusColor(status))
+                Text(formatInstant(at), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ products that are not in the list
+
+@Composable
+fun OfficeRequestNewScreen(container: AppContainer, onBack: () -> Unit, onCreated: (String) -> Unit) {
+    val vm = rememberLoader("office-request-form") { container.office.settings() to container.office.locations() }
+    val actions = rememberActions()
+    var name by rememberSaveable { mutableStateOf("") }
+    var description by rememberSaveable { mutableStateOf("") }
+    var quantity by rememberSaveable { mutableStateOf("1") }
+    var location by rememberSaveable { mutableStateOf<String?>(null) }
+    var locationNote by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    var method by rememberSaveable { mutableStateOf("") }
+    val key = rememberSaveable { UUID.randomUUID().toString() }
+    ScreenScaffold(title = t("Request a product", "طلب منتج"), onBack = onBack) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { (settings, locations) ->
+            val chosen = method.ifBlank { if (settings.payImmediatelyEnabled) "IMMEDIATE" else "TAB" }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(t("The office will tell you the price first. You are only charged after you approve it.", "المكتب هيقولك السعر الأول. مش هتتحاسب إلا بعد ما توافق عليه."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FormField(name, { name = it }, t("Product name", "اسم المنتج"))
+                FormField(description, { description = it }, t("Description (brand, size, ...)", "وصف (الماركة، الحجم...)"), singleLine = false)
+                FormField(quantity, { quantity = it.filter(Char::isDigit).take(3) }, t("Quantity", "الكمية"), keyboard = KeyboardType.Number)
+                SectionTitle(t("Deliver to", "مكان التسليم"))
+                SectionCard { LocationPicker(locations, location) { location = it }; FormField(locationNote, { locationNote = it }, t("Desk, room or notes (optional)", "المكتب أو الغرفة أو ملاحظات (اختياري)")) }
+                SectionTitle(t("Payment", "طريقة الدفع"))
+                PaymentChooser(settings, chosen) { method = it }
+                FormField(note, { note = it }, t("Special instructions (optional)", "تعليمات خاصة (اختياري)"))
+                Button(
+                    enabled = name.isNotBlank() && location != null && (quantity.toIntOrNull() ?: 0) >= 1, modifier = Modifier.fillMaxWidth().height(52.dp),
+                    onClick = {
+                        actions.run {
+                            val r = container.office.createRequest(OfficeCreateRequest(name.trim(), description.ifBlank { null }, quantity.toInt(), note.ifBlank { null }, location!!, locationNote.ifBlank { null }, chosen, key))
+                            onCreated(r.id)
+                        }
+                    },
+                ) { Text(t("Send request", "إرسال الطلب"), style = MaterialTheme.typography.titleMedium) }
+            }
+        }
+    }
+}
+
+@Composable
+fun OfficeRequestDetailScreen(container: AppContainer, requestId: String, onBack: () -> Unit) {
+    val vm = rememberLoader("office-request-$requestId") { container.office.request(requestId) }
+    LaunchedEffect(requestId) { while (true) { delay(15_000); vm.load() } }
+    val actions = rememberActions()
+    var declining by remember { mutableStateOf(false) }
+    var reason by remember { mutableStateOf("") }
+    ScreenScaffold(title = t("Product request", "طلب منتج"), onBack = onBack) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { r ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                SectionCard {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(r.name + " ×" + r.quantity, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        OfficeStatusChip(r.status)
+                    }
+                    r.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    Text(r.locationName + (r.locationNote?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(methodLabel(r.paymentMethod), style = MaterialTheme.typography.bodyMedium)
+                    r.rejectReason?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    r.alternative?.let { Text(t("Suggested alternative: ", "بديل مقترح: ") + it, style = MaterialTheme.typography.bodyMedium) }
+                }
+                val open = r.quotations.lastOrNull { it.status == "PROPOSED" }
+                if (r.status == "PRICE_PROPOSED" && open != null) {
+                    HeroCard {
+                        Text(t("Price proposed", "السعر المقترح"), style = MaterialTheme.typography.labelLarge)
+                        Text(egp(open.total), style = MaterialTheme.typography.displaySmall)
+                        open.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                        Text(t("You are not charged until you approve this exact price.", "مش هتتحاسب إلا بعد ما توافق على السعر ده بالظبط."), style = MaterialTheme.typography.bodySmall)
+                        Button(onClick = { actions.run(onSuccess = vm::load) { container.office.approvePrice(r.id, open.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Approve price", "الموافقة على السعر")) }
+                        OutlinedButton(onClick = { declining = true }, modifier = Modifier.fillMaxWidth()) { Text(t("Decline price", "رفض السعر")) }
+                    }
+                } else if (r.approvedTotal != null) {
+                    SectionCard { LabeledRow(t("Approved price", "السعر الموافق عليه"), egp(r.approvedTotal), emphasized = true) }
+                }
+                if (r.quotations.isNotEmpty()) {
+                    SectionTitle(t("Price history", "تاريخ الأسعار"))
+                    SectionCard { r.quotations.forEach { q -> LabeledRow("#${q.version} · " + q.status, egp(q.total)) } }
+                }
+                OfficeTimeline(r.events.map { it.to to it.at })
+                if (r.status == "READY") Button(onClick = { actions.run(onSuccess = vm::load) { container.office.receiveRequest(r.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("I received it", "استلمت المنتج")) }
+                if (r.status in listOf("REQUESTED", "UNDER_REVIEW", "PRICE_PROPOSED", "APPROVED")) {
+                    OutlinedButton(onClick = { actions.run(onSuccess = vm::load) { container.office.cancelRequest(r.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Cancel request", "إلغاء الطلب")) }
+                }
+            }
+            if (declining) androidx.compose.material3.AlertDialog(
+                onDismissRequest = { declining = false },
+                title = { Text(t("Decline this price?", "رفض السعر؟")) },
+                text = { FormField(reason, { reason = it }, t("Reason (optional)", "السبب (اختياري)")) },
+                confirmButton = { TextButton(onClick = { declining = false; actions.run(onSuccess = vm::load) { container.office.declinePrice(r.id, reason) } }) { Text(t("Decline", "رفض")) } },
+                dismissButton = { TextButton(onClick = { declining = false }) { Text(t("Back", "رجوع")) } },
+            )
+        }
+    }
+}
+
+// ------------------------------------------------------------------ the employee's tab
+
+@Composable
+fun OfficeAccountScreen(container: AppContainer, onBack: () -> Unit) {
+    var period by rememberSaveable { mutableStateOf("WEEKLY") }
+    val account = rememberLoader("office-account") { container.office.account() }
+    val statement = rememberLoader("office-statement-$period") { container.office.statement(period) }
+    ScreenScaffold(title = t("My account", "حسابي"), onBack = onBack) { padding ->
+        StateContent(account, Modifier.padding(padding)) { a ->
+            LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                item {
+                    HeroCard {
+                        Text(t("I owe", "المطلوب مني"), style = MaterialTheme.typography.labelLarge)
+                        Text(egp(a.remaining), style = MaterialTheme.typography.displaySmall)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                            Stat(t("Purchases", "المشتريات"), egp(a.totalPurchases), Modifier.weight(1f), labelLines = 2)
+                            Stat(t("Paid", "المدفوع"), egp(a.totalPaid), Modifier.weight(1f), labelLines = 2)
+                            Stat(t("Overdue", "متأخر"), egp(a.overdue), Modifier.weight(1f), labelLines = 2, valueColor = if (a.overdue > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
+                        a.creditLimit?.let { limit ->
+                            LabeledRow(t("Credit limit", "حد الائتمان"), egp(limit))
+                            SoftProgress((a.exposure / limit).toFloat().coerceIn(0f, 1f), color = if (a.exposure >= limit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                            Text(t("Available: ", "المتاح: ") + egp(a.availableCredit), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        FilterChip(selected = period == "WEEKLY", onClick = { period = "WEEKLY" }, label = { Text(t("Weekly statement", "كشف أسبوعي")) })
+                        FilterChip(selected = period == "MONTHLY", onClick = { period = "MONTHLY" }, label = { Text(t("Monthly statement", "كشف شهري")) })
+                    }
+                }
+                item {
+                    StateContentInline(statement) { s ->
+                        SectionCard {
+                            Text(s.start + " → " + s.end, style = MaterialTheme.typography.titleSmall)
+                            LabeledRow(t("Opening balance", "الرصيد الافتتاحي"), egp(s.openingBalance))
+                            LabeledRow(t("Purchases", "المشتريات"), egp(s.charges))
+                            LabeledRow(t("Payments", "المدفوعات"), egp(s.payments))
+                            if (s.refunds > 0) LabeledRow(t("Refunds", "المرتجعات"), egp(s.refunds))
+                            LabeledRow(t("Closing balance", "الرصيد الختامي"), egp(s.closingBalance), emphasized = true)
+                        }
+                        SectionTitle(t("Transactions", "الحركات"))
+                        if (s.entries.isEmpty()) Text(t("No transactions in this period.", "مفيش حركات في الفترة دي."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        s.entries.forEach { e ->
+                            ItemCard {
+                                Column(Modifier.weight(1f)) {
+                                    Text(entryLabel(e.kind), style = MaterialTheme.typography.titleSmall)
+                                    Text(formatInstant(e.at) + (e.memo?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text((if (e.amount > 0) "+" else "") + egp(e.amount), style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false,
+                                    color = if (e.amount > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.extra.success)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun entryLabel(kind: String): String = when (kind) {
+    "CHARGE" -> t("Purchase", "مشتريات"); "PAYMENT" -> t("Payment", "دفعة"); "REFUND" -> t("Refund", "استرداد"); else -> t("Adjustment", "تسوية")
+}
+
+/** Like StateContent but sized to its content so it can sit inside a list. */
+@Composable
+fun <T> StateContentInline(vm: com.app.mealflow.core.ui.LoadViewModel<T>, content: @Composable (T) -> Unit) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    when (val st = state) {
+        com.app.mealflow.core.ui.UiState.Loading -> androidx.compose.material3.CircularProgressIndicator()
+        is com.app.mealflow.core.ui.UiState.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(st.error.message ?: "", color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+            TextButton(onClick = vm::load) { Text(t("Retry", "إعادة المحاولة")) }
+        }
+        is com.app.mealflow.core.ui.UiState.Success -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { content(st.data) }
+    }
+}

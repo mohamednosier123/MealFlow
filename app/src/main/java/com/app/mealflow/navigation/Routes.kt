@@ -13,6 +13,18 @@ object Routes {
 
     const val Menu = "menu/{vendorId}"
     fun menu(vendorId: String) = "menu/$vendorId"
+    const val OfficeHome = "office"
+    const val OfficeCatalog = "office/catalog"
+    const val OfficeCheckout = "office/checkout"
+    const val OfficeOrders = "office/orders"
+    const val OfficeOrder = "office/order/{id}"
+    fun officeOrder(id: String) = "office/order/$id"
+    const val OfficeRequestNew = "office/request/new"
+    const val OfficeRequest = "office/request/{id}"
+    fun officeRequest(id: String) = "office/request/$id"
+    const val OfficeAccount = "office/account"
+    const val OfficeProvider = "office/provider"
+    const val OfficeAdmin = "office/admin"
     const val Order = "order/{orderId}"
     fun order(orderId: String) = "order/$orderId"
 

@@ -183,8 +183,27 @@ private fun MainShell(container: AppContainer, session: Session) {
                     onOpenWallet = { nav.navigate(Routes.Wallet) },
                     onOpenOrder = { nav.navigate(Routes.order(it)) },
                     onOpenNotifications = { nav.navigate(Routes.Notifications) },
+                    onOpenOffice = { nav.navigate(Routes.OfficeHome) },
                 )
             }
+            composable(Routes.OfficeHome) { com.app.mealflow.feature.office.OfficeHomeScreen(container, session, onNavigate = { nav.navigate(it) }, onBack = { nav.popBackStack() }) }
+            composable(Routes.OfficeCatalog) { com.app.mealflow.feature.office.OfficeCatalogScreen(container, onBack = { nav.popBackStack() }, onCart = { nav.navigate(Routes.OfficeCheckout) }) }
+            composable(Routes.OfficeCheckout) {
+                com.app.mealflow.feature.office.OfficeCheckoutScreen(container, onBack = { nav.popBackStack() }, onPlaced = { id -> nav.navigate(Routes.officeOrder(id)) { popUpTo(Routes.OfficeHome) } })
+            }
+            composable(Routes.OfficeOrders) { com.app.mealflow.feature.office.OfficeOrdersScreen(container, onBack = { nav.popBackStack() }, onOpenOrder = { nav.navigate(Routes.officeOrder(it)) }, onOpenRequest = { nav.navigate(Routes.officeRequest(it)) }) }
+            composable(Routes.OfficeOrder, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
+                com.app.mealflow.feature.office.OfficeOrderDetailScreen(container, it.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
+            }
+            composable(Routes.OfficeRequestNew) {
+                com.app.mealflow.feature.office.OfficeRequestNewScreen(container, onBack = { nav.popBackStack() }, onCreated = { id -> nav.navigate(Routes.officeRequest(id)) { popUpTo(Routes.OfficeHome) } })
+            }
+            composable(Routes.OfficeRequest, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
+                com.app.mealflow.feature.office.OfficeRequestDetailScreen(container, it.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
+            }
+            composable(Routes.OfficeAccount) { com.app.mealflow.feature.office.OfficeAccountScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.OfficeProvider) { com.app.mealflow.feature.office.OfficeProviderScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.OfficeAdmin) { com.app.mealflow.feature.office.OfficeAdminScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.Restaurants) {
                 RestaurantsScreen(container, onOpenVendor = { nav.navigate(Routes.menu(it)) }, onOpenCart = { nav.navigate(Routes.Cart) })
             }
