@@ -44,5 +44,4 @@ Order detail (timeline); Wallet (summary and paged transactions); Profile (roles
 - Manual dependency container (`AppContainer`) instead of Hilt, and one module instead of feature modules, so the project builds with the fewest moving parts first.
   Splitting into `core:*` / `feature:*` modules, Hilt, Room caching, FCM push, deep links, refresh tokens and tests are still to do (see ../DEVELOPMENT_STATUS.md).
 
-## Not verified yet
-This code was written without access to Gradle or Google's Maven repository, so it has never been compiled. Expect a few compile errors on the first build; send them to me.
+
