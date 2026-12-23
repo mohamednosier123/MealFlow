@@ -48,6 +48,8 @@ fun OfficeAdminScreen(container: AppContainer, onBack: () -> Unit) {
         StateContent(data, Modifier.padding(padding)) { (settings, locations, providers) ->
             val actions = rememberActions()
             val toast = toastOf()
+            val savedText = t("Saved", "تم الحفظ")
+            val addedText = t("Added", "تمت الإضافة")
             var enabled by rememberSaveable { mutableStateOf(settings.enabled) }
             var payLater by rememberSaveable { mutableStateOf(settings.payLaterEnabled) }
             var payNow by rememberSaveable { mutableStateOf(settings.payImmediatelyEnabled) }
@@ -69,7 +71,7 @@ fun OfficeAdminScreen(container: AppContainer, onBack: () -> Unit) {
                     FormField(limit, { limit = it }, t("Default credit limit (EGP, empty = none)", "حد الائتمان الافتراضي (جنيه، فاضي = بدون حد)"), keyboard = KeyboardType.Decimal)
                     Button(
                         enabled = payNow || payLater, modifier = Modifier.fillMaxWidth(),
-                        onClick = { actions.run(onSuccess = { toast(t("Saved", "تم الحفظ")) }) { container.office.saveSettings(OfficeSettingsRequest(enabled, payLater, payNow, period, "SATURDAY", limit.toDoubleOrNull())) } },
+                        onClick = { actions.run(onSuccess = { toast(savedText) }) { container.office.saveSettings(OfficeSettingsRequest(enabled, payLater, payNow, period, "SATURDAY", limit.toDoubleOrNull())) } },
                     ) { Text(t("Save settings", "حفظ الإعدادات")) }
                 }
                 SectionTitle(t("Delivery locations", "أماكن التسليم"))
@@ -86,7 +88,7 @@ fun OfficeAdminScreen(container: AppContainer, onBack: () -> Unit) {
                 SectionTitle(t("Product categories", "أقسام المنتجات"))
                 SectionCard {
                     FormField(newCategory, { newCategory = it }, t("New category (Drinks, Snacks...)", "قسم جديد (مشروبات، سناكس...)"))
-                    OutlinedButton(enabled = newCategory.isNotBlank(), onClick = { actions.run(onSuccess = { newCategory = ""; toast(t("Added", "تمت الإضافة")) }) { container.office.createCategory(newCategory.trim()) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Add category", "إضافة قسم")) }
+                    OutlinedButton(enabled = newCategory.isNotBlank(), onClick = { actions.run(onSuccess = { newCategory = ""; toast(addedText) }) { container.office.createCategory(newCategory.trim()) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Add category", "إضافة قسم")) }
                     Text(t("Products are added by the office boy from the Stock tab, or by you there too.", "المنتجات بيضيفها المسؤول من تبويب المخزون في لوحة المكتب."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 SectionTitle(t("Office boys", "مسؤولو المكتب"))
