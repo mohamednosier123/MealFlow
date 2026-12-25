@@ -1,6 +1,6 @@
 package com.app.mealflow.feature.restaurants
 
-import com.app.mealflow.core.ui.localizedName
+import com.app.mealflow.core.ui.displayName
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -82,7 +82,7 @@ fun RestaurantsScreen(container: AppContainer, onOpenVendor: (String) -> Unit, o
 private fun VendorCard(v: VendorDto, onClick: () -> Unit) {
     SectionCard(Modifier.clickable(enabled = v.active, onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(v.name.localizedName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(v.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             StatusChip(
                 stringResource(if (v.type == "COFFEE_SHOP") R.string.type_coffee else R.string.type_restaurant),
                 if (v.type == "COFFEE_SHOP") MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,

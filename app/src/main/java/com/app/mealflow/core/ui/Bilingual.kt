@@ -1,30 +1,53 @@
 package com.app.mealflow.core.ui
 
 import androidx.appcompat.app.AppCompatDelegate
+import com.app.mealflow.core.network.CategoryDto
+import com.app.mealflow.core.network.MenuCategoryDto
+import com.app.mealflow.core.network.MenuItemDto
+import com.app.mealflow.core.network.VendorDto
 import java.util.Locale
 
 /**
- * Data in this product carries a name in both languages in one string ("فول مدمس Foul medames", "فطار Breakfast"). Printing both
- * on the same line made every list look broken, and inside an Arabic line the Latin half scrambled the word order through bidi.
- * This keeps only the half that matches the language the app is running in.
+ * Names arrive in both languages so the app can show the one the reader asked for.
  *
- * Deliberately a display helper, not a data model change: the server keeps one name and the app decides how to show it. The
- * proper fix is a name per language in the database, which needs a migration and admin forms.
+ * Delivery apps in Egypt do not merge the two and do not translate either: a local restaurant reads in Arabic and a Latin
+ * brand name stays Latin on the same Arabic screen. That is why this picks by language and falls back to the other name
+ * only when one is missing, instead of forcing everything into a single language.
+ */
+private fun languageIsArabic(): Boolean {
+    val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags().ifBlank { Locale.getDefault().language }
+    return tag.startsWith("ar")
+}
+
+fun localized(ar: String?, en: String?, combined: String? = null): String {
+    val arabic = ar?.trim().takeUnless { it.isNullOrEmpty() }
+    val english = en?.trim().takeUnless { it.isNullOrEmpty() }
+    val picked = if (languageIsArabic()) arabic ?: english else english ?: arabic
+    return picked ?: (combined ?: "").localizedName()
+}
+
+fun VendorDto.displayName(): String = localized(nameAr, nameEn, name)
+fun MenuItemDto.displayName(): String = localized(nameAr, nameEn, name)
+fun MenuCategoryDto.displayName(): String = localized(nameAr, nameEn, name)
+fun CategoryDto.displayName(): String = localized(nameAr, nameEn, name)
+
+/**
+ * Last-resort split for strings that still carry both languages in one value, such as an order line saved before names were
+ * stored per language ("فول مدمس Foul medames"). Inside an Arabic line the Latin half also scrambled the word order through
+ * bidi, so this keeps only the half that matches the language the app is running in.
  */
 fun String.localizedName(): String {
-    val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags().ifBlank { Locale.getDefault().language }
-    val wantsArabic = tag.startsWith("ar")
     val text = trim()
     if (text.isEmpty()) return text
 
     val firstLatin = text.indexOfFirst { it in 'a'..'z' || it in 'A'..'Z' }
     if (firstLatin <= 0) return text
 
-    val arabicPart = text.substring(0, firstLatin).trim().trim('-', '–', '|', ':', '،', ',').trim()
-    val latinPart = text.substring(firstLatin).trim().trimStart('-', '–', '|', ':', '(').trim()
+    val arabicPart = text.substring(0, firstLatin).trim().trim('-', '\u2013', '|', ':', '\u060C', ',').trim()
+    val latinPart = text.substring(firstLatin).trim().trimStart('-', '\u2013', '|', ':', '(').trim()
     return when {
-        wantsArabic && arabicPart.isNotEmpty() -> arabicPart
-        !wantsArabic && latinPart.isNotEmpty() -> latinPart
+        languageIsArabic() && arabicPart.isNotEmpty() -> arabicPart
+        !languageIsArabic() && latinPart.isNotEmpty() -> latinPart
         else -> text
     }
 }

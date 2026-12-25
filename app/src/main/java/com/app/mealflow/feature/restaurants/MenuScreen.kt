@@ -3,7 +3,7 @@ package com.app.mealflow.feature.restaurants
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
-import com.app.mealflow.core.ui.localizedName
+import com.app.mealflow.core.ui.displayName
 import com.app.mealflow.core.ui.QuantityStepper
 import com.app.mealflow.core.ui.ItemCard
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +78,7 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
                 EmptyView(stringResource(R.string.menu_empty))
             } else LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    Text(vendor.name.localizedName(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(vendor.displayName(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.delivery_fee_label, vendor.deliveryFee.label()), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     // People rate an order after delivery; the average is the only honest signal of whether the food is good.
                     (ratingVm.state.collectAsStateWithLifecycle().value as? UiState.Success)?.data?.let { rating ->
@@ -94,7 +94,7 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
                 menu.categories.forEach { category ->
                     if (category.items.isNotEmpty()) {
                         item(key = "c-${category.id}") {
-                            Text(category.name.localizedName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                            Text(category.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                         }
                         items(category.items, key = { it.id }) { item ->
                             ItemRow(
@@ -170,7 +170,7 @@ private fun ItemRow(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemov
             androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(item.name.localizedName(), style = MaterialTheme.typography.titleSmall)
+            Text(item.displayName(), style = MaterialTheme.typography.titleSmall)
             item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(item.price.label(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         }

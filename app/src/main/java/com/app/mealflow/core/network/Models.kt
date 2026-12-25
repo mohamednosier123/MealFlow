@@ -54,6 +54,8 @@ data class LedgerEntryDto(
 data class VendorDto(
     val id: String,
     val name: String,
+    val nameAr: String? = null,
+    val nameEn: String? = null,
     val type: String,
     val description: String? = null,
     val deliveryFee: MoneyDto,
@@ -67,13 +69,15 @@ data class MenuItemDto(
     val id: String,
     val categoryId: String,
     val name: String,
+    val nameAr: String? = null,
+    val nameEn: String? = null,
     val description: String? = null,
     val price: MoneyDto,
     val available: Boolean = true,
     val imageUrl: String? = null,
 )
 
-@Serializable data class MenuCategoryDto(val id: String, val name: String, val items: List<MenuItemDto> = emptyList())
+@Serializable data class MenuCategoryDto(val id: String, val name: String, val nameAr: String? = null, val nameEn: String? = null, val items: List<MenuItemDto> = emptyList())
 
 @Serializable data class MenuDto(val vendor: VendorDto, val categories: List<MenuCategoryDto>)
 
@@ -151,7 +155,7 @@ data class PolicyDto(
 // ---- admin requests ----
 @Serializable data class NameRequest(val name: String)
 @Serializable data class ActiveRequest(val active: Boolean)
-@Serializable data class CategoryDto(val id: String, val name: String)
+@Serializable data class CategoryDto(val id: String, val name: String, val nameAr: String? = null, val nameEn: String? = null)
 
 @Serializable
 data class AddEmployeeRequest(
@@ -174,10 +178,12 @@ data class CreateVendorRequest(val name: String, val type: String, val descripti
 @Serializable data class PhoneRequest(val phone: String?)
 
 @Serializable
-data class CreateItemRequest(val categoryId: String, val name: String, val description: String? = null, val price: Double)
+data class CreateItemRequest(val categoryId: String, val name: String, val nameAr: String? = null, val nameEn: String? = null,
+    val description: String? = null, val price: Double, val imageUrl: String? = null)
 
 @Serializable
-data class UpdateItemRequest(val name: String? = null, val price: Double? = null, val available: Boolean? = null)
+data class UpdateItemRequest(val name: String? = null, val nameAr: String? = null, val nameEn: String? = null,
+    val price: Double? = null, val available: Boolean? = null, val imageUrl: String? = null)
 
 @Serializable
 data class RegisterCompanyRequest(val companyName: String, val adminFullName: String, val adminEmail: String, val adminPassword: String)
