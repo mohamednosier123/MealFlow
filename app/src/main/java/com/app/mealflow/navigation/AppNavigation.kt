@@ -63,6 +63,7 @@ import com.app.mealflow.feature.admin.TeamAutomationScreen
 import com.app.mealflow.feature.delivery.DriverDeliveriesScreen
 import com.app.mealflow.feature.admin.AdminPoliciesScreen
 import com.app.mealflow.feature.assistant.AssistantScreen
+import com.app.mealflow.feature.quick.QuickOrderScreen
 import com.app.mealflow.feature.buffet.BuffetSessionsScreen
 import com.app.mealflow.feature.buffet.BuffetSessionScreen
 import com.app.mealflow.feature.auth.LoginScreen
@@ -187,8 +188,10 @@ private fun MainShell(container: AppContainer, session: Session) {
                     onOpenNotifications = { nav.navigate(Routes.Notifications) },
                     onOpenOffice = { nav.navigate(Routes.OfficeHome) },
                     onOpenBuffets = { nav.navigate(Routes.Buffets) },
+                    onOpenQuickOrder = { nav.navigate(Routes.QuickOrder) },
                 )
             }
+            composable(Routes.QuickOrder) { QuickOrderScreen(container, onBack = { nav.popBackStack() }, onOpenCart = { nav.navigate(Routes.Cart) }) }
             composable(Routes.Buffets) { BuffetSessionsScreen(container, onBack = { nav.popBackStack() }, onOpenSession = { nav.navigate(Routes.buffetSession(it)) }) }
             composable(Routes.BuffetSession, arguments = listOf(navArgument("sessionId") { type = NavType.StringType })) { entry ->
                 BuffetSessionScreen(entry.arguments?.getString("sessionId").orEmpty(), container, onBack = { nav.popBackStack() }, onBooked = { nav.popBackStack() })
