@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.mealflow.core.ui.UiState
 import com.app.mealflow.AppContainer
 import com.app.mealflow.R
 import com.app.mealflow.core.network.MenuItemDto
@@ -49,6 +50,7 @@ private data class PendingAdd(val vendor: VendorDto, val item: MenuItemDto, val 
 @Composable
 fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, onOpenCart: () -> Unit, onOpenGroup: (String) -> Unit) {
     val vm = rememberLoader("menu-$vendorId") { container.catalog.menu(vendorId) }
+    val ratingVm = rememberLoader("vendor-rating-$vendorId") { container.ratings.forVendor(vendorId) }
     val cart by container.cart.state.collectAsStateWithLifecycle()
     var showGroup by remember { mutableStateOf(false) }
     val actions = com.app.mealflow.core.ui.rememberActions()
@@ -74,6 +76,13 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
                 item {
                     Text(vendor.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.delivery_fee_label, vendor.deliveryFee.label()), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // People rate an order after delivery; the average is the only honest signal of whether the food is good.
+                    (ratingVm.state.collectAsStateWithLifecycle().value as? UiState.Success)?.data?.let { rating ->
+                        if (rating.count > 0) {
+                            Text("\u2605 %.1f (%d)".format(rating.foodAverage, rating.count),
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                     androidx.compose.material3.OutlinedButton(onClick = { showGroup = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                         Text(stringResource(R.string.order_together))
                     }
