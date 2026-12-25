@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.orders
 
+import com.app.mealflow.core.ui.localizedName
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -66,7 +67,7 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                 item {
                     SectionCard {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(order.vendorName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(order.vendorName.localizedName(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             StatusChip(statusLabel(order.status), statusColor(order.status))
                         }
                         Text(formatInstant(order.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -97,7 +98,7 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                 }
                 item {
                     SectionCard {
-                        order.lines.forEach { LabeledRow("${it.quantity} x ${it.name}" + (it.options?.let { o -> " ($o)" } ?: ""), it.total.label()) }
+                        order.lines.forEach { LabeledRow("${it.quantity} x ${it.name.localizedName()}" + (it.options?.let { o -> " ($o)" } ?: ""), it.total.label()) }
                         Divider()
                         LabeledRow(stringResource(R.string.items_total), order.itemsTotal.label())
                         LabeledRow(stringResource(R.string.delivery_fee), order.deliveryFee.label())
