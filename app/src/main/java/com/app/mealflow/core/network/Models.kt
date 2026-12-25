@@ -427,3 +427,11 @@ data class StockDto(
     val id: String,val sessionId: String,val sessionName: String,val headCount: Int,val status: String,val startsAt: String,val endsAt: String,
     val chargeAmount: Double = 0.0
 )
+
+@Serializable data class OrderRatingDto(val id: String, val orderId: String, val foodStars: Int,
+    val deliveryStars: Int? = null, val comment: String? = null, val createdAt: String? = null)
+
+@Serializable data class RateOrderRequest(val foodStars: Int, val deliveryStars: Int? = null, val comment: String? = null)
+
+@Serializable data class VendorRatingDto(val vendorId: String, val foodAverage: Double = 0.0, val count: Long = 0,
+    val recent: List<OrderRatingDto> = emptyList())

@@ -193,6 +193,14 @@ class InventoryRepository(private val api: ApiService) {
 }
 
 
+class RatingRepository(private val api: ApiService) {
+    suspend fun rate(orderId: String, foodStars: Int, deliveryStars: Int?, comment: String?) =
+        api.rateOrder(orderId, RateOrderRequest(foodStars, deliveryStars, comment?.takeIf { it.isNotBlank() }))
+    suspend fun forOrder(orderId: String): OrderRatingDto? =
+        try { api.orderRating(orderId) } catch (e: retrofit2.HttpException) { if (e.code() == 404) null else throw e }
+    suspend fun forVendor(vendorId: String) = api.vendorRating(vendorId)
+}
+
 class BuffetRepository(private val api: ApiService) {
     suspend fun list() = api.buffets()
     suspend fun myReservations() = api.myBuffetReservations()
