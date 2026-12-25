@@ -58,6 +58,7 @@ data class VendorDto(
     val description: String? = null,
     val deliveryFee: MoneyDto,
     val active: Boolean = true,
+    val imageUrl: String? = null,
     val phone: String? = null,
 )
 
@@ -69,6 +70,7 @@ data class MenuItemDto(
     val description: String? = null,
     val price: MoneyDto,
     val available: Boolean = true,
+    val imageUrl: String? = null,
 )
 
 @Serializable data class MenuCategoryDto(val id: String, val name: String, val items: List<MenuItemDto> = emptyList())

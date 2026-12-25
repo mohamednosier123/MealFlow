@@ -1,5 +1,8 @@
 package com.app.mealflow.feature.restaurants
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import com.app.mealflow.core.ui.localizedName
 import com.app.mealflow.core.ui.QuantityStepper
 import com.app.mealflow.core.ui.ItemCard
@@ -158,6 +161,14 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
 @Composable
 private fun ItemRow(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemove: () -> Unit) {
     ItemCard {
+        item.imageUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            coil.compose.AsyncImage(
+                model = url, contentDescription = null,
+                modifier = Modifier.size(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(item.name.localizedName(), style = MaterialTheme.typography.titleSmall)
             item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
