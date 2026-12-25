@@ -25,6 +25,13 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.trimEnd('/')}/\"")
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            isReturnDefaultValues = true
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -70,5 +77,15 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.osmdroid)
     testImplementation(libs.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.test.ext:junit:1.3.0")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     ksp(libs.hilt.compiler)
+}
+
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "800m"
+    jvmArgs("-XX:MaxMetaspaceSize=384m", "-XX:+UseSerialGC")
 }

@@ -63,6 +63,8 @@ import com.app.mealflow.feature.admin.TeamAutomationScreen
 import com.app.mealflow.feature.delivery.DriverDeliveriesScreen
 import com.app.mealflow.feature.admin.AdminPoliciesScreen
 import com.app.mealflow.feature.assistant.AssistantScreen
+import com.app.mealflow.feature.buffet.BuffetSessionsScreen
+import com.app.mealflow.feature.buffet.BuffetSessionScreen
 import com.app.mealflow.feature.auth.LoginScreen
 import com.app.mealflow.feature.cart.CartScreen
 import com.app.mealflow.feature.home.HomeScreen
@@ -184,7 +186,12 @@ private fun MainShell(container: AppContainer, session: Session) {
                     onOpenOrder = { nav.navigate(Routes.order(it)) },
                     onOpenNotifications = { nav.navigate(Routes.Notifications) },
                     onOpenOffice = { nav.navigate(Routes.OfficeHome) },
+                    onOpenBuffets = { nav.navigate(Routes.Buffets) },
                 )
+            }
+            composable(Routes.Buffets) { BuffetSessionsScreen(container, onBack = { nav.popBackStack() }, onOpenSession = { nav.navigate(Routes.buffetSession(it)) }) }
+            composable(Routes.BuffetSession, arguments = listOf(navArgument("sessionId") { type = NavType.StringType })) { entry ->
+                BuffetSessionScreen(entry.arguments?.getString("sessionId").orEmpty(), container, onBack = { nav.popBackStack() }, onBooked = { nav.popBackStack() })
             }
             composable(Routes.OfficeHome) { com.app.mealflow.feature.office.OfficeHomeScreen(container, session, onNavigate = { nav.navigate(it) }, onBack = { nav.popBackStack() }) }
             composable(Routes.OfficeCatalog) { com.app.mealflow.feature.office.OfficeCatalogScreen(container, onBack = { nav.popBackStack() }, onCart = { nav.navigate(Routes.OfficeCheckout) }) }
