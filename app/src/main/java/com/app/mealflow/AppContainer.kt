@@ -128,6 +128,7 @@ class AppContainer(context: Context) {
     val admin = AdminRepository(api)
     val inventory = InventoryRepository(api)
     val buffets = BuffetRepository(api)
+    val ratings = com.app.mealflow.core.data.RatingRepository(api)
     val reporting = ReportingRepository(api)
     val delivery = DeliveryRepository(api)
     val nutrition = NutritionRepository(api)

@@ -11,6 +11,12 @@ object Routes {
     const val Assistant = "assistant"
     const val Notifications = "notifications"
 
+    const val QuickOrder = "quick-order"
+
+    const val Buffets = "buffets"
+    const val BuffetSession = "buffets/{sessionId}"
+    fun buffetSession(id: String) = "buffets/$id"
+
     const val Menu = "menu/{vendorId}"
     fun menu(vendorId: String) = "menu/$vendorId"
     const val OfficeHome = "office"
