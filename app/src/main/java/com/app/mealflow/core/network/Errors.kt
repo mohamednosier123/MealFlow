@@ -10,7 +10,7 @@ import retrofit2.HttpException
 
 /** Turns any failure into a short message in the user's language. Backend error codes are mapped to friendly text. */
 fun Throwable.userMessage(context: Context): String {
-    if (this is IOException) return context.getString(R.string.err_network)
+    if (this is IOException) return context.getString(R.string.err_network_at, ApiLog.serverUrl.ifBlank { com.app.mealflow.BuildConfig.API_BASE_URL }, javaClass.simpleName)
     if (this !is HttpException) return context.getString(R.string.err_generic)
 
     val detail = runCatching {

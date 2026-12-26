@@ -39,6 +39,8 @@ import java.util.Locale
 
 @Composable
 fun ProfileScreen(container: AppContainer, session: Session) {
+    var showLog by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (showLog) { com.app.mealflow.feature.debug.ApiLogScreen(onBack = { showLog = false }); return }
     val vm = rememberLoader("profile") { container.auth.me() }
     val actions = rememberActions()
     val prefsVm = rememberLoader("notification-preferences") { container.notifications.preferences() }
@@ -122,6 +124,9 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                             }
                         }
                     }
+                }
+                if (com.app.mealflow.BuildConfig.DEBUG) item {
+                    OutlinedButton(onClick = { showLog = true }, modifier = Modifier.fillMaxWidth()) { Text("API log") }
                 }
                 item {
                     OutlinedButton(onClick = { actions.run { container.auth.logout() } }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.sign_out)) }

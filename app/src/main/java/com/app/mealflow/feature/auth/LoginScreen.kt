@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.auth
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +52,11 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
     var resetPassword by rememberSaveable { mutableStateOf("") }
     var server by rememberSaveable { mutableStateOf("") }
     val serverSaved = stringResource(R.string.server_saved)
+    var testResult by rememberSaveable { mutableStateOf<String?>(null) }
+    var testOk by rememberSaveable { mutableStateOf(false) }
+    var showLog by rememberSaveable { mutableStateOf(false) }
+    val testOkText = stringResource(R.string.server_test_ok)
+    val testFailText = stringResource(R.string.server_test_fail)
     androidx.compose.runtime.LaunchedEffect(Unit) { server = container.sessionStore.serverUrl.first().orEmpty() }
 
     fun submit() {
@@ -67,6 +73,8 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
             }
         }
     }
+
+    if (showLog) { com.app.mealflow.feature.debug.ApiLogScreen(onBack = { showLog = false }); return }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp),
@@ -89,6 +97,15 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
         )
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp)) }
+        if (com.app.mealflow.BuildConfig.DEBUG) {
+            // test builds only: one tap fills a demo account (password is the demo password of the dev server)
+            Text("Test accounts", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 16.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Admin" to "admin", "Employee" to "employee", "Employee 2" to "employee2", "Vendor" to "vendor", "Driver" to "driver", "Buffet" to "buffet", "Finance" to "finance", "Office boy" to "office").forEach { (label, user) ->
+                    androidx.compose.material3.AssistChip(onClick = { email = "$user@demo.local"; password = "ChangeMe-123!"; error = null }, label = { Text(label) })
+                }
+            }
+        }
         Spacer(Modifier.height(24.dp))
         Button(onClick = ::submit, enabled = !loading && email.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp)) {
             if (loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.sign_in))
@@ -121,7 +138,17 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
                 },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             ) { Text(stringResource(R.string.save)) }
+            androidx.compose.material3.OutlinedButton(
+                onClick = {
+                    val target = server.trim().ifBlank { com.app.mealflow.BuildConfig.API_BASE_URL }
+                    testResult = "..."
+                    actions.run { val r = com.app.mealflow.core.network.ConnectionTester.check(target); testOk = r.ok; testResult = (if (r.ok) testOkText else testFailText).replace("%s", r.detail) }
+                },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) { Text(stringResource(R.string.server_test)) }
+            testResult?.let { Text(it, color = if (testOk) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
         }
+        if (com.app.mealflow.BuildConfig.DEBUG) androidx.compose.material3.TextButton(onClick = { showLog = true }) { Text("API log") }
     }
 
     if (showForgot) {

@@ -395,4 +395,8 @@
     <string name="filter_from">From</string>
     <string name="filter_to">To</string>
     <string name="office_services">Office Services</string>
+    <string name="err_network_at">Cannot reach the server at %1$s (%2$s). Make sure the server is running and the address is right (Sign in → Server address).</string>
+    <string name="server_test">Test connection</string>
+    <string name="server_test_ok">Connected: the server answered (%s)</string>
+    <string name="server_test_fail">Could not connect: %s</string>
 </resources>

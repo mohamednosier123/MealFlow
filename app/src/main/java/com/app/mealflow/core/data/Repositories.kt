@@ -28,7 +28,9 @@ class AuthRepository(private val api: ApiService, private val store: SessionStor
     }
     suspend fun logout() {
         val refresh=store.session.first()?.refreshToken
-        try { if(!refresh.isNullOrBlank()) api.logout(LogoutRequest(refresh)) } finally { store.clear() }
+        // The phone forgets the session first, so signing out works with no connection at all. Telling the server (to cancel the token) is a best effort with a short limit.
+        store.clear()
+        if(!refresh.isNullOrBlank()) runCatching { kotlinx.coroutines.withTimeoutOrNull(3_000) { api.logout(LogoutRequest(refresh)) } }
     }
     suspend fun forgotPassword(email: String)=api.forgotPassword(ForgotPasswordRequest(email.trim()))
     suspend fun resetPassword(token: String,password: String)=api.resetPassword(ResetPasswordRequest(token,password))

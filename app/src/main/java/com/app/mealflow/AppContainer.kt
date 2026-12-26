@@ -57,6 +57,7 @@ class AppContainer(context: Context) {
             val original = chain.request()
             val custom = runBlocking { sessionStore.serverUrl.first() }?.toHttpUrlOrNull()
             val target = if (custom == null) original.url else original.url.newBuilder().scheme(custom.scheme).host(custom.host).port(custom.port).build()
+            com.app.mealflow.core.network.ApiLog.serverUrl = target.scheme + "://" + target.host + ":" + target.port
             val initialSession = runBlocking { sessionStore.session.first() }
             val request = original.newBuilder().url(target).apply {
                 initialSession?.token?.let { header("Authorization", "Bearer $it") }
@@ -110,6 +111,7 @@ class AppContainer(context: Context) {
                 }
             }
         }
+        .addInterceptor(com.app.mealflow.core.network.ApiLogInterceptor())
         .build()
 
     private val api: ApiService = Retrofit.Builder()

@@ -386,4 +386,8 @@
     <string name="filter_from">من</string>
     <string name="filter_to">إلى</string>
     <string name="office_services">خدمات المكتب</string>
+    <string name="err_network_at">مش قادر أوصل للسيرفر على %1$s (%2$s). اتأكد إن السيرفر شغال وإن العنوان صح (تسجيل الدخول ← عنوان السيرفر).</string>
+    <string name="server_test">اختبار الاتصال</string>
+    <string name="server_test_ok">تم الاتصال: السيرفر رد (%s)</string>
+    <string name="server_test_fail">تعذّر الاتصال: %s</string>
 </resources>
