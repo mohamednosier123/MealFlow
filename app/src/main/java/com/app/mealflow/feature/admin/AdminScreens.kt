@@ -105,9 +105,9 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
             add(R.string.admin_catalog to Routes.AdminCatalog)
             add(R.string.admin_inventory to Routes.AdminInventory)
             add(R.string.admin_deliveries to Routes.AdminDeliveries)
-            add(R.string.admin_buffets to Routes.AdminBuffets)
             add(R.string.admin_orders to Routes.AdminOrders)
         }
+        if (session.isStaff || session.isBuffetOperator) add(R.string.admin_buffets to Routes.AdminBuffets)
         if (session.isFinanceAdmin) add(R.string.admin_payments to Routes.AdminPayments)
         if (session.isFinanceAdmin || session.isCompanyAdmin) add(R.string.admin_vendor_settlements to Routes.AdminVendorSettlements)
         if (session.isPlatformAdmin) add(R.string.admin_companies to Routes.AdminCompany)
