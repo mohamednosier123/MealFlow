@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "845959953874",
+    "project_id": "mealflow-mohamed",
+    "storage_bucket": "mealflow-mohamed.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:845959953874:android:142582c5820a2e5e089c0b",
+        "android_client_info": {
+          "package_name": "com.app.mealflow"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD6EclZncczu848uDPxznuhNgLxmjxQRvI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
