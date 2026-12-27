@@ -1,5 +1,9 @@
 package com.app.mealflow.feature.restaurants
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import com.app.mealflow.core.ui.displayName
 import com.app.mealflow.core.ui.QuantityStepper
 import com.app.mealflow.core.ui.ItemCard
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.mealflow.core.ui.UiState
 import com.app.mealflow.AppContainer
 import com.app.mealflow.R
 import com.app.mealflow.core.network.MenuItemDto
@@ -49,6 +54,7 @@ private data class PendingAdd(val vendor: VendorDto, val item: MenuItemDto, val 
 @Composable
 fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, onOpenCart: () -> Unit, onOpenGroup: (String) -> Unit) {
     val vm = rememberLoader("menu-$vendorId") { container.catalog.menu(vendorId) }
+    val ratingVm = rememberLoader("vendor-rating-$vendorId") { container.ratings.forVendor(vendorId) }
     val cart by container.cart.state.collectAsStateWithLifecycle()
     var showGroup by remember { mutableStateOf(false) }
     val actions = com.app.mealflow.core.ui.rememberActions()
@@ -72,8 +78,15 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
                 EmptyView(stringResource(R.string.menu_empty))
             } else LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    Text(vendor.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(vendor.displayName(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.delivery_fee_label, vendor.deliveryFee.label()), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // People rate an order after delivery; the average is the only honest signal of whether the food is good.
+                    (ratingVm.state.collectAsStateWithLifecycle().value as? UiState.Success)?.data?.let { rating ->
+                        if (rating.count > 0) {
+                            Text("\u2605 %.1f (%d)".format(rating.foodAverage, rating.count),
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                     androidx.compose.material3.OutlinedButton(onClick = { showGroup = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                         Text(stringResource(R.string.order_together))
                     }
@@ -81,7 +94,7 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
                 menu.categories.forEach { category ->
                     if (category.items.isNotEmpty()) {
                         item(key = "c-${category.id}") {
-                            Text(category.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                            Text(category.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                         }
                         items(category.items, key = { it.id }) { item ->
                             ItemRow(
@@ -148,8 +161,16 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
 @Composable
 private fun ItemRow(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemove: () -> Unit) {
     ItemCard {
+        item.imageUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            coil.compose.AsyncImage(
+                model = url, contentDescription = null,
+                modifier = Modifier.size(56.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f)) {
-            Text(item.name, style = MaterialTheme.typography.titleSmall)
+            Text(item.displayName(), style = MaterialTheme.typography.titleSmall)
             item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(item.price.label(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         }

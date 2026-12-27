@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.cart
 
+import com.app.mealflow.core.ui.localizedName
 import com.app.mealflow.core.ui.QuantityStepper
 import com.app.mealflow.core.ui.ItemCard
 import androidx.compose.foundation.layout.Arrangement
@@ -76,7 +77,7 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
         } else {
             val vm = rememberLoader("quote-$signature") { container.orders.quote(cart) }
             LazyColumn(Modifier.padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { Text(cart.vendor!!.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
+                item { Text(cart.vendor!!.name.localizedName(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                 items(cart.lines, key = { it.key }) { line -> CartLineRow(line, onChange = { q -> container.cart.setLine(cart.vendor!!, line, q) }) }
                 item { FormField(note, { note = it }, stringResource(R.string.note_hint), singleLine = false) }
                 item {
@@ -127,7 +128,7 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
 private fun CartLineRow(line: CartLine, onChange: (Int) -> Unit) {
     ItemCard {
         Column(Modifier.weight(1f)) {
-            Text(line.item.name, style = MaterialTheme.typography.titleSmall)
+            Text(line.item.name.localizedName(), style = MaterialTheme.typography.titleSmall)
             line.optionsLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             Text(line.item.price.label(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

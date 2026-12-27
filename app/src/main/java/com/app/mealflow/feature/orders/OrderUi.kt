@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.orders
 
+import com.app.mealflow.core.ui.localizedName
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import com.app.mealflow.core.ui.extra
@@ -64,7 +65,7 @@ fun statusColor(status: String): Color = when (status) {
 fun OrderRow(order: OrderDto, onClick: () -> Unit, modifier: Modifier = Modifier) {
     SectionCard(modifier.clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(order.vendorName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(order.vendorName.localizedName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             StatusChip(statusLabel(order.status), statusColor(order.status))
         }
         // the amount gets its own line-end slot and never wraps; the long list of dishes takes the full width underneath

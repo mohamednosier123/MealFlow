@@ -124,6 +124,10 @@ interface ApiService {
 
     @POST("api/v1/companies") suspend fun registerCompany(@Body request: RegisterCompanyRequest): CompanyDto
 
+    @POST("api/v1/orders/{id}/rating") suspend fun rateOrder(@Path("id") id: String, @Body request: RateOrderRequest): OrderRatingDto
+    @GET("api/v1/orders/{id}/rating") suspend fun orderRating(@Path("id") id: String): OrderRatingDto
+    @GET("api/v1/vendors/{id}/rating") suspend fun vendorRating(@Path("id") id: String): VendorRatingDto
+
     @GET("api/v1/buffets") suspend fun buffets(): List<BuffetSessionDto>
     @GET("api/v1/buffets/me/buffet-reservations") suspend fun myBuffetReservations(): List<MyBuffetReservationDto>
     @POST("api/v1/buffets/{sessionId}/reservations/{reservationId}/cancel") suspend fun cancelBuffetReservation(

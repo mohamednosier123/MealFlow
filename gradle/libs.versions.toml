@@ -17,6 +17,7 @@ datastore = "1.1.7"
 navigation = "2.9.4"
 appcompat = "1.7.1"
 firebaseBom = "33.16.0"
+coil = "2.7.0"
 googleServices = "4.4.2"
 
 [libraries]
@@ -31,6 +32,7 @@ androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "a
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-compose-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }

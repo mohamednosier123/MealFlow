@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.admin
 
+import com.app.mealflow.core.ui.displayName
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -373,11 +375,11 @@ fun AdminMenuScreen(vendorId: String, container: AppContainer, onBack: () -> Uni
             if (menu.categories.isEmpty()) EmptyView(stringResource(R.string.menu_empty))
             else LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 menu.categories.forEach { c ->
-                    item(key = "c-${c.id}") { Text(c.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp)) }
+                    item(key = "c-${c.id}") { Text(c.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp)) }
                     items(c.items, key = { it.id }) { item ->
                         Row(Modifier.fillMaxWidth().clickable { editing = item }.padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(item.name, fontWeight = FontWeight.Medium)
+                                Text(item.displayName(), fontWeight = FontWeight.Medium)
                                 Text(item.price.label(), color = MaterialTheme.colorScheme.primary)
                             }
                             TextButton(onClick={optionsEditing=item}) { Text(stringResource(R.string.item_options)) }
@@ -402,14 +404,22 @@ fun AdminMenuScreen(vendorId: String, container: AppContainer, onBack: () -> Uni
     if (dialog == "item") {
         var categoryId by rememberSaveable { mutableStateOf(categories.firstOrNull()?.id.orEmpty()) }
         var name by rememberSaveable { mutableStateOf("") }
+        var nameAr by rememberSaveable { mutableStateOf("") }
+        var nameEn by rememberSaveable { mutableStateOf("") }
+        var imageUrl by rememberSaveable { mutableStateOf("") }
         var price by rememberSaveable { mutableStateOf("") }
         FormDialog(stringResource(R.string.add_item), stringResource(R.string.create), name.isNotBlank() && price.toDoubleOrNull() != null && categoryId.isNotBlank(), { dialog = null }, {
-            actions.run(onSuccess = { dialog = null; toast(savedText); vm.load() }) { container.admin.addItem(vendorId, CreateItemRequest(categoryId, name.trim(), null, price.toDouble())) }
+            actions.run(onSuccess = { dialog = null; toast(savedText); vm.load() }) {
+                container.admin.addItem(vendorId, CreateItemRequest(categoryId, name.trim(), nameAr.trim().ifBlank { null }, nameEn.trim().ifBlank { null }, null, price.toDouble(), imageUrl.trim().ifBlank { null }))
+            }
         }) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                categories.forEach { c -> FilterChip(selected = categoryId == c.id, onClick = { categoryId = c.id }, label = { Text(c.name) }) }
+                categories.forEach { c -> FilterChip(selected = categoryId == c.id, onClick = { categoryId = c.id }, label = { Text(c.displayName()) }) }
             }
             FormField(name, { name = it }, stringResource(R.string.item_name))
+            FormField(nameAr, { nameAr = it }, "\u0627\u0644\u0627\u0633\u0645 \u0628\u0627\u0644\u0639\u0631\u0628\u064a")
+            FormField(nameEn, { nameEn = it }, "Name in English")
+            FormField(imageUrl, { imageUrl = it }, "Image URL")
             FormField(price, { price = it }, stringResource(R.string.price), keyboard = KeyboardType.Decimal)
         }
     }
@@ -444,9 +454,15 @@ fun AdminMenuScreen(vendorId: String, container: AppContainer, onBack: () -> Uni
     }
     editing?.let { item ->
         var price by rememberSaveable(item.id) { mutableStateOf(item.price.amount) }
-        FormDialog(item.name, stringResource(R.string.save), price.toDoubleOrNull() != null, { editing = null }, {
-            actions.run(onSuccess = { editing = null; toast(savedText); vm.load() }) { container.admin.updateItem(item.id, UpdateItemRequest(price = price.toDouble())) }
-        }) { FormField(price, { price = it }, stringResource(R.string.price), keyboard = KeyboardType.Decimal) }
+        var imageUrl by rememberSaveable(item.id) { mutableStateOf(item.imageUrl.orEmpty()) }
+        FormDialog(item.displayName(), stringResource(R.string.save), price.toDoubleOrNull() != null, { editing = null }, {
+            actions.run(onSuccess = { editing = null; toast(savedText); vm.load() }) {
+                container.admin.updateItem(item.id, UpdateItemRequest(price = price.toDouble(), imageUrl = imageUrl.trim()))
+            }
+        }) {
+            FormField(price, { price = it }, stringResource(R.string.price), keyboard = KeyboardType.Decimal)
+            FormField(imageUrl, { imageUrl = it }, "Image URL")
+        }
     }
 }
 

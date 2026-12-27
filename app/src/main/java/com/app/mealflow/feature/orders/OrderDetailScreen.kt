@@ -1,5 +1,15 @@
 package com.app.mealflow.feature.orders
 
+import com.app.mealflow.core.ui.localizedName
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.*
+import com.app.mealflow.core.ui.UiState
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.app.mealflow.core.ui.extra
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -57,7 +67,7 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                 item {
                     SectionCard {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(order.vendorName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(order.vendorName.localizedName(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             StatusChip(statusLabel(order.status), statusColor(order.status))
                         }
                         Text(formatInstant(order.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -67,6 +77,9 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                 item { Timeline(order) }
                 if (order.status in listOf("ACCEPTED", "PREPARING", "READY", "DELIVERED")) {
                     item { com.app.mealflow.feature.delivery.DeliverySection(container, order.id, order.status) }
+                }
+                if (order.status == "DELIVERED") {
+                    item { RatingCard(container, order.id) }
                 }
                 if (order.status in listOf("SUBMITTED", "ACCEPTED", "PREPARING", "READY")) {
                     item { ContactVendorCard(container, "ORDER", order.id, order.vendorName, active = true) }
@@ -85,7 +98,7 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                 }
                 item {
                     SectionCard {
-                        order.lines.forEach { LabeledRow("${it.quantity} x ${it.name}" + (it.options?.let { o -> " ($o)" } ?: ""), it.total.label()) }
+                        order.lines.forEach { LabeledRow("${it.quantity} x ${it.name.localizedName()}" + (it.options?.let { o -> " ($o)" } ?: ""), it.total.label()) }
                         Divider()
                         LabeledRow(stringResource(R.string.items_total), order.itemsTotal.label())
                         LabeledRow(stringResource(R.string.delivery_fee), order.deliveryFee.label())
@@ -162,3 +175,59 @@ private fun Timeline(order: OrderDto) {
 }
 
 
+
+
+/** Shown once the order is delivered: the only place that records whether the food was actually good. */
+@Composable
+private fun RatingCard(container: AppContainer, orderId: String) {
+    val vm = rememberLoader("rating-$orderId") { container.ratings.forOrder(orderId) }
+    val actions = rememberActions()
+    val toast = toastOf()
+    var food by rememberSaveable { mutableStateOf(0) }
+    var delivery by rememberSaveable { mutableStateOf(0) }
+    var comment by rememberSaveable { mutableStateOf("") }
+
+    SectionCard {
+        Text("How was it?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        when (val state = vm.state.collectAsStateWithLifecycle().value) {
+            is UiState.Success -> {
+                val existing = state.data
+                if (existing != null) {
+                    Text("You rated the food ${existing.foodStars}/5" + (existing.deliveryStars?.let { " and the delivery $it/5" } ?: ""),
+                        style = MaterialTheme.typography.bodyMedium)
+                    existing.comment?.let { Text("\u201c$it\u201d", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                } else {
+                    Text("Food", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (1..5).forEach { star ->
+                            FilterChip(selected = food == star, onClick = { food = star }, label = { Text("$star") })
+                        }
+                    }
+                    Text("Delivery", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (1..5).forEach { star ->
+                            FilterChip(selected = delivery == star, onClick = { delivery = star }, label = { Text("$star") })
+                        }
+                    }
+                    OutlinedTextField(
+                        value = comment,
+                        onValueChange = { if (it.length <= 500) comment = it },
+                        label = { Text("Anything to add? (optional)") },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                    Button(
+                        onClick = {
+                            actions.run(onSuccess = { toast("Thanks for rating"); vm.load() }) {
+                                container.ratings.rate(orderId, food.coerceAtLeast(1), delivery.takeIf { it > 0 }, comment)
+                            }
+                        },
+                        enabled = food in 1..5,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(com.app.mealflow.core.ui.Dimens.minTouch),
+                    ) { Text("Send rating") }
+                }
+            }
+            is UiState.Error -> Text(state.error.message ?: "", color = MaterialTheme.colorScheme.error)
+            else -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        }
+    }
+}
