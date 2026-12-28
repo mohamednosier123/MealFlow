@@ -86,7 +86,7 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
             val diet = (dietVm.state.collectAsStateWithLifecycle().value as? UiState.Success)?.data.orEmpty().associateBy { it.menuItemId }
             val excluded = (prefsVm.state.collectAsStateWithLifecycle().value as? UiState.Success)?.data?.excludedAllergens.orEmpty()
             // Only offer a filter the menu can actually answer: no chip for a tag no item carries.
-            val offeredTags = listOf("vegetarian", "vegan").filter { tag -> diet.values.any { it.dietaryTags.contains(tag) } }
+            val offeredTags = offeredDietTags(diet.values)
             if (menu.categories.all { it.items.isEmpty() }) {
                 EmptyView(stringResource(R.string.menu_empty))
             } else LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -115,7 +115,7 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
                     }
                 }
                 menu.categories.forEach { category ->
-                    val shown = category.items.filter { item -> dietFilter == null || diet[item.id]?.dietaryTags?.contains(dietFilter!!) == true }
+                    val shown = category.items.filter { item -> matchesDietFilter(diet[item.id]?.dietaryTags.orEmpty(), dietFilter) }
                     if (shown.isNotEmpty()) {
                         item(key = "c-${category.id}") {
                             Text(category.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
@@ -200,7 +200,7 @@ private fun ItemRow(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemov
             item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(item.price.label(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             if (diet != null) {
-                val hits = diet.allergens.filter { a -> excludedAllergens.any { it.equals(a, ignoreCase = true) } }
+                val hits = allergenHits(diet.allergens, excludedAllergens)
                 if (diet.dietaryTags.isNotEmpty() || diet.caloriesKcal != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                         diet.dietaryTags.forEach { tag -> StatusChip(dietTagLabel(tag), MaterialTheme.colorScheme.secondaryContainer) }
