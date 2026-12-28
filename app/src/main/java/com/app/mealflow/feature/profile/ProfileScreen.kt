@@ -123,6 +123,34 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                         }
                     }
                 }
+                // The Firebase token, visible so it can be copied out of the phone and used to send a test notification
+                // from a server that the phone cannot reach. Nothing else in the app needs it.
+                item {
+                    var pushToken by remember { mutableStateOf<String?>(null) }
+                    var copied by remember { mutableStateOf(false) }
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    androidx.compose.runtime.LaunchedEffect(Unit) {
+                        runCatching {
+                            com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+                                .addOnCompleteListener { task -> if (task.isSuccessful) pushToken = task.result }
+                        }
+                    }
+                    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        Text("رمز الإشعارات", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            pushToken ?: "غير متاح بعد",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (pushToken != null) {
+                            OutlinedButton(onClick = {
+                                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("push token", pushToken))
+                                copied = true
+                            }) { Text(if (copied) "تم النسخ" else "نسخ الرمز") }
+                        }
+                    }
+                }
                 item {
                     OutlinedButton(onClick = { actions.run { container.auth.logout() } }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.sign_out)) }
                 }
