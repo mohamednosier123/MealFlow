@@ -35,6 +35,20 @@ fun t(en: String, ar: String): String = if (LocalConfiguration.current.locales[0
 
 fun egp(v: Double?): String = if (v == null) "—" else money(v.toString()) + " EGP"
 
+/**
+ * A price as a person should read it: a zero price is free, not "0.00". The office gives some things away, and showing
+ * a zero looks like a missing price or a mistake.
+ */
+@Composable
+fun priceLabel(v: Double?): String = when {
+    v == null -> "—"
+    v.compareTo(0.0) == 0 -> t("Free", "مجاني")
+    else -> egp(v)
+}
+
+@Composable
+fun priceLabel(v: java.math.BigDecimal?): String = priceLabel(v?.toDouble())
+
 @Composable
 fun statusLabel(status: String): String = when (status) {
     "PENDING" -> t("Waiting for the office", "في انتظار المكتب")

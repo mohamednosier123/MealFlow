@@ -113,7 +113,7 @@ fun OfficeCatalogScreen(container: AppContainer, onBack: () -> Unit, onCart: () 
         bottomBar = {
             if (cart.isNotEmpty()) {
                 Button(onClick = onCart, modifier = Modifier.fillMaxWidth().padding(Spacing.md)) {
-                    Text(t("View cart", "عرض السلة") + " · " + cart.values.sumOf { it.quantity } + " · " + egp(cart.values.sumOf { it.product.price * it.quantity }))
+                    Text(t("View cart", "عرض السلة") + " · " + cart.values.sumOf { it.quantity } + " · " + priceLabel(cart.values.sumOf { it.product.price * it.quantity }))
                 }
             }
         },
@@ -150,7 +150,7 @@ private fun ProductRow(p: OfficeProductDto, quantity: Int, onChange: (Int) -> Un
         Column(Modifier.weight(1f)) {
             Text(p.name, style = MaterialTheme.typography.titleSmall)
             p.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(egp(p.price), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Text(priceLabel(p.price), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         }
         if (soldOut) com.app.mealflow.core.ui.StatusChip(t("Out of stock", "غير متاح"), MaterialTheme.colorScheme.error)
         else QuantityStepper(quantity, onAdd = { onChange(quantity + 1) }, onRemove = { onChange(quantity - 1) })
@@ -176,7 +176,7 @@ fun OfficeCheckoutScreen(container: AppContainer, onBack: () -> Unit, onPlaced: 
                 } else {
                     cart.values.forEach { line -> ProductRow(line.product, line.quantity, onChange = { container.office.setQuantity(line.product, it) }) }
                     SectionCard {
-                        LabeledRow(t("Total", "الإجمالي"), egp(cart.values.sumOf { it.product.price * it.quantity }), emphasized = true)
+                        LabeledRow(t("Total", "الإجمالي"), priceLabel(cart.values.sumOf { it.product.price * it.quantity }), emphasized = true)
                         Text(t("The final amount is confirmed by the server.", "المبلغ النهائي بيتأكد من السيرفر."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     SectionTitle(t("Deliver to", "مكان التسليم"))
@@ -241,7 +241,7 @@ fun OfficeOrderCard(o: OfficeOrderDto, showEmployee: Boolean = false, onClick: (
         Text(o.items.joinToString { "${it.quantity}x ${it.name}" }, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(formatInstant(o.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(egp(o.total), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+            Text(priceLabel(o.total), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -257,7 +257,7 @@ fun OfficeRequestCard(r: OfficeRequestDto, showEmployee: Boolean = false, onClic
         val price = r.approvedTotal ?: r.quotations.lastOrNull { it.status == "PROPOSED" }?.total
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(formatInstant(r.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (price != null) Text(egp(price), style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false)
+            if (price != null) Text(priceLabel(price), style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -280,8 +280,8 @@ fun OfficeOrderDetailScreen(container: AppContainer, orderId: String, onBack: ()
                     Text(methodLabel(o.paymentMethod), style = MaterialTheme.typography.bodyMedium)
                 }
                 SectionCard {
-                    o.items.forEach { LabeledRow("${it.quantity} x ${it.name}", egp(it.lineTotal)) }
-                    LabeledRow(t("Total", "الإجمالي"), egp(o.total), emphasized = true)
+                    o.items.forEach { LabeledRow("${it.quantity} x ${it.name}", priceLabel(it.lineTotal)) }
+                    LabeledRow(t("Total", "الإجمالي"), priceLabel(o.total), emphasized = true)
                 }
                 OfficeTimeline(o.events.map { it.to to it.at })
                 if (o.status in listOf("READY_FOR_DELIVERY", "OUT_FOR_DELIVERY")) {
@@ -373,7 +373,7 @@ fun OfficeRequestDetailScreen(container: AppContainer, requestId: String, onBack
                 if (r.status == "PRICE_PROPOSED" && open != null) {
                     HeroCard {
                         Text(t("Price proposed", "السعر المقترح"), style = MaterialTheme.typography.labelLarge)
-                        Text(egp(open.total), style = MaterialTheme.typography.displaySmall)
+                        Text(priceLabel(open.total), style = MaterialTheme.typography.displaySmall)
                         open.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                         Text(t("You are not charged until you approve this exact price.", "مش هتتحاسب إلا بعد ما توافق على السعر ده بالظبط."), style = MaterialTheme.typography.bodySmall)
                         Button(onClick = { actions.run(onSuccess = vm::load) { container.office.approvePrice(r.id, open.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Approve price", "الموافقة على السعر")) }
