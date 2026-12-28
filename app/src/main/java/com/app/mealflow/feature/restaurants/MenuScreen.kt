@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.mealflow.core.ui.UiState
 import com.app.mealflow.AppContainer
 import com.app.mealflow.R
+import com.app.mealflow.core.network.MenuItemDietDto
 import com.app.mealflow.core.network.MenuItemDto
 import com.app.mealflow.core.network.OptionGroupDto
 import com.app.mealflow.core.network.VendorDto
@@ -55,6 +59,11 @@ private data class PendingAdd(val vendor: VendorDto, val item: MenuItemDto, val 
 fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, onOpenCart: () -> Unit, onOpenGroup: (String) -> Unit) {
     val vm = rememberLoader("menu-$vendorId") { container.catalog.menu(vendorId) }
     val ratingVm = rememberLoader("vendor-rating-$vendorId") { container.ratings.forVendor(vendorId) }
+    // What each item is (vegetarian, vegan, ...) and what it contains, for the chips and the allergen warning.
+    val dietVm = rememberLoader("menu-diet-$vendorId") { container.nutrition.menuDiet(vendorId) }
+    // What this person cannot eat, set once on the profile screen. Empty means no warnings are shown.
+    val prefsVm = rememberLoader("food-prefs") { container.nutrition.preferences() }
+    var dietFilter by remember { mutableStateOf<String?>(null) }
     val cart by container.cart.state.collectAsStateWithLifecycle()
     var showGroup by remember { mutableStateOf(false) }
     val actions = com.app.mealflow.core.ui.rememberActions()
@@ -74,6 +83,10 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
     ) { padding ->
         StateContent(vm, Modifier.padding(padding)) { menu ->
             val vendor = menu.vendor
+            val diet = (dietVm.state.collectAsStateWithLifecycle().value as? UiState.Success)?.data.orEmpty().associateBy { it.menuItemId }
+            val excluded = (prefsVm.state.collectAsStateWithLifecycle().value as? UiState.Success)?.data?.excludedAllergens.orEmpty()
+            // Only offer a filter the menu can actually answer: no chip for a tag no item carries.
+            val offeredTags = listOf("vegetarian", "vegan").filter { tag -> diet.values.any { it.dietaryTags.contains(tag) } }
             if (menu.categories.all { it.items.isEmpty() }) {
                 EmptyView(stringResource(R.string.menu_empty))
             } else LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -91,14 +104,27 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
                         Text(stringResource(R.string.order_together))
                     }
                 }
+                if (offeredTags.isNotEmpty()) {
+                    item(key = "diet-filter") {
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(selected = dietFilter == null, onClick = { dietFilter = null }, label = { Text(stringResource(R.string.diet_all)) })
+                            offeredTags.forEach { tag ->
+                                FilterChip(selected = dietFilter == tag, onClick = { dietFilter = if (dietFilter == tag) null else tag }, label = { Text(dietTagLabel(tag)) })
+                            }
+                        }
+                    }
+                }
                 menu.categories.forEach { category ->
-                    if (category.items.isNotEmpty()) {
+                    val shown = category.items.filter { item -> dietFilter == null || diet[item.id]?.dietaryTags?.contains(dietFilter!!) == true }
+                    if (shown.isNotEmpty()) {
                         item(key = "c-${category.id}") {
                             Text(category.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                         }
-                        items(category.items, key = { it.id }) { item ->
+                        items(shown, key = { it.id }) { item ->
                             ItemRow(
                                 item = item,
+                                diet = diet[item.id],
+                                excludedAllergens = excluded,
                                 quantity = cart.quantityOf(item.id),
                                 onAdd = {
                                     actions.run {
@@ -159,7 +185,7 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
 }
 
 @Composable
-private fun ItemRow(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemove: () -> Unit) {
+private fun ItemRow(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemove: () -> Unit, diet: MenuItemDietDto? = null, excludedAllergens: List<String> = emptyList()) {
     ItemCard {
         item.imageUrl?.takeIf { it.isNotBlank() }?.let { url ->
             coil.compose.AsyncImage(
@@ -173,9 +199,50 @@ private fun ItemRow(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemov
             Text(item.displayName(), style = MaterialTheme.typography.titleSmall)
             item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(item.price.label(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            if (diet != null) {
+                val hits = diet.allergens.filter { a -> excludedAllergens.any { it.equals(a, ignoreCase = true) } }
+                if (diet.dietaryTags.isNotEmpty() || diet.caloriesKcal != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                        diet.dietaryTags.forEach { tag -> StatusChip(dietTagLabel(tag), MaterialTheme.colorScheme.secondaryContainer) }
+                        diet.caloriesKcal?.let { StatusChip(stringResource(R.string.kcal, it), MaterialTheme.colorScheme.surfaceVariant) }
+                    }
+                }
+                // The point of knowing the preference: say it on the item, before it is in the cart.
+                if (hits.isNotEmpty()) {
+                    var names = ""
+                    for ((i, allergen) in hits.withIndex()) {
+                        if (i > 0) names += "، "
+                        names += allergenLabel(allergen)
+                    }
+                    Text(
+                        stringResource(R.string.allergen_warning, names),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
         }
         if (!item.available) StatusChip(stringResource(R.string.unavailable), MaterialTheme.colorScheme.error)
         else QuantityStepper(quantity, onAdd = onAdd, onRemove = onRemove)
     }
 }
 
+/** A dietary tag in the person's language; an unknown tag is shown as it is stored rather than hidden. */
+@Composable
+private fun dietTagLabel(tag: String): String = when (tag.lowercase()) {
+    "vegetarian" -> stringResource(R.string.diet_vegetarian)
+    "vegan" -> stringResource(R.string.diet_vegan)
+    "high-fiber" -> stringResource(R.string.diet_high_fiber)
+    "gluten-free" -> stringResource(R.string.diet_gluten_free)
+    else -> tag
+}
+
+@Composable
+private fun allergenLabel(allergen: String): String = when (allergen.lowercase()) {
+    "gluten" -> stringResource(R.string.allergen_gluten)
+    "egg" -> stringResource(R.string.allergen_egg)
+    "dairy" -> stringResource(R.string.allergen_dairy)
+    "nuts" -> stringResource(R.string.allergen_nuts)
+    else -> allergen
+}

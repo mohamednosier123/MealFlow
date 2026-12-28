@@ -22,6 +22,7 @@ interface ApiService {
     @PUT("api/v1/me/food-preferences") suspend fun updateFoodPreferences(@Body request: FoodPreferencesRequest)
     @GET("api/v1/me/nutrition/daily") suspend fun dailyNutrition(@Query("date") date: String? = null): DailyNutritionDto
     @GET("api/v1/me/recommendations") suspend fun recommendations(@Query("limit") limit: Int = 10): List<RecommendationDto>
+    @GET("api/v1/vendors/{id}/menu/nutrition") suspend fun menuDiet(@Path("id") id: String): List<MenuItemDietDto>
     @GET("api/v1/menu-items/{id}/nutrition") suspend fun nutrition(@Path("id") id: String): NutritionDto
     @PUT("api/v1/menu-items/{id}/nutrition") suspend fun updateNutrition(@Path("id") id: String, @Body request: NutritionRequest): NutritionDto
     @POST("api/v1/menu-items/{id}/nutrition/verify") suspend fun verifyNutrition(@Path("id") id: String)

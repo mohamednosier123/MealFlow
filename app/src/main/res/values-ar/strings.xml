@@ -386,4 +386,15 @@
     <string name="filter_from">من</string>
     <string name="filter_to">إلى</string>
     <string name="office_services">خدمات المكتب</string>
+    <string name="diet_all">الكل</string>
+    <string name="diet_vegetarian">نباتي</string>
+    <string name="diet_vegan">نباتي صرف</string>
+    <string name="diet_high_fiber">ألياف عالية</string>
+    <string name="diet_gluten_free">بدون جلوتين</string>
+    <string name="allergen_gluten">جلوتين</string>
+    <string name="allergen_egg">بيض</string>
+    <string name="allergen_dairy">ألبان</string>
+    <string name="allergen_nuts">مكسرات</string>
+    <string name="allergen_warning">يحتوي على %1$s</string>
+    <string name="kcal">%1$d سعر حراري</string>
 </resources>

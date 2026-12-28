@@ -241,6 +241,7 @@ class NutritionRepository(private val api: ApiService) {
     suspend fun updatePreferences(request: FoodPreferencesRequest) = api.updateFoodPreferences(request)
     suspend fun recommendations(limit: Int = 10) = api.recommendations(limit)
     suspend fun daily(date: String? = null) = api.dailyNutrition(date)
+    suspend fun menuDiet(vendorId: String) = api.menuDiet(vendorId)
     suspend fun nutrition(itemId: String) = api.nutrition(itemId)
     suspend fun updateNutrition(itemId: String, request: NutritionRequest) = api.updateNutrition(itemId,request)
     suspend fun verifyNutrition(itemId: String) = api.verifyNutrition(itemId)

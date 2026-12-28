@@ -395,4 +395,15 @@
     <string name="filter_from">From</string>
     <string name="filter_to">To</string>
     <string name="office_services">Office Services</string>
+    <string name="diet_all">All</string>
+    <string name="diet_vegetarian">Vegetarian</string>
+    <string name="diet_vegan">Vegan</string>
+    <string name="diet_high_fiber">High fibre</string>
+    <string name="diet_gluten_free">Gluten free</string>
+    <string name="allergen_gluten">gluten</string>
+    <string name="allergen_egg">egg</string>
+    <string name="allergen_dairy">dairy</string>
+    <string name="allergen_nuts">nuts</string>
+    <string name="allergen_warning">Contains %1$s</string>
+    <string name="kcal">%1$d kcal</string>
 </resources>

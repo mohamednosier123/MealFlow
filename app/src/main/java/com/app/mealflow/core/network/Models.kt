@@ -443,3 +443,12 @@ data class StockDto(
 
 @Serializable data class VendorRatingDto(val vendorId: String, val foodAverage: Double = 0.0, val count: Long = 0,
     val recent: List<OrderRatingDto> = emptyList())
+
+/** Nutrition for one item, as the whole-menu call returns it: what the item is, and what it would do to someone allergic to it. */
+@Serializable data class MenuItemDietDto(
+    val menuItemId: String,
+    val dietaryTags: List<String> = emptyList(),
+    val allergens: List<String> = emptyList(),
+    val caloriesKcal: Int? = null,
+    val verified: Boolean = false,
+)
