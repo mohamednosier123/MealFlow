@@ -111,6 +111,8 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
             add(R.string.admin_orders to Routes.AdminOrders)
         }
         // Finance answers for the money, so it reads the reports too; the server allows it (ReportingController).
+        // A buffet operator runs their own buffet and sees nothing else here; the server refuses anything else.
+        if (session.isBuffetOperator && !session.isStaff) add(R.string.admin_buffets to Routes.AdminBuffets)
         if (session.isFinanceAdmin && !session.isCompanyAdmin) add(R.string.admin_reports to Routes.AdminReports)
         if (session.isFinanceAdmin) add(R.string.admin_payments to Routes.AdminPayments)
         if (session.isFinanceAdmin || session.isCompanyAdmin) add(R.string.admin_vendor_settlements to Routes.AdminVendorSettlements)

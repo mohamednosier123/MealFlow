@@ -24,8 +24,10 @@ data class Session(val token: String, val roles: Set<String>, val refreshToken: 
     val isPlatformAdmin get() = "SUPER_ADMIN" in roles
     val isDriver get() = "DRIVER" in roles
     val isFinanceAdmin get() = "FINANCE_ADMIN" in roles
+    /** Runs one buffet: their own vendor's sessions, items and prices, and nothing else in Admin. */
+    val isBuffetOperator get() = "BUFFET_OPERATOR" in roles
     val isStaff get() = isCompanyAdmin || isVendorManager
-    val canManage get() = isStaff || isPlatformAdmin || isFinanceAdmin
+    val canManage get() = isStaff || isPlatformAdmin || isFinanceAdmin || isBuffetOperator
 }
 
 /** Access and refresh credentials are encrypted with an AES-256 key protected by Android Keystore. */
