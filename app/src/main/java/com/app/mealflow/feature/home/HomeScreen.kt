@@ -42,6 +42,7 @@ import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.label
 import com.app.mealflow.core.ui.rememberLoader
 import com.app.mealflow.feature.orders.OrderRow
+import com.app.mealflow.core.ui.t
 
 @Composable
 fun HomeScreen(
@@ -81,8 +82,8 @@ fun HomeScreen(
                     item { Text(stringResource(R.string.home_greeting, data.me.fullName), style = MaterialTheme.typography.headlineSmall) }
                     data.wallet?.let { w -> item { WalletSummary(w, onOpenWallet) } }
                     item { androidx.compose.material3.OutlinedButton(onClick = onOpenOffice, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch)) { Text(stringResource(R.string.office_services)) } }
-                    item { androidx.compose.material3.OutlinedButton(onClick = onOpenBuffets, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch)) { Text("Buffets") } }
-                    item { androidx.compose.material3.OutlinedButton(onClick = onOpenQuickOrder, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch)) { Text("Order again") } }
+                    item { androidx.compose.material3.OutlinedButton(onClick = onOpenBuffets, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch)) { Text(t("Buffets", "البوفيهات")) } }
+                    item { androidx.compose.material3.OutlinedButton(onClick = onOpenQuickOrder, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch)) { Text(t("Order again", "اطلب تاني")) } }
                     item { Button(onClick = onOrderNow, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(stringResource(R.string.order_now), style = MaterialTheme.typography.titleMedium) } }
                     item {
                         StateContent(dailyNutritionVm) { nutrition ->

@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import com.app.mealflow.core.ui.t
 
 /**
  * Favourite vendors live on the device: a personal shortcut, not company data, so no migration and no endpoint.
@@ -55,14 +56,14 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
     var busy by remember { mutableStateOf(false) }
 
     ScreenScaffold(title = "Order again", onBack = onBack, actions = {
-        TextButton(onClick = { ordersVm.load(); vendorsVm.load() }) { Text("Refresh") }
+        TextButton(onClick = { ordersVm.load(); vendorsVm.load() }) { Text(t("Refresh", "تحديث")) }
     }) { padding ->
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.padding(padding)) {
             item { SectionTitle("Favourite vendors") }
             item {
                 StateContent(vendorsVm) { vendors ->
                     val saved = vendors.filter { savedIds.contains(it.id) }
-                    if (saved.isEmpty()) Text("Tap the star on a vendor to keep it here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (saved.isEmpty()) Text(t("Tap the star on a vendor to keep it here.", "دوس على النجمة عند المطعم علشان يفضل هنا."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     else Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         saved.forEach { v ->
                             SectionCard {
@@ -98,7 +99,7 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
             item { SectionTitle("Your past orders") }
             item {
                 StateContent(ordersVm) { orders ->
-                    if (orders.isEmpty()) Text("No past orders yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (orders.isEmpty()) Text(t("No past orders yet.", "مفيش طلبات سابقة لسه."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     else Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         orders.forEach { order ->
                             SectionCard {

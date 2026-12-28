@@ -33,6 +33,7 @@ import com.app.mealflow.R
 import kotlinx.coroutines.flow.first
 import com.app.mealflow.core.network.userMessage
 import com.app.mealflow.core.ui.rememberActions
+import com.app.mealflow.core.ui.t
 
 /** The account the backend seeds for demos. Public on purpose: it only exists in the demo data. */
 private const val DEMO_EMAIL = "employee@demo.local"
@@ -101,8 +102,8 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
         Button(onClick = ::submit, enabled = !loading && email.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp)) {
             if (loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.sign_in))
         }
-        androidx.compose.material3.TextButton(onClick = { resetEmail=email; showForgot=true }) { Text("Forgot password?") }
-        androidx.compose.material3.TextButton(onClick = { showReset=true }) { Text("I have a reset code") }
+        androidx.compose.material3.TextButton(onClick = { resetEmail=email; showForgot=true }) { Text(t("Forgot password?", "نسيت كلمة السر؟")) }
+        androidx.compose.material3.TextButton(onClick = { showReset=true }) { Text(t("I have a reset code", "معايا كود إعادة التعيين")) }
 
         // For testing from a phone: choose which backend to talk to without building the app again.
         androidx.compose.material3.TextButton(onClick = { showServer = !showServer }, modifier = Modifier.padding(top = 8.dp)) {
@@ -135,25 +136,25 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
     if (showForgot) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest={showForgot=false},
-            title={Text("Reset password")},
-            text={OutlinedTextField(value=resetEmail,onValueChange={resetEmail=it},label={Text("Account email")},singleLine=true)},
+            title={Text(t("Reset password", "إعادة تعيين كلمة السر"))},
+            text={OutlinedTextField(value=resetEmail,onValueChange={resetEmail=it},label={Text(t("Account email", "إيميل الحساب"))},singleLine=true)},
             confirmButton={androidx.compose.material3.TextButton(enabled=resetEmail.contains("@"),onClick={
                 actions.run(onSuccess={
                     showForgot=false
                     android.widget.Toast.makeText(context,"If the account exists, reset instructions will be sent.",android.widget.Toast.LENGTH_LONG).show()
                 }) { auth.forgotPassword(resetEmail) }
-            }){Text("Send reset email")}},
-            dismissButton={androidx.compose.material3.TextButton(onClick={showForgot=false}){Text("Cancel")}}
+            }){Text(t("Send reset email", "ابعت إيميل إعادة التعيين"))}},
+            dismissButton={androidx.compose.material3.TextButton(onClick={showForgot=false}){Text(t("Cancel", "إلغاء"))}}
         )
     }
     if (showReset) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest={showReset=false},
-            title={Text("Choose a new password")},
+            title={Text(t("Choose a new password", "اختار كلمة سر جديدة"))},
             text={
                 Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value=resetToken,onValueChange={resetToken=it},label={Text("Reset code")})
-                    OutlinedTextField(value=resetPassword,onValueChange={resetPassword=it},label={Text("New password")},visualTransformation=PasswordVisualTransformation())
+                    OutlinedTextField(value=resetToken,onValueChange={resetToken=it},label={Text(t("Reset code", "كود إعادة التعيين"))})
+                    OutlinedTextField(value=resetPassword,onValueChange={resetPassword=it},label={Text(t("New password", "كلمة السر الجديدة"))},visualTransformation=PasswordVisualTransformation())
                 }
             },
             confirmButton={androidx.compose.material3.TextButton(enabled=resetToken.isNotBlank()&&resetPassword.length>=10,onClick={
@@ -161,8 +162,8 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
                     showReset=false; resetToken="";resetPassword=""
                     android.widget.Toast.makeText(context,"Password reset. Please sign in.",android.widget.Toast.LENGTH_LONG).show()
                 }) { auth.resetPassword(resetToken,resetPassword) }
-            }){Text("Update password")}},
-            dismissButton={androidx.compose.material3.TextButton(onClick={showReset=false}){Text("Cancel")}}
+            }){Text(t("Update password", "حدّث كلمة السر"))}},
+            dismissButton={androidx.compose.material3.TextButton(onClick={showReset=false}){Text(t("Cancel", "إلغاء"))}}
         )
     }
 }

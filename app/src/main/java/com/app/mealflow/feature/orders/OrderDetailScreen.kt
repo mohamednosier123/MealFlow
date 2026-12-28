@@ -49,6 +49,7 @@ import com.app.mealflow.core.ui.rememberActions
 import com.app.mealflow.core.ui.rememberLoader
 import com.app.mealflow.core.ui.toastOf
 import kotlinx.coroutines.delay
+import com.app.mealflow.core.ui.t
 
 private val STEPS = listOf("SUBMITTED", "ACCEPTED", "PREPARING", "READY", "DELIVERED")
 
@@ -111,26 +112,26 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                     item {
                         StateContent(paymentBalanceVm) { balance ->
                             SectionCard {
-                                Text("Settle your contribution",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+                                Text(t("Settle your contribution", "سدّد حصتك"),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
                                 Text("Remaining: ${"%.2f".format(balance.remaining)} EGP")
                                 if(balance.remaining>0.0) {
                                     Button(onClick={
                                         actions.run(onSuccess={toast("Cash collection requested");paymentBalanceVm.load();vm.load()}) {
                                             container.payments.create("CASH",balance.remaining,order.id)
                                         }
-                                    },modifier=Modifier.fillMaxWidth()){Text("Pay by cash")}
+                                    },modifier=Modifier.fillMaxWidth()){Text(t("Pay by cash", "الدفع كاش"))}
                                     OutlinedButton(onClick={
                                         actions.run(onSuccess={toast("Payroll deduction requested");paymentBalanceVm.load();vm.load()}) {
                                             container.payments.create("PAYROLL",balance.remaining,order.id)
                                         }
-                                    },modifier=Modifier.fillMaxWidth()){Text("Deduct from payroll")}
+                                    },modifier=Modifier.fillMaxWidth()){Text(t("Deduct from payroll", "خصم من الراتب"))}
                                 } else {
-                                    Text("A payment is already pending confirmation or the order is fully settled.",style=MaterialTheme.typography.bodySmall)
+                                    Text(t("A payment is already pending confirmation or the order is fully settled.", "في دفعة مستنية التأكيد أو الطلب متسدد بالكامل."),style=MaterialTheme.typography.bodySmall)
                                     if(order.paymentStatus!="PAID") TextButton(onClick={
                                         actions.run(onSuccess={paymentBalanceVm.load();toast("Pending payment request cancelled")}) {
                                             container.payments.cancelPending(order.id)
                                         }
-                                    }){Text("Cancel pending payment request")}
+                                    }){Text(t("Cancel pending payment request", "إلغاء طلب الدفع المعلق"))}
                                 }
                             }
                         }
@@ -188,7 +189,7 @@ private fun RatingCard(container: AppContainer, orderId: String) {
     var comment by rememberSaveable { mutableStateOf("") }
 
     SectionCard {
-        Text("How was it?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(t("How was it?", "كان إيه رأيك؟"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         when (val state = vm.state.collectAsStateWithLifecycle().value) {
             is UiState.Success -> {
                 val existing = state.data
@@ -197,13 +198,13 @@ private fun RatingCard(container: AppContainer, orderId: String) {
                         style = MaterialTheme.typography.bodyMedium)
                     existing.comment?.let { Text("\u201c$it\u201d", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 } else {
-                    Text("Food", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(t("Food", "الأكل"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         (1..5).forEach { star ->
                             FilterChip(selected = food == star, onClick = { food = star }, label = { Text("$star") })
                         }
                     }
-                    Text("Delivery", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(t("Delivery", "التوصيل"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         (1..5).forEach { star ->
                             FilterChip(selected = delivery == star, onClick = { delivery = star }, label = { Text("$star") })
@@ -212,7 +213,7 @@ private fun RatingCard(container: AppContainer, orderId: String) {
                     OutlinedTextField(
                         value = comment,
                         onValueChange = { if (it.length <= 500) comment = it },
-                        label = { Text("Anything to add? (optional)") },
+                        label = { Text(t("Anything to add? (optional)", "حاجة تحب تضيفها؟ (اختياري)")) },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     )
                     Button(
@@ -223,7 +224,7 @@ private fun RatingCard(container: AppContainer, orderId: String) {
                         },
                         enabled = food in 1..5,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(com.app.mealflow.core.ui.Dimens.minTouch),
-                    ) { Text("Send rating") }
+                    ) { Text(t("Send rating", "ابعت التقييم")) }
                 }
             }
             is UiState.Error -> Text(state.error.message ?: "", color = MaterialTheme.colorScheme.error)
