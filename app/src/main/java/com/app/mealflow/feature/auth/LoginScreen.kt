@@ -34,11 +34,17 @@ import kotlinx.coroutines.flow.first
 import com.app.mealflow.core.network.userMessage
 import com.app.mealflow.core.ui.rememberActions
 
+/** The account the backend seeds for demos. Public on purpose: it only exists in the demo data. */
+private const val DEMO_EMAIL = "employee@demo.local"
+private const val DEMO_PASSWORD = "ChangeMe-123!"
+
 @Composable
 fun LoginScreen(container: com.app.mealflow.AppContainer) {
     val auth = container.auth
-    var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    // The demo employee account, already typed in so the app can be tried with one tap. Both fields stay editable, and the
+    // server field below still accepts any other address.
+    var email by rememberSaveable { mutableStateOf(DEMO_EMAIL) }
+    var password by rememberSaveable { mutableStateOf(DEMO_PASSWORD) }
     var loading by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -51,7 +57,9 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
     var resetPassword by rememberSaveable { mutableStateOf("") }
     var server by rememberSaveable { mutableStateOf("") }
     val serverSaved = stringResource(R.string.server_saved)
-    androidx.compose.runtime.LaunchedEffect(Unit) { server = container.sessionStore.serverUrl.first().orEmpty() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { server = container.sessionStore.serverUrl.first().orEmpty()
+        // Show the address the app was built with, so the field is never blank and can still be changed.
+        if (server.isBlank()) server = com.app.mealflow.BuildConfig.API_BASE_URL }
 
     fun submit() {
         if (loading || email.isBlank() || password.isBlank()) return
