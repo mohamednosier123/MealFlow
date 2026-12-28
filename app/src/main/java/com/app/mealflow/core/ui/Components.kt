@@ -274,10 +274,55 @@ fun rememberActions(): Actions {
     return remember(context, scope) { Actions(context, scope) }
 }
 
+/**
+ * One snackbar for the whole app. Screens ask for a message and the app shows it, in the app's own styling, instead of
+ * each screen raising a system toast that ignores the theme, the language and the edge-to-edge layout.
+ */
+val LocalSnackbar = androidx.compose.runtime.staticCompositionLocalOf<((String, String?, (() -> Unit)?) -> Unit)?> { null }
+
+@Composable
+fun rememberSnackbarHost(): androidx.compose.material3.SnackbarHostState =
+    remember { androidx.compose.material3.SnackbarHostState() }
+
+/** Puts the snackbar host above the content and lets every screen reach it through [toastOf]. */
+@Composable
+fun SnackbarProvider(hostState: androidx.compose.material3.SnackbarHostState, content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val show: (String, String?, (() -> Unit)?) -> Unit = remember(hostState, scope) {
+        { text, action, onAction ->
+            scope.launch {
+                hostState.currentSnackbarData?.dismiss()
+                val result = hostState.showSnackbar(
+                    message = text,
+                    actionLabel = action,
+                    withDismissAction = action == null,
+                    duration = androidx.compose.material3.SnackbarDuration.Short,
+                )
+                if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) onAction?.invoke()
+            }
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalSnackbar provides show) {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+            content()
+            androidx.compose.material3.SnackbarHost(
+                hostState,
+                modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(horizontal = 16.dp, vertical = 80.dp),
+            )
+        }
+    }
+}
+
+/** A message for the person, in the app's own snackbar. Falls back to a system toast only where no provider is present. */
 @Composable
 fun toastOf(): (String) -> Unit {
+    val snackbar = LocalSnackbar.current
     val context = LocalContext.current
-    return remember(context) { { text: String -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show() } }
+    return remember(snackbar, context) {
+        { text: String ->
+            if (snackbar != null) snackbar(text, null, null) else Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        }
+    }
 }
 
 @Composable

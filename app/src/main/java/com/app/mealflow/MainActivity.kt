@@ -36,7 +36,10 @@ class MainActivity : AppCompatActivity() {
         }
         setContent {
             MealFlowTheme {
-                Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) { AppRoot(container) }
+                val snackbar = com.app.mealflow.core.ui.rememberSnackbarHost()
+                com.app.mealflow.core.ui.SnackbarProvider(snackbar) {
+                    Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) { AppRoot(container) }
+                }
             }
         }
     }

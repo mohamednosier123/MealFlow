@@ -19,6 +19,7 @@ import com.app.mealflow.core.data.ExportFormat
 import androidx.compose.ui.res.stringResource
 import com.app.mealflow.R
 import com.app.mealflow.core.ui.formatInstant
+import com.app.mealflow.core.ui.t
 
 @Composable
 fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
@@ -29,7 +30,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
     val vendors by vendorsVm.state.collectAsStateWithLifecycle()
     val actions = rememberActions()
     val toast = toastOf()
-    ScreenScaffold(title = "Buffet management", onBack = onBack, actions = { TextButton(onClick={create=true}){Text("Create")} }) { padding ->
+    ScreenScaffold(title = "Buffet management", onBack = onBack, actions = { TextButton(onClick={create=true}){Text(t("Create", "إضافة"))} }) { padding ->
         StateContent(vm, Modifier.padding(padding)) { buffets ->
             if (buffets.isEmpty()) EmptyView("No buffet sessions yet")
             else LazyColumn(contentPadding=PaddingValues(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -51,20 +52,20 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
         var start by remember { mutableStateOf(com.app.mealflow.core.ui.defaultDateTime(24)) }
         var end by remember { mutableStateOf(com.app.mealflow.core.ui.defaultDateTime(27)) }
         var capacity by remember { mutableStateOf("50") }
-        AlertDialog(onDismissRequest={create=false}, title={Text("Create buffet session")},
+        AlertDialog(onDismissRequest={create=false}, title={Text(t("Create buffet session", "إنشاء جلسة بوفيه"))},
             text={ Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                if(vendorList.isEmpty()) Text("Create a vendor first.")
+                if(vendorList.isEmpty()) Text(t("Create a vendor first.", "اعمل مطعم الأول."))
                 else vendorList.forEach { v -> Row { RadioButton(vendorId==v.id,{vendorId=v.id}); Text(v.name,Modifier.padding(top=12.dp)) } }
-                OutlinedTextField(name,{name=it},label={Text("Session name")})
-                OutlinedTextField(description,{description=it},label={Text("Description")})
+                OutlinedTextField(name,{name=it},label={Text(t("Session name", "اسم الجلسة"))})
+                OutlinedTextField(description,{description=it},label={Text(t("Description", "الوصف"))})
                 com.app.mealflow.core.ui.DateTimeField(start,{start=it},"Start")
                 com.app.mealflow.core.ui.DateTimeField(end,{end=it},"End")
-                OutlinedTextField(capacity,{capacity=it},label={Text("Capacity")})
+                OutlinedTextField(capacity,{capacity=it},label={Text(t("Capacity", "السعة"))})
             }}, confirmButton={TextButton(enabled=vendorId.isNotBlank()&&name.isNotBlank()&&capacity.toIntOrNull()!=null,onClick={
                 actions.run(onSuccess={create=false;vm.load();toast("Buffet created")}) {
                     container.buffets.create(CreateBuffetRequest(vendorId,name,description.takeIf{it.isNotBlank()},start,end,capacity.toInt()))
                 }
-            }){Text("Create")}}, dismissButton={TextButton(onClick={create=false}){Text("Cancel")}})
+            }){Text(t("Create", "إضافة"))}}, dismissButton={TextButton(onClick={create=false}){Text(t("Cancel", "إلغاء"))}})
     }
     selected?.let { session ->
         var itemName by remember(session.id) { mutableStateOf("") }
@@ -76,11 +77,11 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
         val itemVm = rememberLoader("buffet-items-${session.id}") { container.buffets.items(session.id) }
         AlertDialog(onDismissRequest={selected=null}, title={Text(session.name)}, text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text("Session items")
+                Text(t("Session items", "أصناف الجلسة"))
                 StateContent(itemVm) { list -> list.forEach { Text("${it.name} · ${it.price} EGP · qty ${it.quantity}") } }
-                Text("Optional inventory linkage",style=MaterialTheme.typography.titleSmall)
+                Text(t("Optional inventory linkage", "ربط بالمخزون (اختياري)"),style=MaterialTheme.typography.titleSmall)
                 StateContent(stockVm) { stocks ->
-                    Row { RadioButton(selectedStock.isBlank(),{selectedStock=""});Text("No stock tracking",Modifier.padding(top=12.dp)) }
+                    Row { RadioButton(selectedStock.isBlank(),{selectedStock=""});Text(t("No stock tracking", "مفيش تتبع مخزون"),Modifier.padding(top=12.dp)) }
                     stocks.forEach { stock ->
                         Row {
                             RadioButton(selectedStock==stock.id,{selectedStock=stock.id})
@@ -88,17 +89,17 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
                         }
                     }
                 }
-                if(selectedStock.isNotBlank()) OutlinedTextField(perPerson,{perPerson=it},label={Text("Stock quantity per attendee")})
-                OutlinedTextField(itemName,{itemName=it},label={Text("New item name")})
-                OutlinedTextField(itemPrice,{itemPrice=it},label={Text("Price EGP")})
-                OutlinedTextField(quantity,{quantity=it},label={Text("Quantity")})
+                if(selectedStock.isNotBlank()) OutlinedTextField(perPerson,{perPerson=it},label={Text(t("Stock quantity per attendee", "كمية المخزون للفرد"))})
+                OutlinedTextField(itemName,{itemName=it},label={Text(t("New item name", "اسم الصنف الجديد"))})
+                OutlinedTextField(itemPrice,{itemPrice=it},label={Text(t("Price EGP", "السعر بالجنيه"))})
+                OutlinedTextField(quantity,{quantity=it},label={Text(t("Quantity", "الكمية"))})
             }
         }, confirmButton={TextButton(enabled=itemName.isNotBlank()&&itemPrice.toDoubleOrNull()!=null&&quantity.toIntOrNull()!=null&&(selectedStock.isBlank()||perPerson.toDoubleOrNull()?.let{it>0}==true),onClick={
             actions.run(onSuccess={itemName="";itemVm.load();toast("Item added")}) {
                 container.buffets.addItem(session.id,CreateBuffetItemRequest(itemName,price=itemPrice.toDouble(),quantity=quantity.toInt(),
                     stockItemId=selectedStock.takeIf{it.isNotBlank()},perPersonQuantity=if(selectedStock.isNotBlank()) perPerson.toDoubleOrNull() else null))
             }
-        }){Text("Add item")}}, dismissButton={TextButton(onClick={selected=null}){Text("Close")}})
+        }){Text(t("Add item", "إضافة صنف"))}}, dismissButton={TextButton(onClick={selected=null}){Text(t("Close", "إغلاق"))}})
     }
 }
 
@@ -112,14 +113,14 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
             item {
                 StateContent(vm) { r ->
                     Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        SectionCard { Text("Total orders",style=MaterialTheme.typography.labelLarge);Text(r.orders.toString(),style=MaterialTheme.typography.headlineMedium) }
-                        SectionCard { Text("Gross order value");Text("${r.amount} EGP",style=MaterialTheme.typography.titleLarge) }
-                        SectionCard { Text("Company subsidy");Text("${r.companySubsidy} EGP",style=MaterialTheme.typography.titleLarge) }
-                        SectionCard { Text("Employee contribution");Text("${r.employeePays} EGP",style=MaterialTheme.typography.titleLarge) }
+                        SectionCard { Text(t("Total orders", "إجمالي الطلبات"),style=MaterialTheme.typography.labelLarge);Text(r.orders.toString(),style=MaterialTheme.typography.headlineMedium) }
+                        SectionCard { Text(t("Gross order value", "قيمة الطلبات"));Text("${r.amount} EGP",style=MaterialTheme.typography.titleLarge) }
+                        SectionCard { Text(t("Company subsidy", "دعم الشركة"));Text("${r.companySubsidy} EGP",style=MaterialTheme.typography.titleLarge) }
+                        SectionCard { Text(t("Employee contribution", "مساهمة الموظف"));Text("${r.employeePays} EGP",style=MaterialTheme.typography.titleLarge) }
                     }
                 }
             }
-            item { Text("By department",style=MaterialTheme.typography.titleLarge) }
+            item { Text(t("By department", "حسب القسم"),style=MaterialTheme.typography.titleLarge) }
             item {
                 StateContent(departmentsVm) { rows ->
                     if(rows.isEmpty()) EmptyView("No department activity")
@@ -134,7 +135,7 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
                     }
                 }
             }
-            item { Text("By vendor",style=MaterialTheme.typography.titleLarge) }
+            item { Text(t("By vendor", "حسب المطعم"),style=MaterialTheme.typography.titleLarge) }
             item {
                 StateContent(vendorsVm) { rows ->
                     if(rows.isEmpty()) EmptyView("No vendor activity")
@@ -207,14 +208,14 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
     var createPoll by remember { mutableStateOf(false) }
     var createRecurring by remember { mutableStateOf(false) }
     ScreenScaffold(title="Team polls & recurring orders",onBack=onBack,actions={
-        TextButton(onClick={createPoll=true}){Text("New poll")}
-        TextButton(onClick={createRecurring=true}){Text("Schedule")}
+        TextButton(onClick={createPoll=true}){Text(t("New poll", "تصويت جديد"))}
+        TextButton(onClick={createRecurring=true}){Text(t("Schedule", "جدولة"))}
     }) { padding ->
         Column(Modifier.padding(padding)) {
-            Text("My buffet reservations",style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
+            Text(t("My buffet reservations", "حجوزاتي في البوفيه"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
             StateContent(myReservationsVm) { reservations ->
                 val current=reservations.filter { it.status=="CONFIRMED" }
-                if(current.isEmpty()) Text("No active buffet reservations",modifier=Modifier.padding(horizontal=16.dp))
+                if(current.isEmpty()) Text(t("No active buffet reservations", "مفيش حجوزات نشطة"),modifier=Modifier.padding(horizontal=16.dp))
                 else Column(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     current.forEach { reservation ->
                         SectionCard {
@@ -225,15 +226,15 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                                 actions.run(onSuccess={myReservationsVm.load();buffetsVm.load();toast("Reservation cancelled")}) {
                                     container.buffets.cancelReservation(reservation.sessionId,reservation.id)
                                 }
-                            }){Text("Cancel reservation")}
+                            }){Text(t("Cancel reservation", "إلغاء الحجز"))}
                         }
                     }
                 }
             }
-            Text("Available buffets",style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
+            Text(t("Available buffets", "البوفيهات المتاحة"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
             StateContent(buffetsVm) { sessions ->
                 val openSessions=sessions.filter { it.status=="OPEN" }
-                if(openSessions.isEmpty()) Text("No open buffet sessions",modifier=Modifier.padding(horizontal=16.dp))
+                if(openSessions.isEmpty()) Text(t("No open buffet sessions", "مفيش جلسات بوفيه مفتوحة"),modifier=Modifier.padding(horizontal=16.dp))
                 else LazyColumn(contentPadding=PaddingValues(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=260.dp)) {
                     items(openSessions,key={it.id}) { buffet ->
                         var people by rememberSaveable(buffet.id) { mutableStateOf("1") }
@@ -241,18 +242,18 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                             Text(buffet.name,style=MaterialTheme.typography.titleMedium)
                             Text("Capacity: ${buffet.capacity} · ${buffet.startsAt}",style=MaterialTheme.typography.bodySmall)
                             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
-                                OutlinedTextField(people,{people=it.filter(Char::isDigit)},label={Text("People")},modifier=Modifier.weight(1f))
+                                OutlinedTextField(people,{people=it.filter(Char::isDigit)},label={Text(t("People", "عدد الأفراد"))},modifier=Modifier.weight(1f))
                                 TextButton(enabled=people.toIntOrNull()?.let{it>0}==true,onClick={
                                     actions.run(onSuccess={buffetsVm.load();myReservationsVm.load();toast("Buffet reserved")}) {
                                         container.buffets.reserve(buffet.id,people.toInt())
                                     }
-                                }) { Text("Reserve") }
+                                }) { Text(t("Reserve", "احجز")) }
                             }
                         }
                     }
                 }
             }
-            Text("Team food polls",style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
+            Text(t("Team food polls", "تصويتات الأكل"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
             StateContent(pollsVm) { polls ->
                 if(polls.isEmpty()) EmptyView("No active polls")
                 else LazyColumn(contentPadding=PaddingValues(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -269,7 +270,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                     }
                 }
             }
-            Text("Recurring orders",style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
+            Text(t("Recurring orders", "الطلبات المتكررة"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
             StateContent(recurringVm) { schedules ->
                 if(schedules.isEmpty()) EmptyView("No recurring orders")
                 else LazyColumn(contentPadding=PaddingValues(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -280,7 +281,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                             Text("Status: ${if(schedule.active) "Active" else "Paused"}")
                             if(schedule.active) TextButton(onClick={
                                 actions.run(onSuccess={recurringVm.load();toast("Schedule paused")}) { container.reporting.deactivateRecurring(schedule.id) }
-                            }){Text("Pause schedule")}
+                            }){Text(t("Pause schedule", "إيقاف الجدولة"))}
                         }
                     }
                 }
@@ -293,18 +294,18 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
         var title by remember { mutableStateOf("") }
         var options by remember { mutableStateOf("Chicken,Beef,Vegetarian") }
         var closesAt by remember { mutableStateOf(com.app.mealflow.core.ui.defaultDateTime(2)) }
-        AlertDialog(onDismissRequest={createPoll=false},title={Text("Create team poll")},text={
+        AlertDialog(onDismissRequest={createPoll=false},title={Text(t("Create team poll", "إنشاء تصويت"))},text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 vendorList.forEach { v -> Row { RadioButton(vendorId==v.id,{vendorId=v.id});Text(v.name,Modifier.padding(top=12.dp)) } }
-                OutlinedTextField(title,{title=it},label={Text("Poll title")})
-                OutlinedTextField(options,{options=it},label={Text("Options, comma separated")})
+                OutlinedTextField(title,{title=it},label={Text(t("Poll title", "عنوان التصويت"))})
+                OutlinedTextField(options,{options=it},label={Text(t("Options, comma separated", "الاختيارات مفصولة بفاصلة"))})
                 com.app.mealflow.core.ui.DateTimeField(closesAt,{closesAt=it},"Closes at")
             }
         },confirmButton={TextButton(enabled=vendorId.isNotBlank()&&title.isNotBlank()&&options.split(",").filter{it.isNotBlank()}.size>=2,onClick={
             actions.run(onSuccess={createPoll=false;pollsVm.load();toast("Poll created")}) {
                 container.reporting.createPoll(CreateTeamPollRequest(vendorId,title,options.split(",").map{it.trim()}.filter{it.isNotBlank()},closesAt))
             }
-        }){Text("Create")}},dismissButton={TextButton(onClick={createPoll=false}){Text("Cancel")}})
+        }){Text(t("Create", "إضافة"))}},dismissButton={TextButton(onClick={createPoll=false}){Text(t("Cancel", "إلغاء"))}})
     }
     if(createRecurring) {
         var vendorId by remember { mutableStateOf(vendorList.firstOrNull()?.id.orEmpty()) }
@@ -312,19 +313,19 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
         var days by remember { mutableStateOf("1,2,3,4,5") }
         var time by remember { mutableStateOf("12:00") }
         var payload by remember { mutableStateOf("""{"lines":[{"itemId":"REPLACE_WITH_MENU_ITEM_UUID","quantity":1}],"note":"Recurring meal"}""") }
-        AlertDialog(onDismissRequest={createRecurring=false},title={Text("Schedule recurring order")},text={
+        AlertDialog(onDismissRequest={createRecurring=false},title={Text(t("Schedule recurring order", "جدولة طلب متكرر"))},text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 vendorList.forEach { v -> Row { RadioButton(vendorId==v.id,{vendorId=v.id});Text(v.name,Modifier.padding(top=12.dp)) } }
-                Row { FilterChip(selected=kind=="DAILY",onClick={kind="DAILY"},label={Text("Daily")});Spacer(Modifier.width(8.dp));FilterChip(selected=kind=="WEEKLY",onClick={kind="WEEKLY"},label={Text("Weekly")}) }
-                OutlinedTextField(days,{days=it},label={Text("Days 1=Mon … 7=Sun")})
+                Row { FilterChip(selected=kind=="DAILY",onClick={kind="DAILY"},label={Text(t("Daily", "يومي"))});Spacer(Modifier.width(8.dp));FilterChip(selected=kind=="WEEKLY",onClick={kind="WEEKLY"},label={Text(t("Weekly", "أسبوعي"))}) }
+                OutlinedTextField(days,{days=it},label={Text(t("Days 1=Mon … 7=Sun", "الأيام ١=الاثنين … ٧=الأحد"))})
                 com.app.mealflow.core.ui.TimeField(time,{time=it},"Time")
-                OutlinedTextField(payload,{payload=it},label={Text("Order payload JSON")},minLines=4)
+                OutlinedTextField(payload,{payload=it},label={Text(t("Order payload JSON", "بيانات الطلب JSON"))},minLines=4)
             }
         },confirmButton={TextButton(enabled=vendorId.isNotBlank()&&time.matches(Regex("\\d{2}:\\d{2}"))&&payload.contains("lines"),onClick={
             actions.run(onSuccess={createRecurring=false;recurringVm.load();toast("Recurring order scheduled")}) {
                 container.reporting.createRecurring(CreateRecurringOrderRequest(vendorId,kind,days.split(",").mapNotNull{it.trim().toIntOrNull()},time,payload))
             }
-        }){Text("Schedule")}},dismissButton={TextButton(onClick={createRecurring=false}){Text("Cancel")}})
+        }){Text(t("Schedule", "جدولة"))}},dismissButton={TextButton(onClick={createRecurring=false}){Text(t("Cancel", "إلغاء"))}})
     }
 }
 
@@ -346,7 +347,7 @@ fun AdminDeliveriesScreen(container: AppContainer,onBack:()->Unit) {
                     SectionCard {
                         Text("${order.vendorName} · ${order.employeeName}",style=MaterialTheme.typography.titleMedium)
                         Text("Order ${order.id.take(8)} · ${order.status}")
-                        TextButton(onClick={selectedOrder=order}) { Text("Assign driver") }
+                        TextButton(onClick={selectedOrder=order}) { Text(t("Assign driver", "إسناد سواق")) }
                     }
                 }
             }
@@ -355,9 +356,9 @@ fun AdminDeliveriesScreen(container: AppContainer,onBack:()->Unit) {
     selectedOrder?.let { order ->
         val drivers=(driversState as? UiState.Success)?.data.orEmpty()
         var driverUserId by remember(order.id) { mutableStateOf(drivers.firstOrNull()?.userId.orEmpty()) }
-        AlertDialog(onDismissRequest={selectedOrder=null},title={Text("Assign delivery driver")},text={
+        AlertDialog(onDismissRequest={selectedOrder=null},title={Text(t("Assign delivery driver", "إسناد سواق التوصيل"))},text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                if(drivers.isEmpty()) Text("No driver accounts found. Add a driver from Employees first.")
+                if(drivers.isEmpty()) Text(t("No driver accounts found. Add a driver from Employees first.", "مفيش حسابات سواقين. ضيف سواق من شاشة الموظفين الأول."))
                 drivers.forEach { driver ->
                     Row {
                         RadioButton(driverUserId==driver.userId,{driverUserId=driver.userId})
@@ -369,7 +370,7 @@ fun AdminDeliveriesScreen(container: AppContainer,onBack:()->Unit) {
             actions.run(onSuccess={selectedOrder=null;ordersVm.load();toast("Driver assigned")}) {
                 container.delivery.assign(order.id,driverUserId)
             }
-        }){Text("Assign")}},dismissButton={TextButton(onClick={selectedOrder=null}){Text("Cancel")}})
+        }){Text(t("Assign", "إسناد"))}},dismissButton={TextButton(onClick={selectedOrder=null}){Text(t("Cancel", "إلغاء"))}})
     }
 }
 
@@ -390,12 +391,12 @@ fun AdminPaymentsScreen(container: AppContainer,onBack:()->Unit) {
                         Text(payment.employeeEmail,style=MaterialTheme.typography.bodySmall)
                         Text("${payment.provider} · ${payment.amount} EGP")
                         Text("Order ${payment.orderId.take(8)} · ${payment.status}",style=MaterialTheme.typography.bodySmall)
-                        OutlinedTextField(reference,{reference=it},label={Text("Settlement reference")},modifier=Modifier.fillMaxWidth())
+                        OutlinedTextField(reference,{reference=it},label={Text(t("Settlement reference", "مرجع التسوية"))},modifier=Modifier.fillMaxWidth())
                         Button(enabled=reference.isNotBlank(),onClick={
                             actions.run(onSuccess={vm.load();toast("Settlement posted to employee ledger")}) {
                                 container.payments.confirm(payment.id,reference)
                             }
-                        },modifier=Modifier.fillMaxWidth()){Text("Confirm settlement")}
+                        },modifier=Modifier.fillMaxWidth()){Text(t("Confirm settlement", "تأكيد التسوية"))}
                     }
                 }
             }
@@ -419,7 +420,7 @@ fun AdminAuditScreen(container: AppContainer,onBack:()->Unit) {
                 FormField(resource,{resource=it},"Resource type contains")
                 FormField(from,{from=it},"From (ISO-8601 offset date-time)")
                 FormField(to,{to=it},"To (ISO-8601 offset date-time)")
-                Button(onClick={refresh++},modifier=Modifier.fillMaxWidth()){Text("Apply filters")}
+                Button(onClick={refresh++},modifier=Modifier.fillMaxWidth()){Text(t("Apply filters", "تطبيق الفلاتر"))}
             }
             StateContent(vm,Modifier.weight(1f)) { events ->
                 if(events.isEmpty()) EmptyView("No audit events")
@@ -428,7 +429,7 @@ fun AdminAuditScreen(container: AppContainer,onBack:()->Unit) {
                         SectionCard {
                             Text(event.action.replace('_',' '),style=MaterialTheme.typography.titleMedium)
                             Text("${event.resourceType} · ${event.resourceId}",style=MaterialTheme.typography.bodySmall)
-                            Text("Actor: ${event.actorId}",style=MaterialTheme.typography.bodySmall)
+                            Text(t("Actor: ", "الفاعل: ") + "${event.actorId}",style=MaterialTheme.typography.bodySmall)
                             Text(event.createdAt,style=MaterialTheme.typography.labelSmall)
                             if(event.details!="{}") Text(event.details,style=MaterialTheme.typography.bodySmall)
                         }
