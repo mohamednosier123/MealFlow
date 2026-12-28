@@ -63,6 +63,7 @@ import com.app.mealflow.navigation.Routes
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import com.app.mealflow.core.ui.t
 
 private val ListPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
 
@@ -387,7 +388,7 @@ fun AdminMenuScreen(vendorId: String, container: AppContainer, onBack: () -> Uni
                                 Text(item.price.label(), color = MaterialTheme.colorScheme.primary)
                             }
                             TextButton(onClick={optionsEditing=item}) { Text(stringResource(R.string.item_options)) }
-                            TextButton(onClick={nutritionEditing=item}) { Text("Nutrition") }
+                            TextButton(onClick={nutritionEditing=item}) { Text(t("Nutrition", "التغذية")) }
                             Text(stringResource(R.string.available), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 8.dp))
                             Switch(checked = item.available, onCheckedChange = { on -> actions.run(onSuccess = vm::load) { container.admin.updateItem(item.id, UpdateItemRequest(available = on)) } })
                         }
@@ -595,7 +596,7 @@ fun AdminInventoryScreen(container: AppContainer, onBack: () -> Unit) {
     var showRecipe by remember { mutableStateOf(false) }
     var refreshKey by rememberSaveable { mutableStateOf(0) }
     ScreenScaffold(title = stringResource(R.string.inventory_title), onBack = onBack, actions = {
-        Row { TextButton(onClick={if(selectedVendor!=null)showRecipe=true}){Text("Recipe")} ; AddAction { if (selectedVendor != null) showCreate = true } }
+        Row { TextButton(onClick={if(selectedVendor!=null)showRecipe=true}){Text(t("Recipe", "المكونات"))} ; AddAction { if (selectedVendor != null) showCreate = true } }
     }) { padding ->
         Column(Modifier.padding(padding)) {
             when (val state = vendorsState) {
@@ -626,12 +627,12 @@ fun AdminInventoryScreen(container: AppContainer, onBack: () -> Unit) {
         var menuItemId by rememberSaveable { mutableStateOf("") }
         val selected=remember { androidx.compose.runtime.mutableStateMapOf<String,String>() }
         val actions=rememberActions(); val toast=toastOf()
-        AlertDialog(onDismissRequest={showRecipe=false},title={Text("Configure menu recipe")},text={
+        AlertDialog(onDismissRequest={showRecipe=false},title={Text(t("Configure menu recipe", "إعداد مكونات الصنف"))},text={
             Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                Text("Set ingredient quantities consumed for one menu item.",style=MaterialTheme.typography.bodySmall)
+                Text(t("Set ingredient quantities consumed for one menu item.", "حدد كميات المكونات اللي بتتستهلك في الصنف الواحد."),style=MaterialTheme.typography.bodySmall)
                 FormField(menuItemId,{menuItemId=it},"Menu item ID")
                 StateContent(stockVm){stocks->
-                    if(stocks.isEmpty()) Text("Create ingredient stock items first.")
+                    if(stocks.isEmpty()) Text(t("Create ingredient stock items first.", "اعمل أصناف مخزون للمكونات الأول."))
                     stocks.forEach { stock ->
                         Row(verticalAlignment=Alignment.CenterVertically){
                             Checkbox(checked=selected.containsKey(stock.id),onCheckedChange={checked->if(checked)selected[stock.id]="1" else selected.remove(stock.id)})
@@ -648,7 +649,7 @@ fun AdminInventoryScreen(container: AppContainer, onBack: () -> Unit) {
             actions.run(onSuccess={showRecipe=false;toast("Recipe saved")}){
                 container.inventory.saveRecipe(vendorId,menuItemId.trim(),selected.map{(id,qty)->RecipeLineRequest(id,qty.toDouble())})
             }
-        }){Text("Save recipe")}},dismissButton={TextButton(onClick={showRecipe=false}){Text(stringResource(R.string.cancel))}})
+        }){Text(t("Save recipe", "احفظ المكونات"))}},dismissButton={TextButton(onClick={showRecipe=false}){Text(stringResource(R.string.cancel))}})
     }
 
     if (showCreate && selectedVendor != null) {
@@ -671,7 +672,7 @@ fun AdminInventoryScreen(container: AppContainer, onBack: () -> Unit) {
                 }
             },
         ) {
-            Text("Leave menu item ID empty for a reusable ingredient; fill it only for a direct one-to-one stock link.", style = MaterialTheme.typography.bodySmall)
+            Text(t("Leave menu item ID empty for a reusable ingredient; fill it only for a direct one-to-one stock link.", "سيب رقم الصنف فاضي لو المكوّن بيتعاد استخدامه؛ املأه بس لو مربوط بصنف واحد بالتحديد."), style = MaterialTheme.typography.bodySmall)
             FormField(menuItemId, { menuItemId = it }, "Menu item ID (optional)")
             FormField(name, { name = it }, stringResource(R.string.inventory_stock_name))
             FormField(sku, { sku = it }, stringResource(R.string.inventory_sku))
