@@ -396,7 +396,7 @@
     <string name="allergen_dairy">ألبان</string>
     <string name="allergen_nuts">مكسرات</string>
     <string name="allergen_warning">يحتوي على %1$s</string>
-    <string name="kcal">%1$d سعر حراري</string>
+    <string name="kcal">%1$s سعر حراري</string>
     <string name="reports_export_title">نزّل تقرير</string>
     <string name="reports_export_hint">الملف بيتعمل على السيرفر بصلاحيتك، وبعدها الموبايل بيعرض تشاركه أو تحفظه.</string>
     <string name="export_consumption">الاستهلاك لكل موظف (Excel)</string>

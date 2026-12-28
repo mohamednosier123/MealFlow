@@ -18,6 +18,7 @@ import java.util.UUID
 import com.app.mealflow.core.data.ExportFormat
 import androidx.compose.ui.res.stringResource
 import com.app.mealflow.R
+import com.app.mealflow.core.ui.formatInstant
 
 @Composable
 fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
@@ -36,7 +37,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
                     SectionCard(Modifier.clickable { selected=item }) {
                         Text(item.name, style=MaterialTheme.typography.titleMedium)
                         Text("${item.status} · capacity ${item.capacity}")
-                        Text("${item.startsAt} – ${item.endsAt}", style=MaterialTheme.typography.bodySmall)
+                        Text("${formatInstant(item.startsAt)} – ${formatInstant(item.endsAt)}", style=MaterialTheme.typography.bodySmall)
                     }
                 }
             }

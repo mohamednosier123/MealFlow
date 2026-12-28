@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.buffet
 
+import com.app.mealflow.core.ui.formatInstant
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -63,7 +65,7 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
                             SectionCard(Modifier.clickable { onOpenSession(s.id) }) {
                                 Text(s.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 s.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                                Text("${s.startsAt} – ${s.endsAt}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${formatInstant(s.startsAt)} – ${formatInstant(s.endsAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text("capacity ${s.capacity}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                         }

@@ -27,12 +27,13 @@ import com.app.mealflow.core.ui.Spacing
 import com.app.mealflow.core.ui.StatusChip
 import com.app.mealflow.core.ui.extra
 import java.util.Locale
+import com.app.mealflow.core.ui.money
 
 /** Picks the Arabic or the English text for the language the app is showing, so each screen keeps both wordings side by side. */
 @Composable
 fun t(en: String, ar: String): String = if (LocalConfiguration.current.locales[0].language == "ar") ar else en
 
-fun egp(v: Double?): String = if (v == null) "—" else String.format(Locale.ENGLISH, "%.2f EGP", v)
+fun egp(v: Double?): String = if (v == null) "—" else money(v.toString()) + " EGP"
 
 @Composable
 fun statusLabel(status: String): String = when (status) {

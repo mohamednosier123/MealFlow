@@ -51,6 +51,7 @@ import com.app.mealflow.core.ui.ScreenScaffold
 import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.StatusChip
 import com.app.mealflow.core.ui.label
+import com.app.mealflow.core.ui.latin
 import com.app.mealflow.core.ui.rememberLoader
 
 private data class PendingAdd(val vendor: VendorDto, val item: MenuItemDto, val optionIds: List<String>, val label: String?)
@@ -204,7 +205,7 @@ private fun ItemRow(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemov
                 if (diet.dietaryTags.isNotEmpty() || diet.caloriesKcal != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                         diet.dietaryTags.forEach { tag -> StatusChip(dietTagLabel(tag), MaterialTheme.colorScheme.secondaryContainer) }
-                        diet.caloriesKcal?.let { StatusChip(stringResource(R.string.kcal, it), MaterialTheme.colorScheme.surfaceVariant) }
+                        diet.caloriesKcal?.let { StatusChip(stringResource(R.string.kcal, latin(it)), MaterialTheme.colorScheme.surfaceVariant) }
                     }
                 }
                 // The point of knowing the preference: say it on the item, before it is in the cart.

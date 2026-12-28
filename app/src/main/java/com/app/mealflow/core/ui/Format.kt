@@ -5,14 +5,36 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-private val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+/**
+ * Every number and date the app shows goes through this file. Two rules, and they are the whole reason it exists:
+ * digits are always Latin (an Arabic screen prints 25.00, not ٢٥٫٠٠), and any string that mixes Arabic with Latin
+ * letters or digits is wrapped in bidi isolates so the two runs cannot swap places.
+ */
+private val LATIN = java.util.Locale.forLanguageTag("en")
 
-/** ISO instant from the server, shown in the device time zone and language. */
+/** A fixed date-time pattern rather than a localized one: the same shape in both languages. */
+private val formatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", LATIN)
+
+/** ISO instant from the server, shown in the device time zone with Latin digits. */
 fun formatInstant(iso: String): String = try {
     formatter.withZone(ZoneId.systemDefault()).format(Instant.parse(iso))
 } catch (e: Exception) {
     iso.take(16).replace('T', ' ')
 }
+
+/** A whole number with Latin digits, whatever the interface language is. */
+fun latin(value: Long): String = String.format(LATIN, "%d", value)
+fun latin(value: Int): String = String.format(LATIN, "%d", value)
+
+/** Money as people read it: two decimals, Latin digits. The server sends four; nobody wants to see them. */
+fun money(amount: String): String = try {
+    java.math.BigDecimal(amount.trim()).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
+} catch (e: Exception) {
+    amount
+}
+
+/** Marks a mixed string so the bidi algorithm keeps its pieces in the order they were written. */
+fun bidi(text: String): String = "\u2068" + text + "\u2069"
 
 private val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 
