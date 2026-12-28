@@ -19,6 +19,11 @@ private fun languageIsArabic(): Boolean {
     return tag.startsWith("ar")
 }
 
+/** Both wordings next to each other on the line that uses them, for screens that are not in the resource files yet. */
+@androidx.compose.runtime.Composable
+fun t(en: String, ar: String): String =
+    if (languageIsArabic()) ar else en
+
 fun localized(ar: String?, en: String?, combined: String? = null): String {
     val arabic = ar?.trim().takeUnless { it.isNullOrEmpty() }
     val english = en?.trim().takeUnless { it.isNullOrEmpty() }

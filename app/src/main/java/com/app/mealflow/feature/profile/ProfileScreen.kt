@@ -36,6 +36,7 @@ import com.app.mealflow.core.ui.StatusChip
 import com.app.mealflow.core.ui.rememberActions
 import com.app.mealflow.core.ui.rememberLoader
 import java.util.Locale
+import com.app.mealflow.core.ui.t
 
 @Composable
 fun ProfileScreen(container: AppContainer, session: Session) {
@@ -70,15 +71,15 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                 if (!session.isDriver) {
                     item {
                         SectionCard {
-                            Text("Food & nutrition preferences",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+                            Text(t("Food & nutrition preferences", "تفضيلات الأكل والتغذية"),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
                             StateContent(foodPrefsVm) { pref ->
                                 var diets by remember(pref) { mutableStateOf(pref.dietaryTags.joinToString(", ")) }
                                 var allergens by remember(pref) { mutableStateOf(pref.excludedAllergens.joinToString(", ")) }
                                 var target by remember(pref) { mutableStateOf(pref.dailyCalorieTarget?.toString().orEmpty()) }
                                 Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                                    OutlinedTextField(diets,{diets=it},label={Text("Dietary tags (e.g. vegetarian, halal)")},modifier=Modifier.fillMaxWidth())
-                                    OutlinedTextField(allergens,{allergens=it},label={Text("Avoid allergens (e.g. peanuts, dairy)")},modifier=Modifier.fillMaxWidth())
-                                    OutlinedTextField(target,{target=it.filter(Char::isDigit)},label={Text("Daily calorie target (optional)")},modifier=Modifier.fillMaxWidth())
+                                    OutlinedTextField(diets,{diets=it},label={Text(t("Dietary tags (e.g. vegetarian, halal)", "وسوم الأكل (نباتي، حلال)"))},modifier=Modifier.fillMaxWidth())
+                                    OutlinedTextField(allergens,{allergens=it},label={Text(t("Avoid allergens (e.g. peanuts, dairy)", "تجنّب (مكسرات، ألبان)"))},modifier=Modifier.fillMaxWidth())
+                                    OutlinedTextField(target,{target=it.filter(Char::isDigit)},label={Text(t("Daily calorie target (optional)", "هدف السعرات اليومي (اختياري)"))},modifier=Modifier.fillMaxWidth())
                                     Button(onClick={
                                         actions.run(onSuccess={foodPrefsVm.load()}) {
                                             container.nutrition.updatePreferences(FoodPreferencesRequest(
@@ -87,21 +88,21 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                                                 target.toIntOrNull()
                                             ))
                                         }
-                                    },modifier=Modifier.fillMaxWidth()){Text("Save food preferences")}
+                                    },modifier=Modifier.fillMaxWidth()){Text(t("Save food preferences", "احفظ التفضيلات"))}
                                 }
                             }
                         }
                     }
                     item {
                         SectionCard {
-                            Text("Notification preferences",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+                            Text(t("Notification preferences", "تفضيلات الإشعارات"),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
                             StateContent(prefsVm) { preferences ->
                                 preferences.forEach { pref ->
                                     var push by remember(pref.category) { mutableStateOf(pref.pushEnabled) }
                                     var inApp by remember(pref.category) { mutableStateOf(pref.inAppEnabled) }
                                     Text(pref.category.lowercase().replace('_',' '),style=MaterialTheme.typography.bodyMedium)
                                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                                        Text("Push")
+                                        Text(t("Push", "إشعارات الموبايل"))
                                         Switch(checked=push,onCheckedChange={enabled ->
                                             push=enabled
                                             actions.run(onSuccess={prefsVm.load()}) {
@@ -110,7 +111,7 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                                         })
                                     }
                                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                                        Text("In-app")
+                                        Text(t("In-app", "داخل التطبيق"))
                                         Switch(checked=inApp,onCheckedChange={enabled ->
                                             inApp=enabled
                                             actions.run(onSuccess={prefsVm.load()}) {

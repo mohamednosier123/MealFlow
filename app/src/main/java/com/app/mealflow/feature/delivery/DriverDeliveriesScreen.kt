@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.app.mealflow.AppContainer
 import com.app.mealflow.core.ui.*
+import com.app.mealflow.core.ui.t
 
 @Composable
 fun DriverDeliveriesScreen(container: AppContainer) {
@@ -33,7 +34,7 @@ fun DriverDeliveriesScreen(container: AppContainer) {
     val vm=rememberLoader("driver-deliveries") { container.delivery.myDeliveries() }
     val actions=rememberActions()
     val toast=toastOf()
-    ScreenScaffold(title="My deliveries",actions={
+    ScreenScaffold(title=t("My deliveries", "توصيلاتي"),actions={
         TextButton(onClick={
             if(liveLocation){
                 context.startService(Intent(context,DriverLocationService::class.java).setAction(DriverLocationService.ACTION_STOP))
@@ -55,9 +56,9 @@ fun DriverDeliveriesScreen(container: AppContainer) {
                     var latitude by rememberSaveable(delivery.id) { mutableStateOf("") }
                     var longitude by rememberSaveable(delivery.id) { mutableStateOf("") }
                     SectionCard {
-                        Text("Order ${delivery.orderId.take(8)}",style=MaterialTheme.typography.titleMedium)
-                        Text("Status: ${delivery.status}")
-                        Text("ETA: ${delivery.estimatedAt ?: "Not set"}",style=MaterialTheme.typography.bodySmall)
+                        Text(t("Order ", "طلب ") + delivery.orderId.take(8),style=MaterialTheme.typography.titleMedium)
+                        Text(t("Status: ", "الحالة: ") + delivery.status)
+                        Text(t("ETA: ", "الوصول المتوقع: ") + (delivery.estimatedAt ?: t("Not set", "غير محدد")),style=MaterialTheme.typography.bodySmall)
                         val nextStatus=when(delivery.status){
                             "ASSIGNED" -> "PICKED_UP"
                             "PICKED_UP" -> "EN_ROUTE"
@@ -70,23 +71,23 @@ fun DriverDeliveriesScreen(container: AppContainer) {
                                 actions.run(onSuccess={vm.load();toast("Status updated")}) {
                                     container.delivery.updateStatus(delivery.id,nextStatus)
                                 }
-                            }) { Text("Mark ${nextStatus.replace('_',' ').lowercase()}") }
+                            }) { Text(t("Mark ", "علّم ") + nextStatus.replace('_',' ').lowercase()) }
                             TextButton(onClick={
                                 actions.run(onSuccess={vm.load();toast("Delivery marked failed")}) {
                                     container.delivery.updateStatus(delivery.id,"FAILED")
                                 }
-                            }) { Text("Failed") }
+                            }) { Text(t("Failed", "فشل")) }
                         }
-                        Text("Update GPS coordinates",style=MaterialTheme.typography.labelLarge)
+                        Text(t("Update GPS coordinates", "تحديث إحداثيات GPS"),style=MaterialTheme.typography.labelLarge)
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(latitude,{latitude=it},label={Text("Latitude")},modifier=Modifier.weight(1f))
-                            OutlinedTextField(longitude,{longitude=it},label={Text("Longitude")},modifier=Modifier.weight(1f))
+                            OutlinedTextField(latitude,{latitude=it},label={Text(t("Latitude", "خط العرض"))},modifier=Modifier.weight(1f))
+                            OutlinedTextField(longitude,{longitude=it},label={Text(t("Longitude", "خط الطول"))},modifier=Modifier.weight(1f))
                         }
                         Button(enabled=latitude.toDoubleOrNull()?.let { it in -90.0..90.0 } == true && longitude.toDoubleOrNull()?.let { it in -180.0..180.0 } == true,onClick={
                             actions.run(onSuccess={toast("Location updated")}) {
                                 container.delivery.updateLocation(delivery.id,latitude.toDouble(),longitude.toDouble())
                             }
-                        },modifier=Modifier.fillMaxWidth()){Text("Send location")}
+                        },modifier=Modifier.fillMaxWidth()){Text(t("Send location", "أرسل الموقع"))}
                     }
                 }
             }
