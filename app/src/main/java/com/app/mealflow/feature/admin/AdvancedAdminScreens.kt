@@ -13,7 +13,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.mealflow.AppContainer
 import com.app.mealflow.core.network.*
 import com.app.mealflow.core.ui.*
+import kotlinx.coroutines.launch
 import java.util.UUID
+import com.app.mealflow.core.data.ExportFormat
+import androidx.compose.ui.res.stringResource
+import com.app.mealflow.R
 
 @Composable
 fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
@@ -146,11 +150,43 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
             }
             item {
                 SectionCard {
-                    Text("Order exports",style=MaterialTheme.typography.titleMedium)
-                    Text("Authenticated admin endpoints are available for CSV, Excel and PDF. They accept optional from/to dates, departmentId and vendorId filters; exports are capped at 10,000 matching orders.",style=MaterialTheme.typography.bodySmall)
-                    Text("CSV: /api/v1/reports/orders.csv",style=MaterialTheme.typography.labelSmall)
-                    Text("Excel: /api/v1/reports/orders.xlsx",style=MaterialTheme.typography.labelSmall)
-                    Text("PDF: /api/v1/reports/orders.pdf",style=MaterialTheme.typography.labelSmall)
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val scope = rememberCoroutineScope()
+                    val toast = toastOf()
+                    var busy by remember { mutableStateOf(false) }
+                    fun take(format: ExportFormat) {
+                        if (busy) return
+                        busy = true
+                        scope.launch {
+                            val outcome = runCatching { container.exports.download(format) }
+                            busy = false
+                            outcome.onSuccess { file ->
+                                val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+                                val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                    type = format.mime
+                                    putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(android.content.Intent.createChooser(send, format.fileName))
+                            }.onFailure { toast(it.message ?: context.getString(R.string.export_failed)) }
+                        }
+                    }
+                    Text(stringResource(R.string.reports_export_title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.reports_export_hint), style = MaterialTheme.typography.bodySmall)
+                    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { take(ExportFormat.CONSUMPTION_XLSX) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.export_consumption))
+                        }
+                        OutlinedButton(onClick = { take(ExportFormat.ORDERS_XLSX) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.export_orders_xlsx))
+                        }
+                        OutlinedButton(onClick = { take(ExportFormat.ORDERS_PDF) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.export_orders_pdf))
+                        }
+                        OutlinedButton(onClick = { take(ExportFormat.ORDERS_CSV) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.export_orders_csv))
+                        }
+                    }
                 }
             }
         }

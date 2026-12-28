@@ -269,3 +269,31 @@ class PaymentRepository(private val api: ApiService) {
 class AuditRepository(private val api: ApiService) {
     suspend fun events(limit: Int = 200,action: String? = null,resourceType: String? = null,from: String? = null,to: String? = null) = api.auditEvents(limit,action,resourceType,from,to)
 }
+
+/** A report an administrator can take off the phone: the file the server makes, with the name a person expects to see. */
+enum class ExportFormat(val fileName: String, val mime: String) {
+    CONSUMPTION_XLSX("mealflow-consumption.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    ORDERS_XLSX("mealflow-orders.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+    ORDERS_PDF("mealflow-orders.pdf", "application/pdf"),
+    ORDERS_CSV("mealflow-orders.csv", "text/csv"),
+}
+
+/**
+ * Downloads a report with the person's own credentials and keeps it in the cache, so the share sheet has a real file
+ * to hand to mail, Drive or WhatsApp. Nothing is written outside the app's cache.
+ */
+class ExportRepository(private val api: ApiService, private val context: android.content.Context) {
+
+    suspend fun download(format: ExportFormat): java.io.File = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val body = when (format) {
+            ExportFormat.CONSUMPTION_XLSX -> api.downloadConsumption()
+            ExportFormat.ORDERS_XLSX -> api.downloadOrdersXlsx()
+            ExportFormat.ORDERS_PDF -> api.downloadOrdersPdf()
+            ExportFormat.ORDERS_CSV -> api.downloadOrdersCsv()
+        }
+        val directory = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
+        val file = java.io.File(directory, format.fileName)
+        body.byteStream().use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+        file
+    }
+}

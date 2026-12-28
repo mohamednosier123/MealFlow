@@ -145,6 +145,12 @@ interface ApiService {
     @GET("api/v1/driver/deliveries") suspend fun driverDeliveries(): List<DriverDeliveryDto>
     @POST("api/v1/driver/deliveries/{id}/location") suspend fun updateDriverLocation(@Path("id") id: String, @Body request: DriverLocationRequest)
     @POST("api/v1/driver/deliveries/{id}/status") suspend fun updateDriverStatus(@Path("id") id: String, @Body request: DriverStatusRequest)
+    // The report files themselves, streamed so a phone never holds the whole sheet in memory.
+    @retrofit2.http.Streaming @GET("api/v1/reports/consumption.xlsx") suspend fun downloadConsumption(): okhttp3.ResponseBody
+    @retrofit2.http.Streaming @GET("api/v1/reports/orders.xlsx") suspend fun downloadOrdersXlsx(): okhttp3.ResponseBody
+    @retrofit2.http.Streaming @GET("api/v1/reports/orders.pdf") suspend fun downloadOrdersPdf(): okhttp3.ResponseBody
+    @retrofit2.http.Streaming @GET("api/v1/reports/orders.csv") suspend fun downloadOrdersCsv(): okhttp3.ResponseBody
+
     @GET("api/v1/reports/orders/summary") suspend fun orderReportSummary(): OrderReportSummaryDto
     @GET("api/v1/reports/orders/by-department") suspend fun orderReportByDepartment(): List<ReportDimensionDto>
     @GET("api/v1/reports/orders/by-vendor") suspend fun orderReportByVendor(): List<ReportDimensionDto>

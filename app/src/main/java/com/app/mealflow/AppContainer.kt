@@ -14,6 +14,7 @@ import com.app.mealflow.core.data.CatalogCache
 import com.app.mealflow.core.data.GroupRepository
 import com.app.mealflow.core.data.InventoryRepository
 import com.app.mealflow.core.data.NotificationsRepository
+import com.app.mealflow.core.data.ExportRepository
 import com.app.mealflow.core.data.NutritionRepository
 import com.app.mealflow.core.data.PaymentRepository
 import com.app.mealflow.core.data.AuditRepository
@@ -130,6 +131,7 @@ class AppContainer(context: Context) {
     val buffets = BuffetRepository(api)
     val ratings = com.app.mealflow.core.data.RatingRepository(api)
     val reporting = ReportingRepository(api)
+    val exports = ExportRepository(api, context.applicationContext)
     val delivery = DeliveryRepository(api)
     val nutrition = NutritionRepository(api)
     val payments = PaymentRepository(api)
