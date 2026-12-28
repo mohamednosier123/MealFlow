@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.delivery
 
+import androidx.compose.ui.res.stringResource
+import com.app.mealflow.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -50,7 +52,7 @@ fun DriverDeliveriesScreen(container: AppContainer) {
         }){Text(if(liveLocation) "Stop live GPS" else "Start live GPS")}
     }) { padding ->
         StateContent(vm,Modifier.padding(padding)) { deliveries ->
-            if(deliveries.isEmpty()) EmptyView("No deliveries assigned")
+            if(deliveries.isEmpty()) EmptyView(stringResource(R.string.driver_no_deliveries))
             else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 items(deliveries,key={it.id}) { delivery ->
                     var latitude by rememberSaveable(delivery.id) { mutableStateOf("") }

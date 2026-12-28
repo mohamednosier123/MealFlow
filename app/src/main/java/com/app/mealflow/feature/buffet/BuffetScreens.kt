@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.buffet
 
+import androidx.compose.ui.res.stringResource
+import com.app.mealflow.R
 import com.app.mealflow.core.ui.formatInstant
 
 import androidx.compose.foundation.clickable
@@ -35,7 +37,7 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
         TextButton(onClick = { sessionsVm.load(); mineVm.load() }) { Text(t("Refresh", "تحديث")) }
     }) { padding ->
         LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.padding(padding)) {
-            item { SectionTitle("My bookings") }
+            item { SectionTitle(stringResource(R.string.buffet_my_bookings)) }
             item {
                 StateContent(mineVm) { reservations ->
                     if (reservations.isEmpty()) Text(t("No bookings yet.", "مفيش حجوزات لسه."), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -57,7 +59,7 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
                     }
                 }
             }
-            item { SectionTitle("Open sessions") }
+            item { SectionTitle(stringResource(R.string.buffet_open_sessions)) }
             item {
                 StateContent(sessionsVm) { sessions ->
                     val open = sessions.filter { it.status == "OPEN" }

@@ -220,7 +220,7 @@ fun LabeledRow(label: String, value: String, emphasized: Boolean = false, modifi
 fun StatusChip(text: String, color: Color, modifier: Modifier = Modifier) {
     val textColor = androidx.compose.ui.graphics.lerp(color, MaterialTheme.colorScheme.onSurface, 0.45f)
     Surface(modifier, shape = RoundedCornerShape(50), color = color.copy(alpha = 0.16f)) {
-        Text(text, Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xxs), style = MaterialTheme.typography.labelMedium, color = textColor)
+        Text(text, Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xxs), style = MaterialTheme.typography.labelMedium, color = textColor, maxLines = 1, softWrap = false)
     }
 }
 

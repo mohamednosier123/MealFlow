@@ -2,7 +2,9 @@ package com.app.mealflow.feature.restaurants
 
 import com.app.mealflow.core.ui.displayName
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -65,7 +67,7 @@ fun RestaurantsScreen(container: AppContainer, onOpenVendor: (String) -> Unit, o
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { FormField(query, { query = it }, stringResource(R.string.search_hint)) }
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = type == null, onClick = { type = null }, label = { Text(stringResource(R.string.filter_all)) })
                         FilterChip(selected = type == "RESTAURANT", onClick = { type = "RESTAURANT" }, label = { Text(stringResource(R.string.type_restaurant)) })
                         FilterChip(selected = type == "COFFEE_SHOP", onClick = { type = "COFFEE_SHOP" }, label = { Text(stringResource(R.string.type_coffee)) })

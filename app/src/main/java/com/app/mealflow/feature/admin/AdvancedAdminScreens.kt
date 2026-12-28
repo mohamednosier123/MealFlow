@@ -32,7 +32,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
     val toast = toastOf()
     ScreenScaffold(title = "Buffet management", onBack = onBack, actions = { TextButton(onClick={create=true}){Text(t("Create", "إضافة"))} }) { padding ->
         StateContent(vm, Modifier.padding(padding)) { buffets ->
-            if (buffets.isEmpty()) EmptyView("No buffet sessions yet")
+            if (buffets.isEmpty()) EmptyView(stringResource(R.string.admin_empty_buffets))
             else LazyColumn(contentPadding=PaddingValues(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 items(buffets, key={it.id}) { item ->
                     SectionCard(Modifier.clickable { selected=item }) {
@@ -123,7 +123,7 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
             item { Text(t("By department", "حسب القسم"),style=MaterialTheme.typography.titleLarge) }
             item {
                 StateContent(departmentsVm) { rows ->
-                    if(rows.isEmpty()) EmptyView("No department activity")
+                    if(rows.isEmpty()) EmptyView(stringResource(R.string.admin_empty_departments))
                     else Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         rows.forEach { row ->
                             SectionCard {
@@ -138,7 +138,7 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
             item { Text(t("By vendor", "حسب المطعم"),style=MaterialTheme.typography.titleLarge) }
             item {
                 StateContent(vendorsVm) { rows ->
-                    if(rows.isEmpty()) EmptyView("No vendor activity")
+                    if(rows.isEmpty()) EmptyView(stringResource(R.string.admin_empty_vendors))
                     else Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         rows.forEach { row ->
                             SectionCard {
@@ -255,7 +255,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
             }
             Text(t("Team food polls", "تصويتات الأكل"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
             StateContent(pollsVm) { polls ->
-                if(polls.isEmpty()) EmptyView("No active polls")
+                if(polls.isEmpty()) EmptyView(stringResource(R.string.admin_empty_polls))
                 else LazyColumn(contentPadding=PaddingValues(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     items(polls,key={it.id}) { poll ->
                         SectionCard {
@@ -272,7 +272,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
             }
             Text(t("Recurring orders", "الطلبات المتكررة"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
             StateContent(recurringVm) { schedules ->
-                if(schedules.isEmpty()) EmptyView("No recurring orders")
+                if(schedules.isEmpty()) EmptyView(stringResource(R.string.admin_empty_recurring))
                 else LazyColumn(contentPadding=PaddingValues(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     items(schedules,key={it.id}) { schedule ->
                         SectionCard {
@@ -341,7 +341,7 @@ fun AdminDeliveriesScreen(container: AppContainer,onBack:()->Unit) {
     ScreenScaffold(title="Delivery assignment",onBack=onBack) { padding ->
         StateContent(ordersVm,Modifier.padding(padding)) { orders ->
             val candidates=orders.filter { it.status == "READY" }
-            if(candidates.isEmpty()) EmptyView("No orders awaiting delivery")
+            if(candidates.isEmpty()) EmptyView(stringResource(R.string.admin_empty_deliveries))
             else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 items(candidates,key={it.id}) { order ->
                     SectionCard {
@@ -382,7 +382,7 @@ fun AdminPaymentsScreen(container: AppContainer,onBack:()->Unit) {
     val toast=toastOf()
     ScreenScaffold(title="Payment settlements",onBack=onBack) { padding ->
         StateContent(vm,Modifier.padding(padding)) { pending ->
-            if(pending.isEmpty()) EmptyView("No pending cash or payroll settlements")
+            if(pending.isEmpty()) EmptyView(stringResource(R.string.admin_empty_settlements))
             else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 items(pending,key={it.id}) { payment ->
                     var reference by rememberSaveable(payment.id) { mutableStateOf("SETTLEMENT-${payment.id.take(8)}") }
@@ -423,7 +423,7 @@ fun AdminAuditScreen(container: AppContainer,onBack:()->Unit) {
                 Button(onClick={refresh++},modifier=Modifier.fillMaxWidth()){Text(t("Apply filters", "تطبيق الفلاتر"))}
             }
             StateContent(vm,Modifier.weight(1f)) { events ->
-                if(events.isEmpty()) EmptyView("No audit events")
+                if(events.isEmpty()) EmptyView(stringResource(R.string.admin_empty_audit))
                 else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     items(events,key={it.id}) { event ->
                         SectionCard {

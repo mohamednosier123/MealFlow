@@ -413,4 +413,18 @@
     <string name="export_orders_pdf">All orders (PDF)</string>
     <string name="export_orders_csv">All orders (CSV)</string>
     <string name="export_failed">The report could not be downloaded</string>
+    <string name="quick_favourite_vendors">Favourite vendors</string>
+    <string name="quick_all_vendors">All vendors</string>
+    <string name="quick_past_orders">Your past orders</string>
+    <string name="buffet_my_bookings">My bookings</string>
+    <string name="buffet_open_sessions">Open sessions</string>
+    <string name="driver_no_deliveries">No deliveries assigned</string>
+    <string name="admin_empty_buffets">No buffet sessions yet</string>
+    <string name="admin_empty_departments">No department activity</string>
+    <string name="admin_empty_vendors">No vendor activity</string>
+    <string name="admin_empty_polls">No active polls</string>
+    <string name="admin_empty_recurring">No recurring orders</string>
+    <string name="admin_empty_deliveries">No orders awaiting delivery</string>
+    <string name="admin_empty_settlements">No pending cash or payroll settlements</string>
+    <string name="admin_empty_audit">No audit events</string>
 </resources>

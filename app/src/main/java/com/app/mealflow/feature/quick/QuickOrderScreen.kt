@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.quick
 
+import androidx.compose.ui.res.stringResource
+import com.app.mealflow.R
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -59,7 +61,7 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
         TextButton(onClick = { ordersVm.load(); vendorsVm.load() }) { Text(t("Refresh", "تحديث")) }
     }) { padding ->
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.padding(padding)) {
-            item { SectionTitle("Favourite vendors") }
+            item { SectionTitle(stringResource(R.string.quick_favourite_vendors)) }
             item {
                 StateContent(vendorsVm) { vendors ->
                     val saved = vendors.filter { savedIds.contains(it.id) }
@@ -79,7 +81,7 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
                     }
                 }
             }
-            item { SectionTitle("All vendors") }
+            item { SectionTitle(stringResource(R.string.quick_all_vendors)) }
             item {
                 StateContent(vendorsVm) { vendors ->
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -96,7 +98,7 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
                     }
                 }
             }
-            item { SectionTitle("Your past orders") }
+            item { SectionTitle(stringResource(R.string.quick_past_orders)) }
             item {
                 StateContent(ordersVm) { orders ->
                     if (orders.isEmpty()) Text(t("No past orders yet.", "مفيش طلبات سابقة لسه."), color = MaterialTheme.colorScheme.onSurfaceVariant)

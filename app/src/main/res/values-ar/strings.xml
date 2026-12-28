@@ -404,4 +404,18 @@
     <string name="export_orders_pdf">كل الطلبات (PDF)</string>
     <string name="export_orders_csv">كل الطلبات (CSV)</string>
     <string name="export_failed">التقرير مانزلش</string>
+    <string name="quick_favourite_vendors">الموردون المفضلون</string>
+    <string name="quick_all_vendors">كل الموردين</string>
+    <string name="quick_past_orders">طلباتك السابقة</string>
+    <string name="buffet_my_bookings">حجوزاتي</string>
+    <string name="buffet_open_sessions">الجلسات المفتوحة</string>
+    <string name="driver_no_deliveries">لا توجد توصيلات مسندة إليك</string>
+    <string name="admin_empty_buffets">لا توجد جلسات بوفيه بعد</string>
+    <string name="admin_empty_departments">لا يوجد نشاط للأقسام</string>
+    <string name="admin_empty_vendors">لا يوجد نشاط للموردين</string>
+    <string name="admin_empty_polls">لا توجد استطلاعات نشطة</string>
+    <string name="admin_empty_recurring">لا توجد طلبات متكررة</string>
+    <string name="admin_empty_deliveries">لا توجد طلبات في انتظار التوصيل</string>
+    <string name="admin_empty_settlements">لا توجد تسويات نقدية أو رواتب معلقة</string>
+    <string name="admin_empty_audit">لا توجد أحداث في سجل التدقيق</string>
 </resources>
