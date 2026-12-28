@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.delivery
 
+import com.app.mealflow.R
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -63,14 +64,14 @@ class DriverLocationService : Service(), LocationListener {
     }
     private fun createChannel(){
         if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O){
-            val channel=NotificationChannel(CHANNEL_ID,"Driver live location",NotificationManager.IMPORTANCE_LOW)
+            val channel=NotificationChannel(CHANNEL_ID,getString(R.string.driver_channel_name),NotificationManager.IMPORTANCE_LOW)
             (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
         }
     }
     private fun notification(): Notification = NotificationCompat.Builder(this,CHANNEL_ID)
         .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-        .setContentTitle("MealFlow delivery tracking")
-        .setContentText("Sharing your location while you are on an active delivery")
+        .setContentTitle(getString(R.string.driver_notif_title))
+        .setContentText(getString(R.string.driver_notif_text))
         .setOngoing(true).build()
     companion object{
         const val ACTION_START="com.app.mealflow.delivery.START_LOCATION"

@@ -427,4 +427,7 @@
     <string name="admin_empty_deliveries">No orders awaiting delivery</string>
     <string name="admin_empty_settlements">No pending cash or payroll settlements</string>
     <string name="admin_empty_audit">No audit events</string>
+    <string name="driver_channel_name">Driver location</string>
+    <string name="driver_notif_title">MealFlow delivery tracking</string>
+    <string name="driver_notif_text">Sharing your location while you are on an active delivery</string>
 </resources>
