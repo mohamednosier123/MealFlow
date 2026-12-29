@@ -32,6 +32,12 @@ fun localized(ar: String?, en: String?, combined: String? = null): String {
 }
 
 fun VendorDto.displayName(): String = localized(nameAr, nameEn, name)
+
+/** The vendor's own words in the reader's language, falling back to whatever single description the server has. */
+fun VendorDto.displayDescription(): String? {
+    if (descriptionAr.isNullOrBlank() && descriptionEn.isNullOrBlank()) return description?.takeUnless { it.isBlank() }
+    return localized(descriptionAr, descriptionEn, description).takeUnless { it.isBlank() } ?: description
+}
 fun MenuItemDto.displayName(): String = localized(nameAr, nameEn, name)
 fun MenuCategoryDto.displayName(): String = localized(nameAr, nameEn, name)
 fun CategoryDto.displayName(): String = localized(nameAr, nameEn, name)

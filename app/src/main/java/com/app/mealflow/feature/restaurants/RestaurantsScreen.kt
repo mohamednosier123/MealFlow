@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.restaurants
 
+import com.app.mealflow.core.ui.displayDescription
 import com.app.mealflow.core.ui.displayName
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -90,7 +91,7 @@ private fun VendorCard(v: VendorDto, onClick: () -> Unit) {
                 if (v.type == "COFFEE_SHOP") MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
             )
         }
-        v.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
+        v.displayDescription()?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
         Text(stringResource(R.string.delivery_fee_label, v.deliveryFee.label()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
         if (!v.active) Text(stringResource(R.string.unavailable), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
     }

@@ -58,6 +58,8 @@ data class VendorDto(
     val nameEn: String? = null,
     val type: String,
     val description: String? = null,
+    val descriptionAr: String? = null,
+    val descriptionEn: String? = null,
     val deliveryFee: MoneyDto,
     val active: Boolean = true,
     val imageUrl: String? = null,
