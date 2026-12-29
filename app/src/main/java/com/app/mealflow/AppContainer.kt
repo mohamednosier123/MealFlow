@@ -49,11 +49,30 @@ class AppContainer(context: Context) {
     val sessionStore = SessionStore(context.applicationContext)
     val catalogCache = CatalogCache(context.applicationContext)
 
+    private companion object { const val SLOW_CALL_MS = 15_000L }
+
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
-    private val refreshClient = OkHttpClient.Builder().build()
+    // A cold host takes about twenty seconds to answer its first request. The old 15-second call timeout turned
+    // that into an error the person could only retry; 60 seconds lets it finish. Calls slower than the old limit are
+    // still logged, so a genuinely slow server stays visible instead of being papered over.
+    private val refreshClient = OkHttpClient.Builder()
+        .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
     private val refreshLock = Any()
     private val okHttp = OkHttpClient.Builder()
+        .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+        .addInterceptor { chain ->
+            val started = android.os.SystemClock.elapsedRealtime()
+            val response = chain.proceed(chain.request())
+            val took = android.os.SystemClock.elapsedRealtime() - started
+            if (took > SLOW_CALL_MS) android.util.Log.w("MealFlowNet", "slow call ${took}ms ${response.request.url.encodedPath}")
+            response
+        }
         .addInterceptor { chain ->
             val original = chain.request()
             val custom = runBlocking { sessionStore.serverUrl.first() }?.toHttpUrlOrNull()
