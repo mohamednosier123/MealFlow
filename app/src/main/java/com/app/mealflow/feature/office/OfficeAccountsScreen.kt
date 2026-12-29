@@ -1,0 +1,115 @@
+package com.app.mealflow.feature.office
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import com.app.mealflow.AppContainer
+import com.app.mealflow.core.network.OfficeAccountRowDto
+import com.app.mealflow.core.ui.EmptyView
+import com.app.mealflow.core.ui.FormField
+import com.app.mealflow.core.ui.LabeledRow
+import com.app.mealflow.core.ui.ScreenScaffold
+import com.app.mealflow.core.ui.SectionCard
+import com.app.mealflow.core.ui.SectionTitle
+import com.app.mealflow.core.ui.Spacing
+import com.app.mealflow.core.ui.StateContent
+import com.app.mealflow.core.ui.rememberActions
+import com.app.mealflow.core.ui.rememberLoader
+import com.app.mealflow.core.ui.t
+import java.util.UUID
+
+/**
+ * Every employee's pantry account for the administrator: what he owes, what he paid, and a place to record the money
+ * when it arrives. Kept separate from the meal wallet, which is the company allowance, and from the office boy's own
+ * credit ledger, which is the office boy's money.
+ */
+@Composable
+fun OfficeAccountsScreen(container: AppContainer, onBack: () -> Unit) {
+    val vm = rememberLoader("office-accounts") { container.office.accounts() }
+    var open by remember { mutableStateOf<OfficeAccountRowDto?>(null) }
+    ScreenScaffold(title = t("Employee accounts", "حسابات الموظفين"), onBack = onBack) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { rows ->
+            if (rows.isEmpty()) EmptyView(t("Nobody owes the pantry anything.", "محدش عليه حاجة للمكتب."))
+            else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                items(rows, key = { it.employeeId }) { row ->
+                    SectionCard(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(row.fullName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Text(egp(row.balance), style = MaterialTheme.typography.titleMedium)
+                        }
+                        if (row.overdue > 0.0) Text(t("Late ", "متأخر ") + egp(row.overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { open = row }) { Text(t("Open the account", "افتح الحساب")) }
+                    }
+                }
+            }
+        }
+    }
+    open?.let { row ->
+        AccountDialog(container, row, onDismiss = { open = null }, onPaid = { vm.load() })
+    }
+}
+
+@Composable
+private fun AccountDialog(container: AppContainer, row: OfficeAccountRowDto, onDismiss: () -> Unit, onPaid: () -> Unit) {
+    val account = rememberLoader("office-account-${row.employeeId}") { container.office.employeeAccount(row.employeeId) }
+    val statement = rememberLoader("office-statement-${row.employeeId}") { container.office.employeeStatement(row.employeeId, "MONTHLY") }
+    val actions = rememberActions()
+    var amount by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(row.fullName) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                StateContent(account) { a ->
+                    LabeledRow(t("Owed", "عليه"), egp(a.balance), emphasized = true)
+                    LabeledRow(t("Paid", "دفع"), egp(a.totalPaid))
+                    LabeledRow(t("Purchases", "مشتريات"), egp(a.totalPurchases))
+                    LabeledRow(t("Refunded", "مرتجع"), egp(a.totalRefunded))
+                    a.creditLimit?.let { LabeledRow(t("Credit limit", "حد الائتمان"), egp(it)) }
+                }
+                StateContent(statement) { s ->
+                    SectionTitle(t("Statement", "كشف الحساب") + " · " + s.start + " → " + s.end)
+                    LabeledRow(t("Opening", "رصيد أول"), egp(s.openingBalance))
+                    LabeledRow(t("Charges", "مستحق"), egp(s.charges))
+                    LabeledRow(t("Payments", "مدفوع"), egp(s.payments))
+                    LabeledRow(t("Closing", "رصيد آخر"), egp(s.closingBalance), emphasized = true)
+                    s.entries.take(20).forEach { e -> LabeledRow((e.memo ?: e.kind) + " · " + e.at.take(10), egp(e.amount)) }
+                }
+                FormField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, t("Amount received (EGP)", "المبلغ المستلم (جنيه)"), keyboard = KeyboardType.Number)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = (amount.toDoubleOrNull() ?: 0.0) > 0.0,
+                onClick = {
+                    val value = amount.toDouble()
+                    actions.run(onSuccess = { amount = ""; account.load(); statement.load(); onPaid() }) {
+                        container.office.collect(row.employeeId, value, "CASH", null, UUID.randomUUID().toString())
+                    }
+                },
+            ) { Text(t("Record the payment", "تسجيل الدفعة")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Close", "إغلاق")) } },
+    )
+}

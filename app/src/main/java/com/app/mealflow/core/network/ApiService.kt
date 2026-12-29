@@ -216,6 +216,8 @@ interface ApiService {
     @POST("api/v1/office/provider/requests/{id}/ready") suspend fun providerReady(@Path("id") id: String, @Body request: OfficeReadyRequest): OfficeRequestDto
     @POST("api/v1/office/provider/requests/{id}/{action}") suspend fun providerRequestAction(@Path("id") id: String, @Path("action") action: String): OfficeRequestDto
     @GET("api/v1/office/provider/accounts") suspend fun providerOfficeAccounts(): List<OfficeAccountRowDto>
+    @GET("api/v1/office/accounts/{employeeId}") suspend fun officeEmployeeAccount(@Path("employeeId") employeeId: String): OfficeAccountDto
+    @GET("api/v1/office/accounts/{employeeId}/statements") suspend fun officeEmployeeStatement(@Path("employeeId") employeeId: String, @Query("period") period: String): OfficeStatementDto
     @POST("api/v1/office/accounts/{employeeId}/payments") suspend fun collectOfficePayment(@Path("employeeId") employeeId: String, @Body request: OfficePaymentRequest): OfficePaymentResultDto
     @GET("api/v1/office/provider/performance") suspend fun officePerformance(): OfficePerformanceDto
     @GET("api/v1/office/admin/providers") suspend fun officeProviders(): List<OfficeProviderDto>
