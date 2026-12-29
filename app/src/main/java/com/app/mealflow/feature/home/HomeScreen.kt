@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.home
 
+import com.app.mealflow.core.ui.localizedName
 import com.app.mealflow.feature.restaurants.dietTagLabel
 import com.app.mealflow.core.ui.latin
 import androidx.compose.foundation.layout.Arrangement
@@ -112,8 +113,8 @@ fun HomeScreen(
                                     SectionCard {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Column(Modifier.weight(1f)) {
-                                                Text(item.itemName, style = MaterialTheme.typography.titleMedium)
-                                                Text(item.vendorName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text(item.itemName.localizedName(), style = MaterialTheme.typography.titleMedium)
+                                                Text(item.vendorName.localizedName(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
                                             StatusChip("${com.app.mealflow.core.ui.money(item.price.toString())} " + stringResource(R.string.currency_egp), MaterialTheme.colorScheme.primary)
                                         }
