@@ -1,6 +1,8 @@
 package com.app.mealflow.feature.profile
 
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,18 +75,38 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                         SectionCard {
                             Text(t("Food & nutrition preferences", "تفضيلات الأكل والتغذية"),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
                             StateContent(foodPrefsVm) { pref ->
-                                var diets by remember(pref) { mutableStateOf(pref.dietaryTags.joinToString(", ")) }
-                                var allergens by remember(pref) { mutableStateOf(pref.excludedAllergens.joinToString(", ")) }
+                                var diets by remember(pref) { mutableStateOf(pref.dietaryTags.map { it.lowercase() }.toSet()) }
+                                var allergens by remember(pref) { mutableStateOf(pref.excludedAllergens.map { it.lowercase() }.toSet()) }
                                 var target by remember(pref) { mutableStateOf(pref.dailyCalorieTarget?.toString().orEmpty()) }
                                 Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                                    OutlinedTextField(diets,{diets=it},label={Text(t("Dietary tags (e.g. vegetarian, halal)", "وسوم الأكل (نباتي، حلال)"))},modifier=Modifier.fillMaxWidth())
-                                    OutlinedTextField(allergens,{allergens=it},label={Text(t("Avoid allergens (e.g. peanuts, dairy)", "تجنّب (مكسرات، ألبان)"))},modifier=Modifier.fillMaxWidth())
+                                    // Fixed choices, because the menu's tags are a fixed vocabulary: free text only ever
+                                    // produced typos that matched nothing, so the person thought they were protected.
+                                    Text(t("What you eat", "بتاكل إيه"), style=MaterialTheme.typography.labelLarge)
+                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                        DIET_CHOICES.forEach { choice ->
+                                            FilterChip(
+                                                selected = choice.tag in diets,
+                                                onClick = { diets = if (choice.tag in diets) diets - choice.tag else diets + choice.tag },
+                                                label = { Text(t(choice.en, choice.ar)) },
+                                            )
+                                        }
+                                    }
+                                    Text(t("What you avoid", "بتتجنب إيه"), style=MaterialTheme.typography.labelLarge)
+                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                        ALLERGEN_CHOICES.forEach { choice ->
+                                            FilterChip(
+                                                selected = choice.tag in allergens,
+                                                onClick = { allergens = if (choice.tag in allergens) allergens - choice.tag else allergens + choice.tag },
+                                                label = { Text(t(choice.en, choice.ar)) },
+                                            )
+                                        }
+                                    }
                                     OutlinedTextField(target,{target=it.filter(Char::isDigit)},label={Text(t("Daily calorie target (optional)", "هدف السعرات اليومي (اختياري)"))},modifier=Modifier.fillMaxWidth())
                                     Button(onClick={
                                         actions.run(onSuccess={foodPrefsVm.load()}) {
                                             container.nutrition.updatePreferences(FoodPreferencesRequest(
-                                                diets.split(",").map{it.trim().lowercase()}.filter{it.isNotBlank()},
-                                                allergens.split(",").map{it.trim().lowercase()}.filter{it.isNotBlank()},
+                                                diets.toList().sorted(),
+                                                allergens.toList().sorted(),
                                                 target.toIntOrNull()
                                             ))
                                         }
@@ -164,3 +186,27 @@ fun ProfileScreen(container: AppContainer, session: Session) {
 private fun setLanguage(tag: String) {
     AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
 }
+
+/** One fixed choice: the tag the menu uses, and what to call it on screen. */
+private data class DietChoice(val tag: String, val en: String, val ar: String)
+
+// The same vocabulary the nutrition data uses (vegetarian, vegan, high-fiber; gluten, egg, dairy) plus the common
+// allergens a person would look for. Anything not in the data simply never matches, which is honest.
+private val DIET_CHOICES = listOf(
+    DietChoice("vegetarian", "Vegetarian", "نباتي"),
+    DietChoice("vegan", "Vegan", "نباتي صرف"),
+    DietChoice("high-fiber", "High fiber", "ألياف عالية"),
+    DietChoice("halal", "Halal", "حلال"),
+)
+
+private val ALLERGEN_CHOICES = listOf(
+    DietChoice("gluten", "Gluten", "جلوتين"),
+    DietChoice("dairy", "Dairy", "ألبان"),
+    DietChoice("egg", "Egg", "بيض"),
+    DietChoice("peanut", "Peanut", "فول سوداني"),
+    DietChoice("nuts", "Tree nuts", "مكسرات"),
+    DietChoice("sesame", "Sesame", "سمسم"),
+    DietChoice("soy", "Soy", "صويا"),
+    DietChoice("fish", "Fish", "سمك"),
+    DietChoice("shellfish", "Shellfish", "قشريات"),
+)
