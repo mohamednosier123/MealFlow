@@ -412,6 +412,7 @@ private fun AddProductDialog(container: AppContainer, onDismiss: () -> Unit, onC
     var stock by remember { mutableStateOf("0") }
     var minimum by remember { mutableStateOf("0") }
     var madeToOrder by remember { mutableStateOf(false) }
+    var free by remember { mutableStateOf(false) }
     var category by remember { mutableStateOf<String?>(null) }
     val list = (state as? com.app.mealflow.core.ui.UiState.Success)?.data.orEmpty()
     AlertDialog(
@@ -427,11 +428,13 @@ private fun AddProductDialog(container: AppContainer, onDismiss: () -> Unit, onC
                 FormField(stock, { stock = it.filter(Char::isDigit) }, t("Units in stock", "الوحدات المتاحة"), keyboard = KeyboardType.Number)
                 FormField(minimum, { minimum = it.filter(Char::isDigit) }, t("Low-stock alert at", "تنبيه المخزون عند"), keyboard = KeyboardType.Number)
                 Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = madeToOrder, onCheckedChange = { madeToOrder = it }); Text(t("Made to order (no stock limit)", "بيتجهز عند الطلب (من غير حد مخزون)"), modifier = Modifier.padding(start = Spacing.xs)) }
+                // a free product is the company's: it never reaches the employee's tab
+                Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = free, onCheckedChange = { free = it }); Text(t("Free - the company covers it", "مجاني - الشركة بتتحملها"), modifier = Modifier.padding(start = Spacing.xs)) }
             }
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank() && category != null && (price.toDoubleOrNull() ?: -1.0) >= 0, onClick = {
-                onConfirm(OfficeProductRequest(category!!, name.trim(), price.toDouble(), stock.toIntOrNull() ?: 0, minimum.toIntOrNull() ?: 0, madeToOrder))
+                onConfirm(OfficeProductRequest(category!!, name.trim(), price.toDouble(), stock.toIntOrNull() ?: 0, minimum.toIntOrNull() ?: 0, madeToOrder, free))
             }) { Text(t("Add", "إضافة")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Back", "رجوع")) } },
