@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ميل فلو</string>
+    <string name="app_name">لوازمنا</string>
     <string name="currency_egp">ج.م</string>
 
     <string name="retry">إعادة المحاولة</string>
@@ -420,7 +420,7 @@
     <string name="admin_empty_settlements">لا توجد تسويات نقدية أو رواتب معلقة</string>
     <string name="admin_empty_audit">لا توجد أحداث في سجل التدقيق</string>
     <string name="driver_channel_name">موقع المندوب</string>
-    <string name="driver_notif_title">تتبع التوصيل في MealFlow</string>
+    <string name="driver_notif_title">تتبع التوصيل في لوازمنا</string>
     <string name="driver_notif_text">جارٍ مشاركة موقعك أثناء توصيل نشط</string>
     <string name="err_no_internet">مفيش إنترنت على الموبايل. شغّل البيانات أو الواي فاي وحاول تاني.</string>
     <string name="err_bad_address">عنوان الخادم غلط أو الخادم مش شغال. اخرج وراجع العنوان.</string>
