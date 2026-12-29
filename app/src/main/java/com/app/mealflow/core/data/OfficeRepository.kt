@@ -50,6 +50,23 @@ class OfficeRepository(private val api: ApiService) {
     suspend fun settleReimbursement(id: String) = api.settleOfficeReimbursement(id)
     suspend fun platformFees(from: String? = null, to: String? = null) = api.officePlatformFees(from, to)
     suspend fun report(from: String? = null, to: String? = null) = api.officeReport(from, to)
+
+    // ---- onboarding by spreadsheet
+    suspend fun previewProductImport(r: com.app.mealflow.core.network.OfficeImportFileRequest) = api.previewProductsImport(r)
+    suspend fun commitProductImport(r: com.app.mealflow.core.network.OfficeImportFileRequest) = api.commitProductsImport(r)
+    suspend fun previewEmployeeImport(r: com.app.mealflow.core.network.OfficeImportFileRequest) = api.previewEmployeesImport(r)
+    suspend fun commitEmployeeImport(r: com.app.mealflow.core.network.OfficeImportFileRequest) = api.commitEmployeesImport(r)
+
+    // ---- maintenance: a procurement flow for the company, admin only
+    suspend fun maintenance(status: String? = null) = api.maintenanceRequests(status)
+    suspend fun createMaintenance(r: com.app.mealflow.core.network.MaintenanceCreateRequest) = api.createMaintenance(r)
+    suspend fun maintenanceVendor(id: String, vendorName: String) = api.maintenanceVendor(id, com.app.mealflow.core.network.MaintenanceVendorRequest(vendorName))
+    suspend fun maintenanceQuote(id: String, amount: Double, note: String?) = api.maintenanceQuote(id, com.app.mealflow.core.network.MaintenanceQuoteRequest(amount, note?.ifBlank { null }))
+    suspend fun maintenanceApprove(id: String) = api.maintenanceApprove(id)
+    suspend fun maintenanceSchedule(id: String, at: String) = api.maintenanceSchedule(id, com.app.mealflow.core.network.MaintenanceScheduleRequest(at))
+    suspend fun maintenanceDone(id: String, photoUrl: String?) = api.maintenanceDone(id, com.app.mealflow.core.network.MaintenanceCompleteRequest(photoUrl?.ifBlank { null }))
+    suspend fun maintenanceConfirm(id: String) = api.maintenanceConfirm(id)
+    suspend fun maintenancePaid(id: String) = api.maintenancePaid(id)
     suspend fun deliverWithHandover(id: String, photoUrl: String?, collected: Double?) = api.providerDeliverOrder(id, OfficeHandoverRequest(photoUrl?.ifBlank { null }, collected))
     suspend fun closeRequest(id: String, reason: String?) = api.closeOfficeRequest(id, OfficeReasonRequest(reason?.ifBlank { null }))
     suspend fun markRequestFree(id: String) = api.markOfficeRequestFree(id)
