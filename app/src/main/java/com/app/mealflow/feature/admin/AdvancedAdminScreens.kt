@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.admin
 
+import com.app.mealflow.core.ui.tx
 import com.app.mealflow.core.ui.money
 import com.app.mealflow.core.ui.latin
 import androidx.compose.foundation.clickable
@@ -64,7 +65,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
                 com.app.mealflow.core.ui.DateTimeField(end,{end=it},"End")
                 OutlinedTextField(capacity,{capacity=it},label={Text(t("Capacity", "السعة"))})
             }}, confirmButton={TextButton(enabled=vendorId.isNotBlank()&&name.isNotBlank()&&capacity.toIntOrNull()!=null,onClick={
-                actions.run(onSuccess={create=false;vm.load();toast("Buffet created")}) {
+                actions.run(onSuccess={create=false;vm.load();toast(tx("Buffet created", "تم إنشاء البوفيه"))}) {
                     container.buffets.create(CreateBuffetRequest(vendorId,name,description.takeIf{it.isNotBlank()},start,end,capacity.toInt()))
                 }
             }){Text(t("Create", "إضافة"))}}, dismissButton={TextButton(onClick={create=false}){Text(t("Cancel", "إلغاء"))}})
@@ -97,7 +98,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
                 OutlinedTextField(quantity,{quantity=it},label={Text(t("Quantity", "الكمية"))})
             }
         }, confirmButton={TextButton(enabled=itemName.isNotBlank()&&itemPrice.toDoubleOrNull()!=null&&quantity.toIntOrNull()!=null&&(selectedStock.isBlank()||perPerson.toDoubleOrNull()?.let{it>0}==true),onClick={
-            actions.run(onSuccess={itemName="";itemVm.load();toast("Item added")}) {
+            actions.run(onSuccess={itemName="";itemVm.load();toast(tx("Item added", "تمت إضافة الصنف"))}) {
                 container.buffets.addItem(session.id,CreateBuffetItemRequest(itemName,price=itemPrice.toDouble(),quantity=quantity.toInt(),
                     stockItemId=selectedStock.takeIf{it.isNotBlank()},perPersonQuantity=if(selectedStock.isNotBlank()) perPerson.toDoubleOrNull() else null))
             }
@@ -223,9 +224,9 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                         SectionCard {
                             Text(reservation.sessionName,style=MaterialTheme.typography.titleMedium)
                             Text("${reservation.headCount} people · ${reservation.startsAt}")
-                            Text("Charge: ${reservation.chargeAmount} EGP",style=MaterialTheme.typography.bodySmall)
+                            Text(tx("Charge: ", "الرسوم: ") + "${reservation.chargeAmount} EGP",style=MaterialTheme.typography.bodySmall)
                             TextButton(onClick={
-                                actions.run(onSuccess={myReservationsVm.load();buffetsVm.load();toast("Reservation cancelled")}) {
+                                actions.run(onSuccess={myReservationsVm.load();buffetsVm.load();toast(tx("Reservation cancelled", "تم إلغاء الحجز"))}) {
                                     container.buffets.cancelReservation(reservation.sessionId,reservation.id)
                                 }
                             }){Text(t("Cancel reservation", "إلغاء الحجز"))}
@@ -242,11 +243,11 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                         var people by rememberSaveable(buffet.id) { mutableStateOf("1") }
                         SectionCard {
                             Text(buffet.name,style=MaterialTheme.typography.titleMedium)
-                            Text("Capacity: ${buffet.capacity} · ${buffet.startsAt}",style=MaterialTheme.typography.bodySmall)
+                            Text(tx("Capacity: ", "السعة: ") + "${buffet.capacity} · ${buffet.startsAt}",style=MaterialTheme.typography.bodySmall)
                             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                                 OutlinedTextField(people,{people=it.filter(Char::isDigit)},label={Text(t("People", "عدد الأفراد"))},modifier=Modifier.weight(1f))
                                 TextButton(enabled=people.toIntOrNull()?.let{it>0}==true,onClick={
-                                    actions.run(onSuccess={buffetsVm.load();myReservationsVm.load();toast("Buffet reserved")}) {
+                                    actions.run(onSuccess={buffetsVm.load();myReservationsVm.load();toast(tx("Buffet reserved", "تم حجز البوفيه"))}) {
                                         container.buffets.reserve(buffet.id,people.toInt())
                                     }
                                 }) { Text(t("Reserve", "احجز")) }
@@ -265,8 +266,8 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                             Text("${poll.status} · closes ${poll.closesAt}",style=MaterialTheme.typography.bodySmall)
                             poll.options.forEach { option ->
                                 TextButton(onClick={
-                                    actions.run(onSuccess={toast("Vote saved")}) { container.reporting.vote(poll.id,option) }
-                                }) { Text("Vote: $option") }
+                                    actions.run(onSuccess={toast(tx("Vote saved", "تم حفظ التصويت"))}) { container.reporting.vote(poll.id,option) }
+                                }) { Text(tx("Vote: ", "تصويت: ") + option) }
                             }
                         }
                     }
@@ -279,10 +280,10 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                     items(schedules,key={it.id}) { schedule ->
                         SectionCard {
                             Text("${schedule.scheduleKind} · ${schedule.localTime}",style=MaterialTheme.typography.titleMedium)
-                            Text("Next run: ${schedule.nextRunAt ?: "Not scheduled"}",style=MaterialTheme.typography.bodySmall)
-                            Text("Status: ${if(schedule.active) "Active" else "Paused"}")
+                            Text(tx("Next run: ", "التشغيل الجاي: ") + (schedule.nextRunAt ?: tx("Not scheduled", "غير مجدول")),style=MaterialTheme.typography.bodySmall)
+                            Text(tx("Status: ", "الحالة: ") + (if (schedule.active) tx("Active", "شغال") else tx("Paused", "موقوف")))
                             if(schedule.active) TextButton(onClick={
-                                actions.run(onSuccess={recurringVm.load();toast("Schedule paused")}) { container.reporting.deactivateRecurring(schedule.id) }
+                                actions.run(onSuccess={recurringVm.load();toast(tx("Schedule paused", "تم إيقاف الجدول"))}) { container.reporting.deactivateRecurring(schedule.id) }
                             }){Text(t("Pause schedule", "إيقاف الجدولة"))}
                         }
                     }
@@ -304,7 +305,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                 com.app.mealflow.core.ui.DateTimeField(closesAt,{closesAt=it},"Closes at")
             }
         },confirmButton={TextButton(enabled=vendorId.isNotBlank()&&title.isNotBlank()&&options.split(",").filter{it.isNotBlank()}.size>=2,onClick={
-            actions.run(onSuccess={createPoll=false;pollsVm.load();toast("Poll created")}) {
+            actions.run(onSuccess={createPoll=false;pollsVm.load();toast(tx("Poll created", "تم إنشاء الاستطلاع"))}) {
                 container.reporting.createPoll(CreateTeamPollRequest(vendorId,title,options.split(",").map{it.trim()}.filter{it.isNotBlank()},closesAt))
             }
         }){Text(t("Create", "إضافة"))}},dismissButton={TextButton(onClick={createPoll=false}){Text(t("Cancel", "إلغاء"))}})
@@ -324,7 +325,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                 OutlinedTextField(payload,{payload=it},label={Text(t("Order payload JSON", "بيانات الطلب JSON"))},minLines=4)
             }
         },confirmButton={TextButton(enabled=vendorId.isNotBlank()&&time.matches(Regex("\\d{2}:\\d{2}"))&&payload.contains("lines"),onClick={
-            actions.run(onSuccess={createRecurring=false;recurringVm.load();toast("Recurring order scheduled")}) {
+            actions.run(onSuccess={createRecurring=false;recurringVm.load();toast(tx("Recurring order scheduled", "تم جدولة الطلب المتكرر"))}) {
                 container.reporting.createRecurring(CreateRecurringOrderRequest(vendorId,kind,days.split(",").mapNotNull{it.trim().toIntOrNull()},time,payload))
             }
         }){Text(t("Schedule", "جدولة"))}},dismissButton={TextButton(onClick={createRecurring=false}){Text(t("Cancel", "إلغاء"))}})
@@ -348,7 +349,7 @@ fun AdminDeliveriesScreen(container: AppContainer,onBack:()->Unit) {
                 items(candidates,key={it.id}) { order ->
                     SectionCard {
                         Text("${order.vendorName} · ${order.employeeName}",style=MaterialTheme.typography.titleMedium)
-                        Text("Order ${order.id.take(8)} · ${order.status}")
+                        Text(tx("Order ", "طلب ") + "${order.id.take(8)} · ${order.status}")
                         TextButton(onClick={selectedOrder=order}) { Text(t("Assign driver", "إسناد سواق")) }
                     }
                 }
@@ -369,7 +370,7 @@ fun AdminDeliveriesScreen(container: AppContainer,onBack:()->Unit) {
                 }
             }
         },confirmButton={TextButton(enabled=driverUserId.isNotBlank(),onClick={
-            actions.run(onSuccess={selectedOrder=null;ordersVm.load();toast("Driver assigned")}) {
+            actions.run(onSuccess={selectedOrder=null;ordersVm.load();toast(tx("Driver assigned", "تم تعيين السواق"))}) {
                 container.delivery.assign(order.id,driverUserId)
             }
         }){Text(t("Assign", "إسناد"))}},dismissButton={TextButton(onClick={selectedOrder=null}){Text(t("Cancel", "إلغاء"))}})
@@ -392,10 +393,10 @@ fun AdminPaymentsScreen(container: AppContainer,onBack:()->Unit) {
                         Text(payment.employeeName,style=MaterialTheme.typography.titleMedium)
                         Text(payment.employeeEmail,style=MaterialTheme.typography.bodySmall)
                         Text("${payment.provider} · ${payment.amount} EGP")
-                        Text("Order ${payment.orderId.take(8)} · ${payment.status}",style=MaterialTheme.typography.bodySmall)
+                        Text(tx("Order ", "طلب ") + "${payment.orderId.take(8)} · ${payment.status}",style=MaterialTheme.typography.bodySmall)
                         OutlinedTextField(reference,{reference=it},label={Text(t("Settlement reference", "مرجع التسوية"))},modifier=Modifier.fillMaxWidth())
                         Button(enabled=reference.isNotBlank(),onClick={
-                            actions.run(onSuccess={vm.load();toast("Settlement posted to employee ledger")}) {
+                            actions.run(onSuccess={vm.load();toast(tx("Settlement posted to employee ledger", "تم ترحيل التسوية على حساب الموظف"))}) {
                                 container.payments.confirm(payment.id,reference)
                             }
                         },modifier=Modifier.fillMaxWidth()){Text(t("Confirm settlement", "تأكيد التسوية"))}
@@ -486,7 +487,7 @@ fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
                         LabeledRow("%", p.commission)
                         LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), p.net, emphasized = true)
                         Button(enabled = p.orderCount > 0, modifier = Modifier.fillMaxWidth(), onClick = {
-                            actions.run(onSuccess = { preview = null; vm.load(); toast("OK") }) { container.payments.createVendorSettlement(vendorId, from, to, rate()) }
+                            actions.run(onSuccess = { preview = null; vm.load(); toast(tx("Done", "تم")) }) { container.payments.createVendorSettlement(vendorId, from, to, rate()) }
                         }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_create)) }
                     }
                 }
@@ -568,7 +569,7 @@ fun AdminDeliveryLocationScreen(container: AppContainer, onBack: () -> Unit) {
             FormField(lng, { lng = it }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.delivery_lng), keyboard = androidx.compose.ui.text.input.KeyboardType.Decimal)
             FormField(label, { label = it }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.delivery_label))
             Button(enabled = ok, modifier = Modifier.fillMaxWidth(), onClick = {
-                actions.run(onSuccess = { toast("OK"); onBack() }) { container.delivery.setDestination(lat.toDouble(), lng.toDouble(), label) }
+                actions.run(onSuccess = { toast(tx("Done", "تم")); onBack() }) { container.delivery.setDestination(lat.toDouble(), lng.toDouble(), label) }
             }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.save)) }
         }
     }

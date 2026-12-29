@@ -171,10 +171,12 @@ fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
     HeroCard {
         Text(stringResource(if (credit) R.string.outstanding_credit else R.string.outstanding), style = MaterialTheme.typography.labelLarge)
         Text(w.outstanding.label().removePrefix("-"), style = MaterialTheme.typography.displaySmall)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Stat(stringResource(R.string.spending), w.totalSpending.label(), Modifier.weight(1f), labelLines = 2)
-            Stat(stringResource(R.string.paid), w.amountPaid.label(), Modifier.weight(1f), labelLines = 2)
-            Stat(stringResource(R.string.company_pays), w.companyContributions.label(), Modifier.weight(1f), labelLines = 2)
+        // One fact per line. Three columns on a phone squeezed the labels into each other, and a number a person
+        // cannot read is worse than a number further down the card.
+        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            LabeledRow(stringResource(R.string.spending), w.totalSpending.label())
+            LabeledRow(stringResource(R.string.paid), w.amountPaid.label())
+            LabeledRow(stringResource(R.string.company_pays), w.companyContributions.label())
         }
         AllowanceBar(R.string.allowance_month_left, w.remainingMonthlyAllowance, w.monthlyAllowance)
         if (w.remainingDailyAllowance != null) LabeledRow(stringResource(R.string.allowance_day_left), w.remainingDailyAllowance.label())

@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.admin
 
+import com.app.mealflow.core.ui.tx
 import com.app.mealflow.core.ui.displayName
 
 import androidx.compose.foundation.clickable
@@ -519,7 +520,7 @@ fun AdminMenuScreen(vendorId: String, container: AppContainer, onBack: () -> Uni
         var allergens by rememberSaveable(item.id) { mutableStateOf("") }
         FormDialog("Nutrition · ${item.name}", "Save", calories.toIntOrNull()!=null&&protein.toDoubleOrNull()!=null&&carbs.toDoubleOrNull()!=null&&fat.toDoubleOrNull()!=null&&fiber.toDoubleOrNull()!=null,
             {nutritionEditing=null}, {
-                actions.run(onSuccess={nutritionEditing=null;toast("Nutrition saved")}) {
+                actions.run(onSuccess={nutritionEditing=null;toast(tx("Nutrition saved", "تم حفظ القيم الغذائية"))}) {
                     container.nutrition.updateNutrition(item.id,NutritionRequest(
                         calories.toInt(),protein.toDouble(),carbs.toDouble(),fat.toDouble(),fiber.toDouble(),serving,
                         tags.split(",").map{it.trim().lowercase()}.filter{it.isNotBlank()},
@@ -732,7 +733,7 @@ fun AdminInventoryScreen(container: AppContainer, onBack: () -> Unit) {
                             Checkbox(checked=selected.containsKey(stock.id),onCheckedChange={checked->if(checked)selected[stock.id]="1" else selected.remove(stock.id)})
                             Column(Modifier.weight(1f)){
                                 Text(stock.name,style=MaterialTheme.typography.bodyMedium)
-                                Text("Available ${stock.available} ${stock.unit}",style=MaterialTheme.typography.labelSmall)
+                                Text(tx("Available ", "المتاح: ") + "${stock.available} ${stock.unit}",style=MaterialTheme.typography.labelSmall)
                             }
                             if(selected.containsKey(stock.id)) FormField(selected[stock.id]?:"1",{selected[stock.id]=it},"Qty/${stock.unit}",keyboard=KeyboardType.Decimal)
                         }
@@ -740,7 +741,7 @@ fun AdminInventoryScreen(container: AppContainer, onBack: () -> Unit) {
                 }
             }
         },confirmButton={TextButton(enabled=menuItemId.isNotBlank()&&selected.isNotEmpty()&&selected.values.all{it.toDoubleOrNull()?.let{q->q>0}==true},onClick={
-            actions.run(onSuccess={showRecipe=false;toast("Recipe saved")}){
+            actions.run(onSuccess={showRecipe=false;toast(tx("Recipe saved", "تم حفظ الوصفة"))}){
                 container.inventory.saveRecipe(vendorId,menuItemId.trim(),selected.map{(id,qty)->RecipeLineRequest(id,qty.toDouble())})
             }
         }){Text(t("Save recipe", "احفظ المكونات"))}},dismissButton={TextButton(onClick={showRecipe=false}){Text(stringResource(R.string.cancel))}})

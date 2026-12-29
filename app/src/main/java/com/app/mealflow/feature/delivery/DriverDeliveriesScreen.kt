@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.delivery
 
+import com.app.mealflow.core.ui.tx
 import androidx.compose.ui.res.stringResource
 import com.app.mealflow.R
 import androidx.compose.foundation.layout.*
@@ -70,12 +71,12 @@ fun DriverDeliveriesScreen(container: AppContainer) {
                         }
                         if(nextStatus!=null) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                             TextButton(onClick={
-                                actions.run(onSuccess={vm.load();toast("Status updated")}) {
+                                actions.run(onSuccess={vm.load();toast(tx("Status updated", "تم تحديث الحالة"))}) {
                                     container.delivery.updateStatus(delivery.id,nextStatus)
                                 }
                             }) { Text(t("Mark ", "علّم ") + nextStatus.replace('_',' ').lowercase()) }
                             TextButton(onClick={
-                                actions.run(onSuccess={vm.load();toast("Delivery marked failed")}) {
+                                actions.run(onSuccess={vm.load();toast(tx("Delivery marked failed", "تم تسجيل التوصيل كفاشل"))}) {
                                     container.delivery.updateStatus(delivery.id,"FAILED")
                                 }
                             }) { Text(t("Failed", "فشل")) }
@@ -86,7 +87,7 @@ fun DriverDeliveriesScreen(container: AppContainer) {
                             OutlinedTextField(longitude,{longitude=it},label={Text(t("Longitude", "خط الطول"))},modifier=Modifier.weight(1f))
                         }
                         Button(enabled=latitude.toDoubleOrNull()?.let { it in -90.0..90.0 } == true && longitude.toDoubleOrNull()?.let { it in -180.0..180.0 } == true,onClick={
-                            actions.run(onSuccess={toast("Location updated")}) {
+                            actions.run(onSuccess={toast(tx("Location updated", "تم تحديث الموقع"))}) {
                                 container.delivery.updateLocation(delivery.id,latitude.toDouble(),longitude.toDouble())
                             }
                         },modifier=Modifier.fillMaxWidth()){Text(t("Send location", "أرسل الموقع"))}

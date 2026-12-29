@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.orders
 
+import com.app.mealflow.core.ui.tx
 import com.app.mealflow.core.ui.localizedName
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
@@ -117,19 +118,19 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                                 Text(t("Remaining: ", "الباقي: ") + com.app.mealflow.core.ui.money(balance.remaining.toString()) + " EGP")
                                 if(balance.remaining>0.0) {
                                     Button(onClick={
-                                        actions.run(onSuccess={toast("Cash collection requested");paymentBalanceVm.load();vm.load()}) {
+                                        actions.run(onSuccess={toast(tx("Cash collection requested", "تم طلب تحصيل كاش"));paymentBalanceVm.load();vm.load()}) {
                                             container.payments.create("CASH",balance.remaining,order.id)
                                         }
                                     },modifier=Modifier.fillMaxWidth()){Text(t("Pay by cash", "الدفع كاش"))}
                                     OutlinedButton(onClick={
-                                        actions.run(onSuccess={toast("Payroll deduction requested");paymentBalanceVm.load();vm.load()}) {
+                                        actions.run(onSuccess={toast(tx("Payroll deduction requested", "تم طلب خصم من الراتب"));paymentBalanceVm.load();vm.load()}) {
                                             container.payments.create("PAYROLL",balance.remaining,order.id)
                                         }
                                     },modifier=Modifier.fillMaxWidth()){Text(t("Deduct from payroll", "خصم من الراتب"))}
                                 } else {
                                     Text(t("A payment is already pending confirmation or the order is fully settled.", "في دفعة مستنية التأكيد أو الطلب متسدد بالكامل."),style=MaterialTheme.typography.bodySmall)
                                     if(order.paymentStatus!="PAID") TextButton(onClick={
-                                        actions.run(onSuccess={paymentBalanceVm.load();toast("Pending payment request cancelled")}) {
+                                        actions.run(onSuccess={paymentBalanceVm.load();toast(tx("Pending payment request cancelled", "تم إلغاء طلب الدفع المعلق"))}) {
                                             container.payments.cancelPending(order.id)
                                         }
                                     }){Text(t("Cancel pending payment request", "إلغاء طلب الدفع المعلق"))}
@@ -195,7 +196,7 @@ private fun RatingCard(container: AppContainer, orderId: String) {
             is UiState.Success -> {
                 val existing = state.data
                 if (existing != null) {
-                    Text("You rated the food ${existing.foodStars}/5" + (existing.deliveryStars?.let { " and the delivery $it/5" } ?: ""),
+                    Text(tx("You rated the food ", "أنت قيّمت الأكل ") + "${existing.foodStars}/5" + (existing.deliveryStars?.let { tx(" and the delivery ", " والتوصيل ") + "$it/5" } ?: ""),
                         style = MaterialTheme.typography.bodyMedium)
                     existing.comment?.let { Text("\u201c$it\u201d", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 } else {
@@ -219,7 +220,7 @@ private fun RatingCard(container: AppContainer, orderId: String) {
                     )
                     Button(
                         onClick = {
-                            actions.run(onSuccess = { toast("Thanks for rating"); vm.load() }) {
+                            actions.run(onSuccess = { toast(tx("Thanks for rating", "شكرًا على التقييم")); vm.load() }) {
                                 container.ratings.rate(orderId, food.coerceAtLeast(1), delivery.takeIf { it > 0 }, comment)
                             }
                         },

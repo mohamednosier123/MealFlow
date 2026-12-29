@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.cart
 
+import com.app.mealflow.core.ui.tx
 import androidx.compose.material3.FilterChip
 import com.app.mealflow.core.ui.formatInstant
 import com.app.mealflow.core.ui.subsidyNoteText
@@ -145,13 +146,13 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
                                     container.offlineOrders.enqueue(container.orders.offlineRequest(cart, note, deliveryNote, pinLat, pinLon, scheduledFor), idempotencyKey)
                                     container.cart.clear()
                                     com.app.mealflow.core.data.OfflineOrderQueue.schedule(context = context)
-                                    toast("Order saved and will sync when internet is available")
+                                    toast(tx("Order saved and will sync when internet is available", "الأوردر اتحفظ وهيتزامن أول ما النت يرجع"))
                                 } catch (e: retrofit2.HttpException) {
                                     if (e.code() == 408 || e.code() == 429 || e.code() >= 500) {
                                         container.offlineOrders.enqueue(container.orders.offlineRequest(cart, note, deliveryNote, pinLat, pinLon, scheduledFor), idempotencyKey)
                                         container.cart.clear()
                                         com.app.mealflow.core.data.OfflineOrderQueue.schedule(context = context)
-                                        toast("Order saved and will sync when the service is available")
+                                        toast(tx("Order saved and will sync when the service is available", "الأوردر اتحفظ وهيتزامن أول ما الخدمة ترجع"))
                                     } else throw e
                                 } catch (e: Exception) {
                                     placing = false

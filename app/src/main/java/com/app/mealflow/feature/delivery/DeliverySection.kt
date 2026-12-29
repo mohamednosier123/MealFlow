@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.delivery
 
+import com.app.mealflow.core.ui.tx
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -176,7 +177,7 @@ private fun AssignDriverDialog(container: AppContainer, orderId: String, onDismi
         },
         confirmButton = {
             TextButton(enabled = chosen != null, onClick = {
-                actions.run(onSuccess = { toast("OK"); onDone() }) { container.delivery.assign(orderId, chosen!!) }
+                actions.run(onSuccess = { toast(tx("Done", "تم")); onDone() }) { container.delivery.assign(orderId, chosen!!) }
             }) { Text(stringResource(R.string.delivery_assign)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },

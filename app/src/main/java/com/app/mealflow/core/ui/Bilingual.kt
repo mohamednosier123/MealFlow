@@ -24,6 +24,10 @@ private fun languageIsArabic(): Boolean {
 fun t(en: String, ar: String): String =
     if (languageIsArabic()) ar else en
 
+/** Same choice as [t], for the places a composable cannot be called: callbacks, lambdas and plain helpers. */
+fun tx(en: String, ar: String): String =
+    if (languageIsArabic()) ar else en
+
 fun localized(ar: String?, en: String?, combined: String? = null): String {
     val arabic = ar?.trim().takeUnless { it.isNullOrEmpty() }
     val english = en?.trim().takeUnless { it.isNullOrEmpty() }

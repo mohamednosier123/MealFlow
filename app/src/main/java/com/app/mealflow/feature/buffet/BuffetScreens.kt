@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.buffet
 
+import com.app.mealflow.core.ui.tx
 import androidx.compose.ui.res.stringResource
 import com.app.mealflow.R
 import com.app.mealflow.core.ui.formatInstant
@@ -49,7 +50,7 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
                                 Text(t("Charge ${r.chargeAmount} EGP", "الرسوم ${money(r.chargeAmount.toString())} ج.م"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (r.status == "CONFIRMED") {
                                     TextButton(onClick = {
-                                        actions.run(onSuccess = { toast("Booking cancelled"); mineVm.load() }) {
+                                        actions.run(onSuccess = { toast(tx("Booking cancelled", "تم إلغاء الحجز")); mineVm.load() }) {
                                             container.buffets.cancelReservation(r.sessionId, r.id)
                                         }
                                     }) { Text(t("Cancel booking", "إلغاء الحجز")) }
@@ -117,7 +118,7 @@ fun BuffetSessionScreen(sessionId: String, container: AppContainer, onBack: () -
                 }
                 Button(
                     onClick = {
-                        actions.run(onSuccess = { toast("Booked"); onBooked() }) { container.buffets.reserve(sessionId, people) }
+                        actions.run(onSuccess = { toast(tx("Booked", "تم الحجز")); onBooked() }) { container.buffets.reserve(sessionId, people) }
                     },
                     modifier = Modifier.fillMaxWidth().height(Dimens.minTouch),
                 ) { Text(t("Book for $people", "احجز لـ $people")) }

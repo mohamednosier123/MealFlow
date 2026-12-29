@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.quick
 
+import com.app.mealflow.core.ui.tx
 import androidx.compose.ui.res.stringResource
 import com.app.mealflow.R
 import android.content.Context
@@ -72,7 +73,7 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text(v.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                        Text("delivery ${v.deliveryFee.amount} ${v.deliveryFee.currency}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(tx("delivery ", "التوصيل ") + "${v.deliveryFee.amount} ${v.deliveryFee.currency}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     IconButton(onClick = { favourites.toggle(v.id) }) { Icon(Icons.Filled.Star, contentDescription = "Remove from favourites") }
                                 }
@@ -107,11 +108,11 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
                             SectionCard {
                                 Text(order.vendorName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Text(order.lines.joinToString(", ") { "${it.quantity}x ${it.name}" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("you paid ${order.employeePays.amount} ${order.employeePays.currency}", style = MaterialTheme.typography.bodySmall)
+                                Text(tx("you paid ", "دفعت ") + "${order.employeePays.amount} ${order.employeePays.currency}", style = MaterialTheme.typography.bodySmall)
                                 Button(
                                     onClick = {
                                         busy = true
-                                        actions.run(onSuccess = { busy = false; toast("Added to cart"); onOpenCart() }) {
+                                        actions.run(onSuccess = { busy = false; toast(tx("Added to cart", "تمت الإضافة للسلة")); onOpenCart() }) {
                                             val vendor = container.catalog.vendors().firstOrNull { it.id == order.vendorId }
                                                 ?: throw IllegalStateException("This vendor is not available any more.")
                                             val menu = container.catalog.menu(order.vendorId)
