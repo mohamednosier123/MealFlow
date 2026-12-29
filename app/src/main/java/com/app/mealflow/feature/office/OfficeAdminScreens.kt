@@ -57,6 +57,7 @@ fun OfficeAdminScreen(container: AppContainer, onBack: () -> Unit) {
     var allowWeek by rememberSaveable { mutableStateOf(settings.allowCreditWeek) }
     var allowMonth by rememberSaveable { mutableStateOf(settings.allowCreditMonth) }
     var prepMinutes by rememberSaveable { mutableStateOf(settings.expectedPrepMinutes.toString()) }
+    var companyRate by rememberSaveable { mutableStateOf("%.2f".format((settings.platformRateCompany ?: 0.0) * 100)) }
     val reimb = rememberLoader("admin-reimbursements") { container.office.reimbursements() }
     val credit = rememberLoader("admin-provider-credit") { container.office.providerCredit() }
     val fees = rememberLoader("admin-platform-fees") { container.office.platformFees() }
@@ -77,6 +78,8 @@ fun OfficeAdminScreen(container: AppContainer, onBack: () -> Unit) {
                     ToggleRow(t("Allow credit to the end of the week", "السماح بالآجل لآخر الأسبوع"), allowWeek) { allowWeek = it }
                     ToggleRow(t("Allow credit to the end of the month", "السماح بالآجل لآخر الشهر"), allowMonth) { allowMonth = it }
                     FormField(prepMinutes, { prepMinutes = it.filter(Char::isDigit).take(5) }, t("Expected prep time in minutes", "وقت التجهيز المتوقع بالدقائق"), keyboard = KeyboardType.Number)
+                    // the platform's rate on what the company is charged, as a percentage. The office boy's side has no field on purpose.
+                    FormField(companyRate, { companyRate = it.filter { c -> c.isDigit() || c == '.' } }, t("Platform fee on company orders (%)", "عمولة المنصة على طلبات الشركة (%)"), keyboard = KeyboardType.Decimal)
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         FilterChip(selected = period == "WEEKLY", onClick = { period = "WEEKLY" }, label = { Text(t("Weekly settlement", "تسوية أسبوعية")) })
                         FilterChip(selected = period == "MONTHLY", onClick = { period = "MONTHLY" }, label = { Text(t("Monthly settlement", "تسوية شهرية")) })
@@ -84,7 +87,7 @@ fun OfficeAdminScreen(container: AppContainer, onBack: () -> Unit) {
                     FormField(limit, { limit = it }, t("Default credit limit (EGP, empty = none)", "حد الائتمان الافتراضي (جنيه، فاضي = بدون حد)"), keyboard = KeyboardType.Decimal)
                     Button(
                         enabled = payNow || payLater, modifier = Modifier.fillMaxWidth(),
-                        onClick = { actions.run(onSuccess = { toast(savedText) }) { container.office.saveSettings(OfficeSettingsRequest(enabled, payLater, payNow, period, "SATURDAY", limit.toDoubleOrNull(), prepMinutes.toIntOrNull(), allowCash, allowWeek, allowMonth)) } },
+                        onClick = { actions.run(onSuccess = { toast(savedText) }) { container.office.saveSettings(OfficeSettingsRequest(enabled, payLater, payNow, period, "SATURDAY", limit.toDoubleOrNull(), prepMinutes.toIntOrNull(), allowCash, allowWeek, allowMonth, (companyRate.toDoubleOrNull() ?: 0.0) / 100.0, null)) } },
                     ) { Text(t("Save settings", "حفظ الإعدادات")) }
                 }
                 SectionTitle(t("Delivery locations", "أماكن التسليم"))

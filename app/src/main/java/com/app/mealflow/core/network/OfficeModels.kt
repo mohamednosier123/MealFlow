@@ -8,10 +8,12 @@ import kotlinx.serialization.Serializable
     val enabled: Boolean = false, val payLaterEnabled: Boolean = true, val payImmediatelyEnabled: Boolean = true,
     val settlementPeriod: String = "WEEKLY", val weekStart: String = "SATURDAY", val defaultCreditLimit: Double? = null,
     val expectedPrepMinutes: Int = 60, val allowCashToProvider: Boolean = true, val allowCreditWeek: Boolean = true, val allowCreditMonth: Boolean = false,
+    val platformRateCompany: Double? = null, val platformRateProvider: Double? = null,
 )
 @Serializable data class OfficeSettingsRequest(
     val enabled: Boolean, val payLaterEnabled: Boolean, val payImmediatelyEnabled: Boolean, val settlementPeriod: String, val weekStart: String = "SATURDAY", val defaultCreditLimit: Double? = null,
     val expectedPrepMinutes: Int? = null, val allowCashToProvider: Boolean? = null, val allowCreditWeek: Boolean? = null, val allowCreditMonth: Boolean? = null,
+    val platformRateCompany: Double? = null, val platformRateProvider: Double? = null,
 )
 @Serializable data class OfficeLocationDto(val id: String, val parentId: String? = null, val name: String, val path: String = "", val kind: String = "AREA")
 @Serializable data class OfficeLocationRequest(val parentId: String? = null, val name: String, val kind: String = "AREA")
