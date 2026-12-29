@@ -41,6 +41,7 @@ import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.StatusChip
 import com.app.mealflow.core.ui.label
+import com.app.mealflow.core.ui.latin
 import com.app.mealflow.core.ui.rememberLoader
 
 @Composable
@@ -92,7 +93,12 @@ private fun VendorCard(v: VendorDto, onClick: () -> Unit) {
             )
         }
         v.displayDescription()?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
-        Text(stringResource(R.string.delivery_fee_label, v.deliveryFee.label()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            v.prepMinutes?.let {
+                Text(stringResource(R.string.prep_minutes_label, latin(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(stringResource(R.string.delivery_fee_label, v.deliveryFee.label()), style = MaterialTheme.typography.bodySmall)
+        }
         if (!v.active) Text(stringResource(R.string.unavailable), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
     }
 }

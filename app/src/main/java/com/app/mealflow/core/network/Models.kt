@@ -64,6 +64,8 @@ data class VendorDto(
     val active: Boolean = true,
     val imageUrl: String? = null,
     val phone: String? = null,
+    /** Minutes from order to ready. Null when the restaurant has not stated one; the card hides it then. */
+    val prepMinutes: Int? = null,
 )
 
 @Serializable

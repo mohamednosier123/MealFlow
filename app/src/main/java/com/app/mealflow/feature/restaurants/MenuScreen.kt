@@ -96,6 +96,9 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
             } else LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     Text(vendor.displayName(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    vendor.prepMinutes?.let {
+                        Text(stringResource(R.string.prep_minutes_label, latin(it)), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Text(stringResource(R.string.delivery_fee_label, vendor.deliveryFee.label()), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     // People rate an order after delivery; the average is the only honest signal of whether the food is good.
                     (ratingVm.state.collectAsStateWithLifecycle().value as? UiState.Success)?.data?.let { rating ->

@@ -57,6 +57,7 @@
     <string name="type_restaurant">مطعم</string>
     <string name="type_coffee">مقهى</string>
     <string name="delivery_fee_label">التوصيل %1$s</string>
+    <string name="prep_minutes_label">%1$s دقيقة</string>
     <string name="no_results">لا توجد نتائج</string>
     <string name="unavailable">غير متاح</string>
     <string name="menu_empty">لا توجد أصناف في هذه القائمة بعد</string>

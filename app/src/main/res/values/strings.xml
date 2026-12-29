@@ -62,6 +62,7 @@
     <string name="type_restaurant">Restaurant</string>
     <string name="type_coffee">Coffee shop</string>
     <string name="delivery_fee_label">Delivery %1$s</string>
+    <string name="prep_minutes_label">%1$s min</string>
     <string name="no_results">Nothing found</string>
     <string name="unavailable">Unavailable</string>
     <string name="menu_empty">This menu has no items yet</string>
