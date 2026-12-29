@@ -1,0 +1,91 @@
+package com.app.mealflow
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.os.LocaleListCompat
+import androidx.test.core.app.ApplicationProvider
+import com.app.mealflow.core.network.Session
+import com.app.mealflow.core.ui.MealFlowTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import java.io.File
+import java.io.FileOutputStream
+
+/**
+ * Shared render path for the role walkthrough: a seeded session, the real backend, and a screenshot of what the
+ * screen actually draws. One class per identity, because the app caches the first session it reads.
+ */
+abstract class WalkBase {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    protected val outDir = File("/tmp/walk")
+
+    protected fun context(): Context = ApplicationProvider.getApplicationContext()
+
+    protected fun session(role: String): Session {
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val root = json.parseToJsonElement(File("/tmp/tokens.json").readText()) as kotlinx.serialization.json.JsonObject
+        val entry = root[role] as kotlinx.serialization.json.JsonObject
+        val token = (entry["token"] as kotlinx.serialization.json.JsonPrimitive).content
+        val roles = (entry["roles"] as kotlinx.serialization.json.JsonArray).map { (it as kotlinx.serialization.json.JsonPrimitive).content }
+        return Session(token, roles.toSet())
+    }
+
+    private fun writeVarint(out: java.io.ByteArrayOutputStream, value: Int) {
+        var v = value
+        while (v >= 0x80) { out.write((v and 0x7F) or 0x80); v = v ushr 7 }
+        out.write(v)
+    }
+
+    private fun lenField(field: Int, payload: ByteArray): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        out.write((field shl 3) or 2); writeVarint(out, payload.size); out.write(payload)
+        return out.toByteArray()
+    }
+
+    protected fun seed(role: String) {
+        val s = session(role)
+        val file = File(File(context().filesDir, "datastore"), "session.preferences_pb")
+        file.parentFile?.mkdirs()
+        val values = mapOf("access_token" to s.token, "roles" to s.roles.joinToString(","), "server_url" to "https://mealflow-improvements-mealflowbackend-mealflow.light-cloud.io/")
+        val top = java.io.ByteArrayOutputStream()
+        for ((k, v) in values) {
+            val entry = java.io.ByteArrayOutputStream()
+            entry.write(lenField(1, k.toByteArray()))
+            entry.write(lenField(2, lenField(5, v.toByteArray())))
+            top.write(lenField(1, entry.toByteArray()))
+        }
+        file.writeBytes(top.toByteArray())
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
+        org.robolectric.RuntimeEnvironment.setQualifiers("+ar-rEG")
+        println("SEED $role ${s.roles}")
+    }
+
+    protected fun render(name: String, waitMs: Long = 6000, content: @Composable () -> Unit) {
+        val container = AppContainer(context())
+        runBlocking { container.sessionStore.session.first() }
+        Thread.sleep(400)
+        rule.setContent { MealFlowTheme { content() } }
+        val end = System.currentTimeMillis() + waitMs
+        while (System.currentTimeMillis() < end) { rule.waitForIdle(); Thread.sleep(60) }
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        if (view.width == 0 || view.height == 0) {
+            val w = android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY)
+            val h = android.view.View.MeasureSpec.makeMeasureSpec(2340, android.view.View.MeasureSpec.EXACTLY)
+            view.measure(w, h); view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        }
+        val bitmap = Bitmap.createBitmap(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(bitmap))
+        outDir.mkdirs()
+        FileOutputStream(File(outDir, "$name.png")).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        println("SHOT $name")
+    }
+}

@@ -163,6 +163,8 @@ fun AdminEmployeesScreen(container: AppContainer, onBack: () -> Unit) {
         var vendorManager by rememberSaveable { mutableStateOf(false) }
         var driver by rememberSaveable { mutableStateOf(false) }
         var financeAdmin by rememberSaveable { mutableStateOf(false) }
+        var officeProvider by rememberSaveable { mutableStateOf(false) }
+        var buffetOperator by rememberSaveable { mutableStateOf(false) }
         val deps = (departmentState as? UiState.Success)?.data.orEmpty()
         FormDialog(
             title = stringResource(R.string.add_employee), confirmLabel = stringResource(R.string.create),
@@ -171,7 +173,7 @@ fun AdminEmployeesScreen(container: AppContainer, onBack: () -> Unit) {
             onConfirm = {
                 actions.run(onSuccess = { showAdd = false; toast(savedText); vm.load() }) {
                     container.admin.addEmployee(AddEmployeeRequest(name.trim(), email.trim(), password, departmentId,
-                        buildList { if (vendorManager) add("VENDOR_MANAGER"); if (driver) add("DRIVER"); if (financeAdmin) add("FINANCE_ADMIN") }.ifEmpty { null }))
+                        buildList { if (vendorManager) add("VENDOR_MANAGER"); if (driver) add("DRIVER"); if (financeAdmin) add("FINANCE_ADMIN"); if (officeProvider) add("OFFICE_PROVIDER"); if (buffetOperator) add("BUFFET_OPERATOR") }.ifEmpty { null }))
                 }
             },
         ) {
@@ -189,6 +191,14 @@ fun AdminEmployeesScreen(container: AppContainer, onBack: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = financeAdmin, onCheckedChange = { financeAdmin = it })
                 Text(stringResource(R.string.finance_admin_role))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = officeProvider, onCheckedChange = { officeProvider = it })
+                Text(t("Office provider", "مسؤول المكتب"))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = buffetOperator, onCheckedChange = { buffetOperator = it })
+                Text(t("Buffet operator", "مسؤول بوفيه"))
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = departmentId == null, onClick = { departmentId = null }, label = { Text(stringResource(R.string.department_none)) })

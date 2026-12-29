@@ -1,0 +1,28 @@
+package com.app.mealflow
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.app.mealflow.feature.buffet.BuffetSessionsScreen
+import com.app.mealflow.feature.orders.OrdersScreen
+import com.app.mealflow.feature.profile.ProfileScreen
+import com.app.mealflow.feature.restaurants.RestaurantsScreen
+import com.app.mealflow.feature.wallet.WalletScreen
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
+class WalkEmployeeTest : WalkBase() {
+
+    @Test fun restaurants() { seed("employee"); render("employee-restaurants", waitMs = 25000) { RestaurantsScreen(AppContainer(context()), {}, {}) } }
+
+    @Test fun orders() { seed("employee"); render("employee-orders") { OrdersScreen(AppContainer(context()), {}, {}, {}) } }
+
+    @Test fun wallet() { seed("employee"); render("employee-wallet") { WalletScreen(AppContainer(context()), {}) } }
+
+    @Test fun profile() { seed("employee"); render("employee-profile") { ProfileScreen(AppContainer(context()), session("employee")) } }
+
+    @Test fun buffets() { seed("employee"); render("employee-buffets") { BuffetSessionsScreen(AppContainer(context()), {}, {}) } }
+}
