@@ -169,7 +169,10 @@ private fun ProviderCreditTab(container: AppContainer) {
     val owed = rememberLoader("provider-reimbursements") { container.office.reimbursements() }
     val session by container.sessionStore.session.collectAsStateWithLifecycle(initialValue = null)
     val actions = rememberActions()
+    val context = androidx.compose.ui.platform.LocalContext.current
     StateContent(vm) { rows ->
+        // he is reminded on his own phone the morning after a debt goes late
+        com.app.mealflow.core.reminders.CreditReminders.scheduleForProvider(context, rows)
         if (rows.isEmpty()) EmptyView(t("Nobody owes you anything.", "محدش عليه حاجة."))
         else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             items(rows, key = { it.id }) { c ->

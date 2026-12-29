@@ -77,6 +77,7 @@ import java.util.UUID
 /** The front door of Office Services: what an employee can do, and (for office staff and administrators) their own work areas. */
 @Composable
 fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (String) -> Unit, onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val vm = rememberLoader("office-settings") { container.office.settings() }
     val creditVm = rememberLoader("office-my-credit") { container.office.myCredit() }
     ScreenScaffold(title = t("Office Services", "خدمات المكتب"), onBack = onBack) { padding ->
@@ -92,6 +93,8 @@ fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (Str
                     OfficeTile(Icons.Default.AccountBalanceWallet, t("My account", "حسابي"), t("What I owe, my statements and payments", "اللي عليا وكشوف الحساب والمدفوعات")) { onNavigate("office/account") }
                     // what he owes the office boy is a different debt from the company tab, so it gets its own line
                     StateContent(creditVm) { credit ->
+                        // the reminder lives on this phone, so it fires even with the app closed
+                        com.app.mealflow.core.reminders.CreditReminders.scheduleForEmployee(context, credit.rows)
                         if (credit.outstanding > 0.0) {
                             SectionCard {
                                 Text(t("You owe the office boy", "عليك للأوفيس بوي"), style = MaterialTheme.typography.titleSmall)
