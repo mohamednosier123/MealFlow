@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.office
 
+import com.app.mealflow.core.ui.extra
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,7 +74,7 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
                 }
             }
             ScrollableTabRow(selectedTabIndex = tab, edgePadding = Spacing.xs) {
-                listOf(t("Orders", "الطلبات"), t("Requests", "طلبات المنتجات"), t("Stock", "المخزون"), t("Accounts", "الحسابات")).forEachIndexed { i, label ->
+                listOf(t("Orders", "الطلبات"), t("Requests", "طلبات المنتجات"), t("Stock", "المخزون"), t("Accounts", "الحسابات"), t("Credit", "الآجل")).forEachIndexed { i, label ->
                     Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label) })
                 }
             }
@@ -81,7 +82,8 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
                 0 -> ProviderOrdersTab(container)
                 1 -> ProviderRequestsTab(container)
                 2 -> ProviderStockTab(container)
-                else -> ProviderAccountsTab(container)
+                3 -> ProviderAccountsTab(container)
+                else -> ProviderCreditTab(container)
             }
         }
     }
@@ -94,6 +96,7 @@ private fun ProviderOrdersTab(container: AppContainer) {
     LaunchedEffect(status) { while (true) { delay(20_000); vm.load() } }
     val actions = rememberActions()
     var rejecting by remember { mutableStateOf<OfficeOrderDto?>(null) }
+    var handingOver by remember { mutableStateOf<OfficeOrderDto?>(null) }
     Column {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             FilterChip(selected = status == null, onClick = { status = null }, label = { Text(t("All", "الكل")) })
@@ -120,8 +123,8 @@ private fun ProviderOrdersTab(container: AppContainer) {
                                 "PENDING" -> { ActionButton(t("Accept", "قبول")) { actions.run(onSuccess = vm::load) { container.office.orderAction(o.id, "accept") } }; ActionButton(t("Reject", "رفض"), false) { rejecting = o } }
                                 "ACCEPTED" -> ActionButton(t("Start preparing", "بدء التجهيز")) { actions.run(onSuccess = vm::load) { container.office.orderAction(o.id, "prepare") } }
                                 "PREPARING" -> ActionButton(t("Ready", "جاهز")) { actions.run(onSuccess = vm::load) { container.office.orderAction(o.id, "ready") } }
-                                "READY_FOR_DELIVERY" -> { ActionButton(t("On the way", "في الطريق"), false) { actions.run(onSuccess = vm::load) { container.office.orderAction(o.id, "dispatch") } }; ActionButton(t("Delivered", "تم التسليم")) { actions.run(onSuccess = vm::load) { container.office.orderAction(o.id, "deliver") } } }
-                                "OUT_FOR_DELIVERY" -> ActionButton(t("Delivered", "تم التسليم")) { actions.run(onSuccess = vm::load) { container.office.orderAction(o.id, "deliver") } }
+                                "READY_FOR_DELIVERY" -> { ActionButton(t("On the way", "في الطريق"), false) { actions.run(onSuccess = vm::load) { container.office.orderAction(o.id, "dispatch") } }; ActionButton(t("Delivered", "تم التسليم")) { handingOver = o } }
+                                "OUT_FOR_DELIVERY" -> ActionButton(t("Delivered", "تم التسليم")) { handingOver = o }
                             }
                         }
                     }
@@ -130,6 +133,66 @@ private fun ProviderOrdersTab(container: AppContainer) {
         }
     }
     rejecting?.let { o -> ReasonDialog(t("Reject this order", "رفض الطلب"), onDismiss = { rejecting = null }) { reason -> rejecting = null; actions.run(onSuccess = vm::load) { container.office.orderAction(o.id, "reject", reason) } } }
+    handingOver?.let { o ->
+        HandoverDialog(o, onDismiss = { handingOver = null }) { photo, collected ->
+            handingOver = null
+            actions.run(onSuccess = vm::load) { container.office.deliverWithHandover(o.id, photo, collected) }
+        }
+    }
+}
+
+/** Delivery is the handover: a photo that it happened, and the cash he actually took. */
+@Composable
+private fun HandoverDialog(order: OfficeOrderDto, onDismiss: () -> Unit, onConfirm: (String?, Double?) -> Unit) {
+    var photo by rememberSaveable { mutableStateOf("") }
+    var cash by rememberSaveable { mutableStateOf(if (order.paymentMethod == "CASH") "%.2f".format(order.total) else "") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Hand over the order", "تسليم الطلب")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(t("A photo of the handover, and the cash you actually took. Leave the cash empty if you took none.", "صورة التسليم، والكاش اللي استلمته فعلاً. سيب الكاش فاضي لو ماخدتش حاجة."), style = MaterialTheme.typography.bodySmall)
+                FormField(photo, { photo = it }, t("Photo link (optional)", "لينك الصورة (اختياري)"))
+                FormField(cash, { cash = it.filter { c -> c.isDigit() || c == '.' } }, t("Cash collected (EGP)", "الكاش المستلم (جنيه)"), keyboard = androidx.compose.ui.text.input.KeyboardType.Number)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(photo.ifBlank { null }, cash.toDoubleOrNull()) }) { Text(t("Delivered", "تم التسليم")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel", "إلغاء")) } },
+    )
+}
+
+/** Who owes him money, and who is late. */
+@Composable
+private fun ProviderCreditTab(container: AppContainer) {
+    val vm = rememberLoader("provider-credit") { container.office.providerCredit() }
+    val actions = rememberActions()
+    StateContent(vm) { rows ->
+        if (rows.isEmpty()) EmptyView(t("Nobody owes you anything.", "محدش عليه حاجة."))
+        else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            items(rows, key = { it.id }) { c ->
+                SectionCard {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(c.employeeName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        com.app.mealflow.core.ui.StatusChip(
+                            when {
+                                c.status == "PAID" -> t("Paid", "مدفوع")
+                                c.overdue -> t("Late", "متأخر")
+                                else -> t("Due", "مستحق")
+                            },
+                            when {
+                                c.status == "PAID" -> MaterialTheme.extra.success
+                                c.overdue -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.extra.warning
+                            },
+                        )
+                    }
+                    LabeledRow(t("Amount", "المبلغ"), egp(c.amount), emphasized = true)
+                    c.dueDate?.let { LabeledRow(t("Due date", "تاريخ الاستحقاق"), it) }
+                    if (c.status == "DUE") ActionButton(t("Payment received", "استلمت المبلغ")) { actions.run(onSuccess = vm::load) { container.office.markCreditPaid(c.id) } }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -179,6 +242,8 @@ private fun ProviderRequestsTab(container: AppContainer) {
                             if (r.status in listOf("REQUESTED", "UNDER_REVIEW", "PRICE_PROPOSED")) {
                                 ActionButton(t("Not available", "غير متاح"), false) { refusing = r to "unavailable" }
                                 ActionButton(t("Reject", "رفض"), false) { refusing = r to "reject" }
+                                // nobody answered: close it instead of leaving it stuck for ever
+                                ActionButton(t("Close it", "اقفله"), false) { actions.run(onSuccess = vm::load) { container.office.closeRequest(r.id, null) } }
                             }
                         }
                     }
