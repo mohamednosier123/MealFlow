@@ -240,8 +240,11 @@ private fun AssignDialog(container: AppContainer, request: MaintenanceRequestDto
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
-                StateContent(vendorsVm) { vendors: List<VendorDto> ->
-                    Text(t("Registered vendors", "الموردين المسجلين"), style = MaterialTheme.typography.labelLarge)
+                StateContent(vendorsVm) { all: List<VendorDto> ->
+                    // only the repair workshops: a restaurant is not who fixes the air conditioning
+                    val vendors = all.filter { it.type == "MAINTENANCE" }
+                    Text(t("Registered workshops", "الورش المسجلة"), style = MaterialTheme.typography.labelLarge)
+                    if (vendors.isEmpty()) Text(t("No workshop is registered yet.", "مفيش ورشة مسجلة لسه."), style = MaterialTheme.typography.bodySmall)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         vendors.forEach { v ->
                             FilterChip(selected = vendorId == v.id, onClick = { vendorId = v.id }, label = { Text(v.displayName()) })
