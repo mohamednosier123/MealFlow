@@ -89,8 +89,12 @@ fun HomeScreen(
                     item { Button(onClick = onOrderNow, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(stringResource(R.string.order_now), style = MaterialTheme.typography.titleMedium) } }
                     item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                            SideDoor(t("Office", "المكتب"), onOpenOffice, Modifier.weight(1f))
-                            SideDoor(t("Buffets", "البوفيهات"), onOpenBuffets, Modifier.weight(1f))
+                            // Only the doors this account can actually open: the Office and Buffet screens are for the
+                            // people who run them, and showing them to everyone else is a dead end at best.
+                            if (session.isOfficeProvider || session.isCompanyAdmin || session.isPlatformAdmin)
+                                SideDoor(t("Office", "المكتب"), onOpenOffice, Modifier.weight(1f))
+                            if (session.isBuffetOperator || session.isCompanyAdmin || session.isPlatformAdmin)
+                                SideDoor(t("Buffets", "البوفيهات"), onOpenBuffets, Modifier.weight(1f))
                             SideDoor(t("Again", "اطلب تاني"), onOpenQuickOrder, Modifier.weight(1f))
                         }
                     }

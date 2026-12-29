@@ -26,6 +26,8 @@ data class Session(val token: String, val roles: Set<String>, val refreshToken: 
     val isFinanceAdmin get() = "FINANCE_ADMIN" in roles
     /** Runs one buffet: their own vendor's sessions, items and prices, and nothing else in Admin. */
     val isBuffetOperator get() = "BUFFET_OPERATOR" in roles
+    /** Runs Office Services for the company: its requests, stock and tab. */
+    val isOfficeProvider get() = "OFFICE_PROVIDER" in roles
     val isStaff get() = isCompanyAdmin || isVendorManager
     val canManage get() = isStaff || isPlatformAdmin || isFinanceAdmin || isBuffetOperator
 }
