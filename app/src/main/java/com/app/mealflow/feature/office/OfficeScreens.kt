@@ -93,7 +93,7 @@ fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (Str
                     OfficeTile(Icons.Default.AddShoppingCart, t("Request a product", "اطلب منتج مش موجود"), t("Ask the office to buy something that is not in the list", "اطلب من المكتب يشتري حاجة مش في القايمة")) { onNavigate("office/request/new") }
                     OfficeTile(Icons.Default.History, t("My office orders", "طلباتي من المكتب"), t("Follow orders and product requests", "تابع الطلبات وطلبات المنتجات")) { onNavigate("office/orders") }
                     // a plain employee receives a gift, he does not run the campaign: the tile only appears for the people who can open it
-                    if (staff || "SERVICE_COORDINATOR" in session.roles || session.isFinanceAdmin) {
+                    if (staff || session.isOfficeProvider) {
                         OfficeTile(Icons.Default.CardGiftcard, t("Gifts and occasions", "الهدايا والمناسبات"), t("Ramadan, Eid, Sham El-Nessim: one campaign, one supplier, and who received theirs", "رمضان والعيد وشم النسيم: حملة واحدة ومورد واحد ومين استلم")) { onNavigate("gifts") }
                     }
                     OfficeTile(Icons.Default.AccountBalanceWallet, t("My account", "حسابي"), t("What I owe, my statements and payments", "اللي عليا وكشوف الحساب والمدفوعات")) { onNavigate("office/account") }
