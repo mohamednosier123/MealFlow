@@ -111,12 +111,22 @@ fun <T> StateContent(vm: LoadViewModel<T>, modifier: Modifier = Modifier, conten
     }
 }
 
+/**
+ * Set at the root to the action that drops the stored session and returns to the login screen. A screen that cannot
+ * reach the server shows it, so a wrong address is never a dead end: the person can always get back to the field.
+ */
+val LocalSessionEscape = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
+
 @Composable
 fun ErrorView(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    val escape = LocalSessionEscape.current
     Column(modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
         Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+        if (escape != null) {
+            androidx.compose.material3.TextButton(onClick = escape) { Text(stringResource(R.string.err_logout_change_server)) }
+        }
     }
 }
 
@@ -239,9 +249,11 @@ fun FormField(
     modifier: Modifier = Modifier,
     keyboard: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
+    placeholder: String? = null,
 ) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, singleLine = singleLine, shape = MaterialTheme.shapes.small,
+        placeholder = placeholder?.let { { Text(it) } },
         keyboardOptions = KeyboardOptions(keyboardType = keyboard), modifier = modifier.fillMaxWidth(),
     )
 }

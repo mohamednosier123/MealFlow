@@ -429,12 +429,12 @@ fun AdminMenuScreen(vendorId: String, container: AppContainer, onBack: () -> Uni
         }
     }
     nutritionEditing?.let { item ->
-        var calories by rememberSaveable(item.id) { mutableStateOf("500") }
-        var protein by rememberSaveable(item.id) { mutableStateOf("20") }
-        var carbs by rememberSaveable(item.id) { mutableStateOf("50") }
-        var fat by rememberSaveable(item.id) { mutableStateOf("15") }
-        var fiber by rememberSaveable(item.id) { mutableStateOf("5") }
-        var serving by rememberSaveable(item.id) { mutableStateOf("1 serving") }
+        var calories by rememberSaveable(item.id) { mutableStateOf("") }
+        var protein by rememberSaveable(item.id) { mutableStateOf("") }
+        var carbs by rememberSaveable(item.id) { mutableStateOf("") }
+        var fat by rememberSaveable(item.id) { mutableStateOf("") }
+        var fiber by rememberSaveable(item.id) { mutableStateOf("") }
+        var serving by rememberSaveable(item.id) { mutableStateOf("") }
         var tags by rememberSaveable(item.id) { mutableStateOf("") }
         var allergens by rememberSaveable(item.id) { mutableStateOf("") }
         FormDialog("Nutrition · ${item.name}", "Save", calories.toIntOrNull()!=null&&protein.toDoubleOrNull()!=null&&carbs.toDoubleOrNull()!=null&&fat.toDoubleOrNull()!=null&&fiber.toDoubleOrNull()!=null,
@@ -447,12 +447,12 @@ fun AdminMenuScreen(vendorId: String, container: AppContainer, onBack: () -> Uni
                     ))
                 }
             }) {
-            FormField(calories,{calories=it},"Calories (kcal)",keyboard=KeyboardType.Number)
-            FormField(protein,{protein=it},"Protein (g)",keyboard=KeyboardType.Decimal)
-            FormField(carbs,{carbs=it},"Carbohydrates (g)",keyboard=KeyboardType.Decimal)
-            FormField(fat,{fat=it},"Fat (g)",keyboard=KeyboardType.Decimal)
-            FormField(fiber,{fiber=it},"Fiber (g)",keyboard=KeyboardType.Decimal)
-            FormField(serving,{serving=it},"Serving size")
+            FormField(calories,{calories=it},"Calories (kcal)",keyboard=KeyboardType.Number,placeholder="500")
+            FormField(protein,{protein=it},"Protein (g)",keyboard=KeyboardType.Decimal,placeholder="20")
+            FormField(carbs,{carbs=it},"Carbohydrates (g)",keyboard=KeyboardType.Decimal,placeholder="50")
+            FormField(fat,{fat=it},"Fat (g)",keyboard=KeyboardType.Decimal,placeholder="15")
+            FormField(fiber,{fiber=it},"Fiber (g)",keyboard=KeyboardType.Decimal,placeholder="5")
+            FormField(serving,{serving=it},"Serving size",placeholder="1 serving")
             FormField(tags,{tags=it},"Dietary tags (comma separated)")
             FormField(allergens,{allergens=it},"Allergens (comma separated)")
         }
@@ -657,8 +657,8 @@ fun AdminInventoryScreen(container: AppContainer, onBack: () -> Unit) {
         var name by rememberSaveable { mutableStateOf("") }
         var sku by rememberSaveable { mutableStateOf("") }
         var unit by rememberSaveable { mutableStateOf("portion") }
-        var opening by rememberSaveable { mutableStateOf("0") }
-        var threshold by rememberSaveable { mutableStateOf("0") }
+        var opening by rememberSaveable { mutableStateOf("") }
+        var threshold by rememberSaveable { mutableStateOf("") }
         val actions = rememberActions()
         val toast = toastOf()
         val stockCreatedText = stringResource(R.string.inventory_stock_created)

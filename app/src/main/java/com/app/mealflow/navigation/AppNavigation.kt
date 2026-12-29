@@ -20,6 +20,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -93,10 +94,19 @@ fun AppRoot(container: AppContainer) {
     val auth by produceState<AuthState>(AuthState.Loading, container) {
         container.auth.session.collect { value = if (it == null) AuthState.SignedOut else AuthState.SignedIn(it) }
     }
-    when (val a = auth) {
-        AuthState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        AuthState.SignedOut -> LoginScreen(container)
-        is AuthState.SignedIn -> MainShell(container, a.session)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // One place owns the way out of a dead end: clearing the session puts the app back on the login screen, where the
+    // server address can be changed. Every error view offers it through LocalSessionEscape.
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.app.mealflow.core.ui.LocalSessionEscape provides {
+            scope.launch { container.sessionStore.clear() }
+        },
+    ) {
+        when (val a = auth) {
+            AuthState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            AuthState.SignedOut -> LoginScreen(container)
+            is AuthState.SignedIn -> MainShell(container, a.session)
+        }
     }
 }
 

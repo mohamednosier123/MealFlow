@@ -229,7 +229,7 @@
 
     <!-- server address (testing from a phone) -->
     <string name="server_address">عنوان السيرفر</string>
-    <string name="server_help">للتجربة: الصق عنوان السيرفر، مثلاً عنوان النفق المجاني أو الاستضافة. اتركه فارغاً لاستخدام العنوان الافتراضي.</string>
+    <string name="server_help">الصق عنوان السيرفر. سيبه فارغ للعنوان الافتراضي.</string>
     <string name="server_saved">تم حفظ عنوان السيرفر</string>
 
     <!-- voice -->
@@ -421,4 +421,11 @@
     <string name="driver_channel_name">موقع المندوب</string>
     <string name="driver_notif_title">تتبع التوصيل في MealFlow</string>
     <string name="driver_notif_text">جارٍ مشاركة موقعك أثناء توصيل نشط</string>
+    <string name="err_no_internet">مفيش إنترنت على الموبايل. شغّل البيانات أو الواي فاي وحاول تاني.</string>
+    <string name="err_bad_address">عنوان الخادم غلط أو الخادم مش شغال. اخرج وراجع العنوان.</string>
+    <string name="err_server_down">الخادم مش بيرد (كود %1$d). ممكن يكون بيقوم؛ حاول تاني بعد دقيقة.</string>
+    <string name="err_timeout">الخادم اتأخر في الرد. حاول تاني.</string>
+    <string name="err_logout_change_server">خروج وتغيير عنوان الخادم</string>
+    <string name="err_server_invalid">ده مش عنوان سيرفر. لازم يبدأ بـ http:// أو https:// ومن غير مسافات.</string>
+    <string name="server_default">بيستخدم %1$s</string>
 </resources>

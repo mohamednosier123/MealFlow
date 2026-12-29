@@ -238,7 +238,7 @@
 
     <!-- server address (testing from a phone) -->
     <string name="server_address">Server address</string>
-    <string name="server_help">For testing: paste the address of your backend, for example the free tunnel or hosting address. Leave empty for the default.</string>
+    <string name="server_help">Paste your backend address. Leave it empty for the default.</string>
     <string name="server_saved">Server saved</string>
 
     <!-- voice -->
@@ -430,4 +430,11 @@
     <string name="driver_channel_name">Driver location</string>
     <string name="driver_notif_title">MealFlow delivery tracking</string>
     <string name="driver_notif_text">Sharing your location while you are on an active delivery</string>
+    <string name="err_no_internet">No internet connection on this phone. Turn on mobile data or Wi-Fi and try again.</string>
+    <string name="err_bad_address">The server address is wrong or the server is not running. Log out and check the address.</string>
+    <string name="err_server_down">The server is not answering (code %1$d). It may be starting up; try again in a minute.</string>
+    <string name="err_timeout">The server took too long to answer. Try again.</string>
+    <string name="err_logout_change_server">Log out and change the server address</string>
+    <string name="err_server_invalid">That is not a server address. It must start with http:// or https:// and have no spaces.</string>
+    <string name="server_default">Using %1$s</string>
 </resources>

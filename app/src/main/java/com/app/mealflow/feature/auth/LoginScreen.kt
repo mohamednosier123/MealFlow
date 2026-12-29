@@ -1,5 +1,10 @@
 package com.app.mealflow.feature.auth
 
+import kotlinx.coroutines.launch
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -58,9 +63,12 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
     var resetPassword by rememberSaveable { mutableStateOf("") }
     var server by rememberSaveable { mutableStateOf("") }
     val serverSaved = stringResource(R.string.server_saved)
-    androidx.compose.runtime.LaunchedEffect(Unit) { server = container.sessionStore.serverUrl.first().orEmpty()
-        // Show the address the app was built with, so the field is never blank and can still be changed.
-        if (server.isBlank()) server = com.app.mealflow.BuildConfig.API_BASE_URL }
+    // The field stays empty: what is shown when it is empty is a hint, not a value, so nothing is submitted by accident.
+    var currentServer by rememberSaveable { mutableStateOf(com.app.mealflow.BuildConfig.API_BASE_URL) }
+    var serverError by rememberSaveable { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        currentServer = container.sessionStore.serverUrl.first().orEmpty().ifBlank { com.app.mealflow.BuildConfig.API_BASE_URL }
+    }
 
     fun submit() {
         if (loading || email.isBlank() || password.isBlank()) return
@@ -78,7 +86,7 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(28.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -110,15 +118,28 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
             Text(stringResource(R.string.server_address))
         }
         if (showServer) {
-            Text(stringResource(R.string.server_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.server_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            val serverField = androidx.compose.runtime.remember { BringIntoViewRequester() }
+            val fieldScope = androidx.compose.runtime.rememberCoroutineScope()
             OutlinedTextField(
-                value = server, onValueChange = { server = it.trim() }, label = { Text(stringResource(R.string.server_address)) }, singleLine = true,
-                placeholder = { Text("https://my-server.example.com") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                value = server, onValueChange = { server = it.trim(); serverError = null }, label = { Text(stringResource(R.string.server_address)) }, singleLine = true,
+                isError = serverError != null,
+                placeholder = { Text(currentServer) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                // The keyboard opens over the field on a short screen, so the form scrolls it up when it takes focus.
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    .bringIntoViewRequester(serverField)
+                    .onFocusChanged { if (it.isFocused) fieldScope.launch { serverField.bringIntoView() } },
             )
             androidx.compose.material3.OutlinedButton(
                 onClick = {
-                    val clean = server.trim().let { s ->
+                    val typed = server.trim()
+                    // An empty field means "use the address the app was built with"; anything else has to look like a URL.
+                    val bad = typed.isNotEmpty() && (typed.contains(" ") || !Regex("^https?://[A-Za-z0-9._-]+(:[0-9]+)?(/.*)?$").matches(typed))
+                    if (bad) {
+                        serverError = context.getString(R.string.err_server_invalid)
+                    } else {
+                    val clean = typed.let { s ->
                         if (s.isEmpty()) ""
                         else if (!s.startsWith("http://") && !s.startsWith("https://")) {
                             if (s.startsWith("10.") || s.startsWith("192.168.") || s.startsWith("172.") || s.startsWith("localhost") || s.contains(":")) "http://$s" else "https://$s"
@@ -127,9 +148,12 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
                     actions.run(onSuccess = { server = clean; android.widget.Toast.makeText(context, serverSaved, android.widget.Toast.LENGTH_SHORT).show() }) {
                         container.sessionStore.setServerUrl(clean)
                     }
+                    }
                 },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             ) { Text(stringResource(R.string.save)) }
+            serverError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            if (server.isBlank()) Text(stringResource(R.string.server_default, currentServer), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
