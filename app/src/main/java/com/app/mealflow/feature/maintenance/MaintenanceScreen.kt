@@ -107,6 +107,15 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                         m.scheduledAt?.let { LabeledRow(t("Visit", "الزيارة"), formatInstant(it)) }
                         m.locationName?.let { LabeledRow(t("Where", "المكان"), it + (m.locationNote?.let { n -> " · $n" } ?: "")) }
                         m.completionPhotoUrl?.let { LabeledRow(t("After photo", "صورة بعد الشغل"), t("on file", "محفوظة")) }
+                        if (m.events.isNotEmpty()) {
+                            Text(t("History", "السجل"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                            m.events.takeLast(6).forEach { e ->
+                                Text(
+                                    formatInstant(e.at) + " · " + statusLabel(e.to) + (e.note?.let { n -> " · " + n } ?: ""),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             when {
