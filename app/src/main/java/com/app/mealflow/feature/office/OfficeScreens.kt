@@ -390,6 +390,15 @@ fun OfficeRequestDetailScreen(container: AppContainer, requestId: String, onBack
                     r.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     Text(r.locationName + (r.locationNote?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(methodLabel(r.paymentMethod), style = MaterialTheme.typography.bodyMedium)
+                    // the office boy promised a time when he reviewed it: say what it is, and say when it has passed
+                    r.expectedAt?.let { due ->
+                        val late = r.status !in listOf("DELIVERED", "CANCELLED", "REJECTED", "UNAVAILABLE") &&
+                            runCatching { java.time.Instant.parse(due).isBefore(java.time.Instant.now()) }.getOrDefault(false)
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                            Text(t("Expected by ", "المتوقع ") + com.app.mealflow.core.ui.formatInstant(due), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (late) com.app.mealflow.core.ui.StatusChip(t("Late", "متأخر"), MaterialTheme.colorScheme.error)
+                        }
+                    }
                     r.rejectReason?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     r.alternative?.let { Text(t("Suggested alternative: ", "بديل مقترح: ") + it, style = MaterialTheme.typography.bodyMedium) }
                 }
