@@ -21,7 +21,7 @@
     <string name="sign_out">تسجيل الخروج</string>
 
     <string name="nav_home">الرئيسية</string>
-    <string name="nav_restaurants">المطاعم</string>
+    <string name="nav_restaurants">الأكل</string>
     <string name="nav_orders">الطلبات</string>
     <string name="nav_wallet">المحفظة</string>
     <string name="nav_profile">حسابي</string>
@@ -215,7 +215,7 @@
     <string name="chat_status">حالة الطلب: %1$s</string>
 
     <!-- assistant -->
-    <string name="nav_assistant">المساعد</string>
+    <string name="nav_assistant">اسأل</string>
     <string name="assistant_title">مساعد الطلب</string>
     <string name="assistant_hint">قولي عايز إيه</string>
     <string name="assistant_welcome">أهلاً! قولي عايز إيه، مثلاً: «عايز 1 فول و2 طعمية من بشندي» أو «اطلب المعتاد».</string>

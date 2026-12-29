@@ -163,8 +163,8 @@ fun SoftProgress(progress: Float, modifier: Modifier = Modifier, color: Color = 
 fun Stat(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = MaterialTheme.colorScheme.onSurface, labelLines: Int = 1) {
     Column(modifier) {
         // minLines keeps the values of side-by-side stats on one line even when one caption needs two
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = labelLines, minLines = labelLines)
-        Text(value, style = MaterialTheme.typography.titleSmall, color = valueColor, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = labelLines, minLines = labelLines)
+        Text(value, style = MaterialTheme.typography.titleMedium, color = valueColor, maxLines = 1)
     }
 }
 

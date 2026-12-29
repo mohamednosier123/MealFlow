@@ -51,6 +51,9 @@ import com.app.mealflow.core.ui.t
 import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.SectionTitle
 import com.app.mealflow.core.ui.StateContent
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.app.mealflow.core.ui.latin
 import com.app.mealflow.core.ui.label
 import com.app.mealflow.core.ui.rememberActions
 import com.app.mealflow.core.ui.rememberLoader
@@ -229,7 +232,9 @@ private fun DeliveryBlock(
         }
         if (denied) Text(stringResource(R.string.no_location_fix), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         Text(stringResource(R.string.delivery_when), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Three choices have to fit a phone: scroll the row and label each chip with the wait, not a full timestamp
+        // squeezed into a few pixels.
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = scheduledFor == null, onClick = { onScheduled(null) }, label = { Text(stringResource(R.string.delivery_now)) })
             listOf(30, 60, 90).forEach { minutes ->
                 val at = java.time.Instant.now().plusSeconds(minutes * 60L)
@@ -237,7 +242,7 @@ private fun DeliveryBlock(
                 FilterChip(
                     selected = scheduledFor == iso,
                     onClick = { onScheduled(iso) },
-                    label = { Text(formatInstant(iso)) },
+                    label = { Text("+" + latin(minutes) + " " + t("min", "دقيقة")) },
                 )
             }
         }

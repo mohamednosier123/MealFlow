@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,23 +63,17 @@ fun RestaurantsScreen(container: AppContainer, onOpenVendor: (String) -> Unit, o
     var type by rememberSaveable { mutableStateOf<String?>(null) }
 
     ScreenScaffold(title = stringResource(R.string.restaurants_title), actions = { CartAction(cart.count, onOpenCart) }) { padding ->
+        // A cached list shows up instantly, then one quiet refresh makes its numbers current. No warning line: the
+        // rule is that a fee is either right or not shown, never a number the person has to doubt.
+        LaunchedEffect(Unit) {
+            if (container.catalog.vendorsFromCache) { kotlinx.coroutines.delay(800); vm.load() }
+        }
         StateContent(vm, Modifier.padding(padding)) { vendors ->
             val shown = vendors.filter { v ->
                 (type == null || v.type == type) && (query.isBlank() || v.name.contains(query.trim(), ignoreCase = true) ||
                     v.description.orEmpty().contains(query.trim(), ignoreCase = true))
             }
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (container.catalog.vendorsFromCache) {
-                    item {
-                        SectionCard {
-                            Text(
-                                t("Showing saved data. Prices and fees may be out of date.", "بتشوف بيانات محفوظة. الأسعار والرسوم ممكن تكون قديمة."),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    }
-                }
                 item { FormField(query, { it -> query = it }, stringResource(R.string.search_hint)) }
                 item {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -88,14 +83,14 @@ fun RestaurantsScreen(container: AppContainer, onOpenVendor: (String) -> Unit, o
                     }
                 }
                 if (shown.isEmpty()) item { EmptyView(stringResource(R.string.no_results)) }
-                items(shown, key = { it.id }) { VendorCard(it, onClick = { onOpenVendor(it.id) }) }
+                items(shown, key = { it.id }) { VendorCard(it, fromCache = container.catalog.vendorsFromCache, onClick = { onOpenVendor(it.id) }) }
             }
         }
     }
 }
 
 @Composable
-private fun VendorCard(v: VendorDto, onClick: () -> Unit) {
+private fun VendorCard(v: VendorDto, fromCache: Boolean = false, onClick: () -> Unit) {
     SectionCard(Modifier.clickable(enabled = v.active, onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(v.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -109,7 +104,7 @@ private fun VendorCard(v: VendorDto, onClick: () -> Unit) {
             v.prepMinutes?.let {
                 Text(stringResource(R.string.prep_minutes_label, latin(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(stringResource(R.string.delivery_fee_label, v.deliveryFee.label()), style = MaterialTheme.typography.bodySmall)
+            if (!fromCache) Text(stringResource(R.string.delivery_fee_label, v.deliveryFee.label()), style = MaterialTheme.typography.bodySmall)
         }
         if (!v.active) Text(stringResource(R.string.unavailable), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelMedium)
     }

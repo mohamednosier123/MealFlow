@@ -24,7 +24,7 @@
 
     <!-- navigation -->
     <string name="nav_home">Home</string>
-    <string name="nav_restaurants">Restaurants</string>
+    <string name="nav_restaurants">Food</string>
     <string name="nav_orders">Orders</string>
     <string name="nav_wallet">Wallet</string>
     <string name="nav_profile">Profile</string>
@@ -224,7 +224,7 @@
     <string name="chat_status">Order status: %1$s</string>
 
     <!-- assistant -->
-    <string name="nav_assistant">Assistant</string>
+    <string name="nav_assistant">Ask</string>
     <string name="assistant_title">Order assistant</string>
     <string name="assistant_hint">Tell me what you want</string>
     <string name="assistant_welcome">Hi! Tell me what you want, for example: "I want 1 foul and 2 falafel from Beshendy", or "order my usual".</string>
