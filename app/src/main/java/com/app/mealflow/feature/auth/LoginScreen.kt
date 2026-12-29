@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.auth
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -66,6 +67,7 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
     // The field stays empty: what is shown when it is empty is a hint, not a value, so nothing is submitted by accident.
     var currentServer by rememberSaveable { mutableStateOf(com.app.mealflow.BuildConfig.API_BASE_URL) }
     var serverError by rememberSaveable { mutableStateOf<String?>(null) }
+    val sessionExpired by container.sessionStore.expired.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(Unit) {
         currentServer = container.sessionStore.serverUrl.first().orEmpty().ifBlank { com.app.mealflow.BuildConfig.API_BASE_URL }
     }
@@ -93,6 +95,14 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.sign_in_subtitle), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (sessionExpired) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                t("Your session ended. Sign in again to continue.", "الجلسة انتهت. سجّل الدخول تاني تكمل."),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         Spacer(Modifier.height(32.dp))
 
         OutlinedTextField(

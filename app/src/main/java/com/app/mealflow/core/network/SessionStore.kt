@@ -47,6 +47,11 @@ class SessionStore(private val context: Context) {
         Session(token, prefs[rolesKey].orEmpty().split(",").filter { it.isNotBlank() }.toSet(), refresh)
     }
 
+    private val _expired = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+    /** True when the last session ended because the server refused it, so the login screen can say why. */
+    val expired: kotlinx.coroutines.flow.StateFlow<Boolean> = _expired
+
     val serverUrl: Flow<String?> = context.dataStore.data.map { it[serverKey] }
 
     suspend fun setServerUrl(url: String?) {
@@ -54,11 +59,18 @@ class SessionStore(private val context: Context) {
     }
 
     suspend fun save(token: String, roles: List<String>, refreshToken: String? = null) {
+        _expired.value = false
         context.dataStore.edit {
             it[tokenKey] = encrypt(token)
             it[rolesKey] = roles.joinToString(",")
             if (refreshToken != null) it[refreshKey] = encrypt(refreshToken) else it.remove(refreshKey)
         }
+    }
+
+    /** The session ran out or the server refused it: clear it and remember why, so the login screen explains itself. */
+    suspend fun expire() {
+        clear()
+        _expired.value = true
     }
 
     suspend fun clear() { context.dataStore.edit { it.remove(tokenKey); it.remove(rolesKey); it.remove(refreshKey) } }

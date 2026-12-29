@@ -97,7 +97,7 @@ class AppContainer(context: Context) {
                 }
                 val refreshToken = latest.refreshToken
                 if (refreshToken.isNullOrBlank()) {
-                    runBlocking { sessionStore.clear() }
+                    runBlocking { sessionStore.expire() }
                     return@synchronized response
                 }
                 try {
@@ -113,7 +113,7 @@ class AppContainer(context: Context) {
                     val refreshResponse = refreshClient.newCall(refreshRequest).execute()
                     if (!refreshResponse.isSuccessful) {
                         refreshResponse.close()
-                        runBlocking { sessionStore.clear() }
+                        runBlocking { sessionStore.expire() }
                         return@synchronized response
                     }
                     val payload = refreshResponse.body?.string()
@@ -126,7 +126,7 @@ class AppContainer(context: Context) {
                     response.close()
                     chain.proceed(request.newBuilder().header("Authorization", "Bearer ${refreshed.token}").build())
                 } catch (failure: Exception) {
-                    runBlocking { sessionStore.clear() }
+                    runBlocking { sessionStore.expire() }
                     response
                 }
             }
