@@ -224,11 +224,12 @@ interface ApiService {
     @POST("api/v1/office/admin/import/employees/commit") suspend fun commitEmployeesImport(@Body request: OfficeImportFileRequest): OfficeImportResult
     @GET("api/v1/maintenance/requests") suspend fun maintenanceRequests(@Query("status") status: String? = null): List<MaintenanceRequestDto>
     @POST("api/v1/maintenance/requests") suspend fun createMaintenance(@Body request: MaintenanceCreateRequest): MaintenanceRequestDto
-    @POST("api/v1/maintenance/requests/{id}/vendor") suspend fun maintenanceVendor(@Path("id") id: String, @Body request: MaintenanceVendorRequest): MaintenanceRequestDto
-    @POST("api/v1/maintenance/requests/{id}/quote") suspend fun maintenanceQuote(@Path("id") id: String, @Body request: MaintenanceQuoteRequest): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/approve") suspend fun maintenanceApprove(@Path("id") id: String): MaintenanceRequestDto
-    @POST("api/v1/maintenance/requests/{id}/schedule") suspend fun maintenanceSchedule(@Path("id") id: String, @Body request: MaintenanceScheduleRequest): MaintenanceRequestDto
-    @POST("api/v1/maintenance/requests/{id}/done") suspend fun maintenanceDone(@Path("id") id: String, @Body request: MaintenanceCompleteRequest): MaintenanceRequestDto
+    @POST("api/v1/maintenance/requests/{id}/assign") suspend fun maintenanceAssign(@Path("id") id: String, @Body request: MaintenanceAssignRequest): MaintenanceRequestDto
+    @POST("api/v1/maintenance/requests/{id}/decline") suspend fun maintenanceDecline(@Path("id") id: String, @Body request: MaintenanceReasonRequest): MaintenanceRequestDto
+    @POST("api/v1/maintenance/requests/{id}/quote") suspend fun maintenanceQuote(@Path("id") id: String, @Body request: MaintenanceQuoteRequest): MaintenanceRequestDto
+    @POST("api/v1/maintenance/requests/{id}/approve-price") suspend fun maintenanceApprovePrice(@Path("id") id: String): MaintenanceRequestDto
+    @POST("api/v1/maintenance/requests/{id}/complete") suspend fun maintenanceComplete(@Path("id") id: String, @Body request: MaintenanceCompleteRequest): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/confirm") suspend fun maintenanceConfirm(@Path("id") id: String): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/paid") suspend fun maintenancePaid(@Path("id") id: String): MaintenanceRequestDto
     @GET("api/v1/office/admin/reports") suspend fun officeReport(@Query("from") from: String? = null, @Query("to") to: String? = null): OfficeReportDto

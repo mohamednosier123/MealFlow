@@ -4,6 +4,8 @@ import com.app.mealflow.core.network.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /** Office Services calls plus the shopping cart (kept in memory: a half-filled cart is not worth saving). */
 class OfficeRepository(private val api: ApiService) {
@@ -60,13 +62,23 @@ class OfficeRepository(private val api: ApiService) {
     // ---- maintenance: a procurement flow for the company, admin only
     suspend fun maintenance(status: String? = null) = api.maintenanceRequests(status)
     suspend fun createMaintenance(r: com.app.mealflow.core.network.MaintenanceCreateRequest) = api.createMaintenance(r)
-    suspend fun maintenanceVendor(id: String, vendorName: String) = api.maintenanceVendor(id, com.app.mealflow.core.network.MaintenanceVendorRequest(vendorName))
-    suspend fun maintenanceQuote(id: String, amount: Double, note: String?) = api.maintenanceQuote(id, com.app.mealflow.core.network.MaintenanceQuoteRequest(amount, note?.ifBlank { null }))
     suspend fun maintenanceApprove(id: String) = api.maintenanceApprove(id)
-    suspend fun maintenanceSchedule(id: String, at: String) = api.maintenanceSchedule(id, com.app.mealflow.core.network.MaintenanceScheduleRequest(at))
-    suspend fun maintenanceDone(id: String, photoUrl: String?) = api.maintenanceDone(id, com.app.mealflow.core.network.MaintenanceCompleteRequest(photoUrl?.ifBlank { null }))
+    /** The coordinator (or an administrator) hands the request to a registered vendor on a chosen visit date. */
+    suspend fun maintenanceAssign(id: String, vendorId: String, visitAt: String) =
+        api.maintenanceAssign(id, com.app.mealflow.core.network.MaintenanceAssignRequest(vendorId, visitAt))
+    /** The assigned vendor says no; the request keeps its visit date and waits for another vendor. */
+    suspend fun maintenanceDecline(id: String, reason: String?) =
+        api.maintenanceDecline(id, com.app.mealflow.core.network.MaintenanceReasonRequest(reason?.ifBlank { null }))
+    /** The vendor sends the price. */
+    suspend fun maintenanceQuote(id: String, amount: Double, note: String?) =
+        api.maintenanceQuote(id, com.app.mealflow.core.network.MaintenanceQuoteRequest(amount, note?.ifBlank { null }))
+    suspend fun maintenanceApprovePrice(id: String) = api.maintenanceApprovePrice(id)
+    /** The vendor finished: the after photo is the proof. */
+    suspend fun maintenanceComplete(id: String, photoUrl: String?) =
+        api.maintenanceComplete(id, com.app.mealflow.core.network.MaintenanceCompleteRequest(photoUrl?.ifBlank { null }))
     suspend fun maintenanceConfirm(id: String) = api.maintenanceConfirm(id)
     suspend fun maintenancePaid(id: String) = api.maintenancePaid(id)
+    suspend fun uploadPhoto(bytes: ByteArray) = api.uploadImage(bytes.toRequestBody("image/jpeg".toMediaType())).url
     suspend fun deliverWithHandover(id: String, photoUrl: String?, collected: Double?) = api.providerDeliverOrder(id, OfficeHandoverRequest(photoUrl?.ifBlank { null }, collected))
     suspend fun closeRequest(id: String, reason: String?) = api.closeOfficeRequest(id, OfficeReasonRequest(reason?.ifBlank { null }))
     suspend fun markRequestFree(id: String) = api.markOfficeRequestFree(id)
