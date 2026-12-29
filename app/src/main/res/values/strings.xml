@@ -437,4 +437,8 @@
     <string name="err_logout_change_server">Log out and change the server address</string>
     <string name="err_server_invalid">That is not a server address. It must start with http:// or https:// and have no spaces.</string>
     <string name="server_default">Using %1$s</string>
+    <string name="grams">%1$s g</string>
+    <string name="reason_repeat">You ordered this before</string>
+    <string name="reason_popular">Popular with your company</string>
+    <string name="reason_suggested">Suggested menu item</string>
 </resources>

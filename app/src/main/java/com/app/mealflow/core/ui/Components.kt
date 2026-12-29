@@ -59,7 +59,7 @@ import kotlinx.coroutines.launch
 
 /** "74.00 EGP" or its Arabic form. The amount comes from the server as text and is shown as is. */
 @Composable
-fun MoneyDto?.label(): String = if (this == null) "-" else "$amount ${stringResource(R.string.currency_egp)}"
+fun MoneyDto?.label(): String = if (this == null) "-" else "${com.app.mealflow.core.ui.money(amount)} ${stringResource(R.string.currency_egp)}"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

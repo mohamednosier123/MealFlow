@@ -428,4 +428,8 @@
     <string name="err_logout_change_server">خروج وتغيير عنوان الخادم</string>
     <string name="err_server_invalid">ده مش عنوان سيرفر. لازم يبدأ بـ http:// أو https:// ومن غير مسافات.</string>
     <string name="server_default">بيستخدم %1$s</string>
+    <string name="grams">%1$s جم</string>
+    <string name="reason_repeat">طلبته قبل كده</string>
+    <string name="reason_popular">مشهور في شركتك</string>
+    <string name="reason_suggested">مقترح لك</string>
 </resources>

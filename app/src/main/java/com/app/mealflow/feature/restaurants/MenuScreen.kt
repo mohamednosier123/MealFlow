@@ -231,7 +231,7 @@ private fun ItemRow(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemov
 
 /** A dietary tag in the person's language; an unknown tag is shown as it is stored rather than hidden. */
 @Composable
-private fun dietTagLabel(tag: String): String = when (tag.lowercase()) {
+fun dietTagLabel(tag: String): String = when (tag.lowercase()) {
     "vegetarian" -> stringResource(R.string.diet_vegetarian)
     "vegan" -> stringResource(R.string.diet_vegan)
     "high-fiber" -> stringResource(R.string.diet_high_fiber)

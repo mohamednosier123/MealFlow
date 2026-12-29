@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.home
 
+import com.app.mealflow.feature.restaurants.dietTagLabel
+import com.app.mealflow.core.ui.latin
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -113,14 +115,17 @@ fun HomeScreen(
                                                 Text(item.itemName, style = MaterialTheme.typography.titleMedium)
                                                 Text(item.vendorName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
-                                            StatusChip("${item.price} EGP", MaterialTheme.colorScheme.primary)
+                                            StatusChip("${com.app.mealflow.core.ui.money(item.price.toString())} " + stringResource(R.string.currency_egp), MaterialTheme.colorScheme.primary)
                                         }
                                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                                            if (item.caloriesKcal != null) Text("${item.caloriesKcal} kcal", style = MaterialTheme.typography.bodySmall)
-                                            if (item.proteinG != null) Text("${item.proteinG} g ${stringResource(R.string.macro_protein)}", style = MaterialTheme.typography.bodySmall)
+                                            if (item.caloriesKcal != null) Text(stringResource(R.string.kcal, latin(item.caloriesKcal)), style = MaterialTheme.typography.bodySmall)
+                                            if (item.proteinG != null) Text(stringResource(R.string.grams, latin(item.proteinG.toInt())) + " " + stringResource(R.string.macro_protein), style = MaterialTheme.typography.bodySmall)
                                         }
-                                        Text(item.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        if (item.dietaryTags.isNotEmpty()) Text(item.dietaryTags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        Text(reasonLabel(item.reason), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        if (item.dietaryTags.isNotEmpty()) {
+                                            val tagLabels = item.dietaryTags.map { dietTagLabel(it) }
+                                            Text(tagLabels.joinToString("، "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                        }
                                     }
                                 }
                             }
@@ -171,4 +176,16 @@ private fun AllowanceBar(labelRes: Int, remaining: MoneyDto?, total: MoneyDto?) 
         LabeledRow(stringResource(labelRes), "${remaining.label()} / ${total.label()}")
         SoftProgress(progress)
     }
+}
+
+/**
+ * The recommendation reason arrives as a code from newer servers and as English text from older ones, so both are mapped
+ * to the reader's language here rather than shown as they come.
+ */
+@Composable
+private fun reasonLabel(reason: String): String = when (reason) {
+    "REPEAT", "You ordered this before" -> stringResource(R.string.reason_repeat)
+    "POPULAR", "Popular with your company" -> stringResource(R.string.reason_popular)
+    "SUGGESTED", "Suggested menu item" -> stringResource(R.string.reason_suggested)
+    else -> reason
 }
