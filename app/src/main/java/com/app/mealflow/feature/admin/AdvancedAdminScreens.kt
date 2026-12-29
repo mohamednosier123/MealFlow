@@ -210,7 +210,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
     val toast=toastOf()
     var createPoll by remember { mutableStateOf(false) }
     var createRecurring by remember { mutableStateOf(false) }
-    ScreenScaffold(title="Team polls & recurring orders",onBack=onBack,actions={
+    ScreenScaffold(title=t("Team polls", "تصويتات الفريق"),onBack=onBack,actions={
         TextButton(onClick={createPoll=true}){Text(t("New poll", "تصويت جديد"))}
         TextButton(onClick={createRecurring=true}){Text(t("Schedule", "جدولة"))}
     }) { padding ->
