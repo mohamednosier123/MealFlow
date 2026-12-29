@@ -441,4 +441,11 @@
     <string name="reason_repeat">You ordered this before</string>
     <string name="reason_popular">Popular with your company</string>
     <string name="reason_suggested">Suggested menu item</string>
+    <string name="report_orders">%1$s orders</string>
+    <string name="report_company">Company</string>
+    <string name="report_employee">Employee</string>
+    <string name="subsidy_note_percent">Policy "%1$s": company pays %2$s%% of the items, %3$s</string>
+    <string name="subsidy_note_delivery">Policy "%1$s": company pays %2$s%% of the delivery, %3$s</string>
+    <string name="subsidy_note_fixed">Policy "%1$s": company pays a fixed %2$s, %3$s</string>
+    <string name="subsidy_note_limit">Reduced to %1$s by your remaining allowance</string>
 </resources>

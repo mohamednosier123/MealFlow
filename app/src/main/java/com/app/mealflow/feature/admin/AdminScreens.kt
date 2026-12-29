@@ -319,7 +319,7 @@ fun AdminCatalogScreen(container: AppContainer, onBack: () -> Unit, onOpenVendor
                             Column(Modifier.weight(1f)) {
                                 Text(v.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Text(stringResource(R.string.delivery_fee_label, v.deliveryFee.label()), style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { editingPhone = v }) { Text(stringResource(R.string.edit_phone) + ": " + (v.phone ?: "-")) }
+                                TextButton(onClick = { editingPhone = v }) { Text(stringResource(R.string.edit_phone) + ": " + com.app.mealflow.core.ui.bidi(v.phone ?: "-")) }
                             }
                             Switch(checked = v.active, onCheckedChange = { on -> actions.run(onSuccess = vm::load) { container.admin.setVendorActive(v.id, on) } })
                         }

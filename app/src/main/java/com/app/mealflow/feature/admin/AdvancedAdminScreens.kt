@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.admin
 
+import com.app.mealflow.core.ui.money
+import com.app.mealflow.core.ui.latin
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -108,7 +110,7 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
     val vm=rememberLoader("order-report") { container.reporting.summary() }
     val departmentsVm=rememberLoader("order-report-departments") { container.reporting.byDepartment() }
     val vendorsVm=rememberLoader("order-report-vendors") { container.reporting.byVendor() }
-    ScreenScaffold(title="Reports & analytics",onBack=onBack) { padding ->
+    ScreenScaffold(title=stringResource(R.string.admin_reports),onBack=onBack) { padding ->
         LazyColumn(Modifier.padding(padding),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item {
                 StateContent(vm) { r ->
@@ -128,8 +130,8 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
                         rows.forEach { row ->
                             SectionCard {
                                 Text(row.name,style=MaterialTheme.typography.titleMedium)
-                                Text("${row.orders} orders · ${row.amount} EGP")
-                                Text("Company ${row.companySubsidy} · Employee ${row.employeePays}",style=MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.report_orders, latin(row.orders.toLong())) + " · " + money(row.amount) + " " + stringResource(R.string.currency_egp))
+                                Text(stringResource(R.string.report_company) + " " + money(row.companySubsidy) + " · " + stringResource(R.string.report_employee) + " " + money(row.employeePays),style=MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -143,8 +145,8 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
                         rows.forEach { row ->
                             SectionCard {
                                 Text(row.name,style=MaterialTheme.typography.titleMedium)
-                                Text("${row.orders} orders · ${row.amount} EGP")
-                                Text("Company ${row.companySubsidy} · Employee ${row.employeePays}",style=MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.report_orders, latin(row.orders.toLong())) + " · " + money(row.amount) + " " + stringResource(R.string.currency_egp))
+                                Text(stringResource(R.string.report_company) + " " + money(row.companySubsidy) + " · " + stringResource(R.string.report_employee) + " " + money(row.employeePays),style=MaterialTheme.typography.bodySmall)
                             }
                         }
                     }

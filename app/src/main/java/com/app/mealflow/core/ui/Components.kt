@@ -339,3 +339,21 @@ fun toastOf(): (String) -> Unit {
 
 @Composable
 fun SmallSpacer() = Spacer(Modifier.size(8.dp))
+
+/**
+ * Words one line of the subsidy explanation in the app's language. The server sends the policy and the money; the
+ * sentence, the word order and the digits are ours. A policy name the company typed is shown exactly as entered.
+ */
+@Composable
+fun subsidyNoteText(n: com.app.mealflow.core.network.SubsidyNoteDto): String {
+    val amount = n.amount.label()
+    return when (n.kind) {
+        "LIMIT_CAP" -> stringResource(R.string.subsidy_note_limit, amount)
+        "DELIVERY_FEE_PERCENTAGE" -> stringResource(R.string.subsidy_note_delivery, n.policyName.orEmpty(), percent(n.value), amount)
+        "FIXED_AMOUNT" -> stringResource(R.string.subsidy_note_fixed, n.policyName.orEmpty(), money(n.value?.toString() ?: ""), amount)
+        else -> stringResource(R.string.subsidy_note_percent, n.policyName.orEmpty(), percent(n.value), amount)
+    }
+}
+
+/** A policy percentage the way it should read: 20, not 20.0000. */
+private fun percent(v: Double?): String = if (v == null) "" else money(v.toString()).removeSuffix(".00")

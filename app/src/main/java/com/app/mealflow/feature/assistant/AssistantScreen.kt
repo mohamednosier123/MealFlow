@@ -210,7 +210,7 @@ private fun DraftCard(d: DraftDto, placed: Boolean, onConfirm: () -> Unit) {
         LabeledRow(stringResource(R.string.company_subsidy), "- " + d.companySubsidy.label())
         Divider()
         LabeledRow(stringResource(R.string.you_pay), d.employeePays.label(), emphasized = true)
-        d.notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        d.notes.forEach { note -> Text(com.app.mealflow.core.ui.subsidyNoteText(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Text(stringResource(R.string.assistant_confirm_hint), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
         Button(onClick = onConfirm, enabled = !placed, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Text(stringResource(if (placed) R.string.draft_placed else R.string.place_order))

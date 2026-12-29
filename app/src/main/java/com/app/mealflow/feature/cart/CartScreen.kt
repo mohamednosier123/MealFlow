@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.cart
 
+import com.app.mealflow.core.ui.subsidyNoteText
 import com.app.mealflow.core.ui.localizedName
 import com.app.mealflow.core.ui.QuantityStepper
 import com.app.mealflow.core.ui.ItemCard
@@ -147,7 +148,7 @@ private fun QuoteCard(q: OrderQuoteDto) {
         LabeledRow(stringResource(R.string.you_pay), q.employeePays.label(), emphasized = true)
         if (q.notes.isNotEmpty()) {
             SectionTitle(stringResource(R.string.how_calculated))
-            q.notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            q.notes.forEach { note -> Text(subsidyNoteText(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Spacer(Modifier.height(0.dp))
     }

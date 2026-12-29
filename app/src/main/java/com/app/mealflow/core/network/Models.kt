@@ -122,7 +122,7 @@ data class OrderQuoteDto(
     val deliverySubsidy: MoneyDto,
     val companySubsidy: MoneyDto,
     val employeePays: MoneyDto,
-    val notes: List<String> = emptyList(),
+    val notes: List<SubsidyNoteDto> = emptyList(),
 )
 
 @Serializable
@@ -295,7 +295,7 @@ data class DraftDto(
     val deliveryFee: MoneyDto,
     val companySubsidy: MoneyDto,
     val employeePays: MoneyDto,
-    val notes: List<String> = emptyList(),
+    val notes: List<SubsidyNoteDto> = emptyList(),
 )
 
 @Serializable
@@ -453,4 +453,18 @@ data class StockDto(
     val allergens: List<String> = emptyList(),
     val caloriesKcal: Int? = null,
     val verified: Boolean = false,
+)
+
+/**
+ * One line of the subsidy explanation. The server sends the policy and the amount as data; the sentence is built here so
+ * it reads in the app's language. policyName is the company's own wording and is shown as typed.
+ */
+@Serializable
+data class SubsidyNoteDto(
+    val policyId: String? = null,
+    val policyName: String? = null,
+    val scope: String? = null,
+    val kind: String? = null,
+    val value: Double? = null,
+    val amount: MoneyDto? = null,
 )

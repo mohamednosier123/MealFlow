@@ -33,7 +33,8 @@ import com.app.mealflow.core.ui.money
 @Composable
 fun t(en: String, ar: String): String = if (LocalConfiguration.current.locales[0].language == "ar") ar else en
 
-fun egp(v: Double?): String = if (v == null) "—" else money(v.toString()) + " EGP"
+@androidx.compose.runtime.Composable
+fun egp(v: Double?): String = if (v == null) "—" else money(v.toString()) + " " + androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.currency_egp)
 
 /**
  * A price as a person should read it: a zero price is free, not "0.00". The office gives some things away, and showing
