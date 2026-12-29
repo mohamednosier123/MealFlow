@@ -89,4 +89,17 @@ class OfficeRepository(private val api: ApiService) {
     suspend fun performance() = api.officePerformance()
     suspend fun providers() = api.officeProviders()
     suspend fun setProvider(employeeId: String, active: Boolean, locationIds: List<String>) = api.setOfficeProvider(employeeId, OfficeProviderRequest(active, locationIds))
+    // ---- coffee and water contracts
+    suspend fun subscriptions(status: String? = null) = api.officeSubscriptions(status)
+    suspend fun createSubscription(r: OfficeSubscriptionRequest) = api.createOfficeSubscription(r)
+    suspend fun patchSubscription(id: String, r: OfficeSubscriptionPatch) = api.patchOfficeSubscription(id, r)
+    suspend fun raiseSubscription(id: String) = api.raiseOfficeSubscription(id)
+    suspend fun subscriptionDeliveries(status: String? = null) = api.officeSubscriptionDeliveries(status)
+    suspend fun subscriptionInvoices(status: String? = null) = api.officeSubscriptionInvoices(status)
+    suspend fun paySubscriptionInvoice(id: String, method: String, reference: String?) = api.payOfficeSubscriptionInvoice(id, OfficeSubscriptionPayRequest(method, reference?.ifBlank { null }))
+    suspend fun companyAccount() = api.officeCompanyAccount()
+    suspend fun mySubscriptionDeliveries(status: String? = null) = api.providerSubscriptionDeliveries(status)
+    suspend fun confirmSubscriptionDelivery(id: String, quantity: Int, photoUrl: String?, note: String?) =
+        api.confirmSubscriptionDelivery(id, OfficeSubscriptionConfirmRequest(quantity, photoUrl?.ifBlank { null }, note?.ifBlank { null }))
+    suspend fun skipSubscriptionDelivery(id: String, reason: String?) = api.skipSubscriptionDelivery(id, OfficeReasonRequest(reason?.ifBlank { null }))
 }
