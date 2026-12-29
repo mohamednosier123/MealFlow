@@ -203,6 +203,10 @@ interface ApiService {
     @GET("api/v1/office/provider/credit") suspend fun providerOfficeCredit(): List<OfficeCreditDto>
     @POST("api/v1/office/provider/credit/{id}/paid") suspend fun markOfficeCreditPaid(@Path("id") id: String): OfficeCreditDto
     @GET("api/v1/office/provider/reimbursements") suspend fun officeReimbursements(): List<OfficeReimbursementDto>
+    @POST("api/v1/office/admin/import/products/preview") suspend fun previewProductsImport(@Body request: OfficeImportFileRequest): OfficeImportProductPreview
+    @POST("api/v1/office/admin/import/products/commit") suspend fun commitProductsImport(@Body request: OfficeImportFileRequest): OfficeImportResult
+    @POST("api/v1/office/admin/import/employees/preview") suspend fun previewEmployeesImport(@Body request: OfficeImportFileRequest): OfficeImportEmployeePreview
+    @POST("api/v1/office/admin/import/employees/commit") suspend fun commitEmployeesImport(@Body request: OfficeImportFileRequest): OfficeImportResult
     @GET("api/v1/maintenance/requests") suspend fun maintenanceRequests(@Query("status") status: String? = null): List<MaintenanceRequestDto>
     @POST("api/v1/maintenance/requests") suspend fun createMaintenance(@Body request: MaintenanceCreateRequest): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/vendor") suspend fun maintenanceVendor(@Path("id") id: String, @Body request: MaintenanceVendorRequest): MaintenanceRequestDto

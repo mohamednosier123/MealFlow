@@ -68,6 +68,12 @@ import kotlinx.serialization.Serializable
     val orderId: String = "", val amount: Double = 0.0, val dueDate: String? = null, val status: String = "DUE", val paidAt: String? = null, val overdue: Boolean = false,
 )
 @Serializable data class OfficeMyCreditDto(val outstanding: Double = 0.0, val nextDueDate: String? = null, val rows: List<OfficeCreditDto> = emptyList())
+@Serializable data class OfficeImportFileRequest(val filename: String, val contentBase64: String)
+@Serializable data class OfficeImportProductRow(val row: Int = 0, val name: String = "", val price: Double? = null, val category: String = "", val stock: Int? = null, val free: Boolean = false, val error: String? = null)
+@Serializable data class OfficeImportProductPreview(val total: Int = 0, val ready: Int = 0, val rows: List<OfficeImportProductRow> = emptyList())
+@Serializable data class OfficeImportEmployeeRow(val row: Int = 0, val fullName: String = "", val email: String = "", val department: String = "", val temporaryPassword: String? = null, val error: String? = null)
+@Serializable data class OfficeImportEmployeePreview(val total: Int = 0, val ready: Int = 0, val rows: List<OfficeImportEmployeeRow> = emptyList())
+@Serializable data class OfficeImportResult(val created: Int = 0, val updated: Int = 0, val skipped: Int = 0, val errors: List<String> = emptyList())
 @Serializable data class OfficeReportDayDto(val day: String = "", val orders: Int = 0, val sales: Double = 0.0)
 @Serializable data class OfficeReportLineDto(val category: String = "", val product: String = "", val quantity: Int = 0, val sales: Double = 0.0)
 @Serializable data class OfficeReportMovementDto(val product: String = "", val reason: String = "", val delta: Int = 0, val balanceAfter: Int = 0, val at: String? = null)
