@@ -89,6 +89,32 @@ fun OfficeReportScreen(container: AppContainer, onBack: () -> Unit) {
                     }
                 }
                 item {
+                    // the accountant wants a file, not a screen: the same rows, as CSV, straight to mail or Drive
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val chooserTitle = t("Export the report", "تصدير التقرير")
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = {
+                            val csv = buildString {
+                                append("section,key,label,quantity,amount\n")
+                                report.salesByDay.forEach { append("day,${it.day},,${it.orders},${it.sales}\n") }
+                                report.salesByCategory.forEach { append("category,\"${it.category}\",,${it.quantity},${it.sales}\n") }
+                                report.topProducts.forEach { append("product,\"${it.product}\",,${it.quantity},${it.sales}\n") }
+                                report.lowStock.forEach { append("low_stock,\"${it.product}\",,${it.stockQty},${it.minStock}\n") }
+                                report.outstandingBalances.forEach { append("owed,\"${it.fullName}\",,,${it.balance}\n") }
+                                report.collections.forEach { append("collected,${it.day},,${it.payments},${it.collected}\n") }
+                                report.providers.forEach { append("provider,\"${it.fullName}\",,${it.completed},${it.sales}\n") }
+                            }
+                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                type = "text/csv"
+                                putExtra(android.content.Intent.EXTRA_SUBJECT, "Pantry report " + report.from + " - " + report.to)
+                                putExtra(android.content.Intent.EXTRA_TEXT, csv)
+                            }
+                            context.startActivity(android.content.Intent.createChooser(send, chooserTitle))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(t("Export as CSV", "تصدير CSV")) }
+                }
+                item {
                     SectionTitle(t("Product requests", "طلبات المنتجات"))
                     SectionCard {
                         LabeledRow(t("Total", "الإجمالي"), report.requests.total.toString())
