@@ -68,7 +68,7 @@ abstract class WalkBase {
         println("SEED $role ${s.roles}")
     }
 
-    protected fun render(name: String, waitMs: Long = 6000, content: @Composable () -> Unit) {
+    protected fun render(name: String, waitMs: Long = 6000, onReady: (() -> Unit)? = null, content: @Composable () -> Unit) {
         val container = AppContainer(context())
         runBlocking { container.sessionStore.session.first() }
         Thread.sleep(400)
@@ -76,6 +76,12 @@ abstract class WalkBase {
         val end = System.currentTimeMillis() + waitMs
         while (System.currentTimeMillis() < end) { rule.waitForIdle(); Thread.sleep(60) }
         rule.waitForIdle()
+        onReady?.invoke()
+        if (onReady != null) {
+            val settle = System.currentTimeMillis() + 4000
+            while (System.currentTimeMillis() < settle) { rule.waitForIdle(); Thread.sleep(60) }
+            rule.waitForIdle()
+        }
         val view = rule.activity.window.decorView
         if (view.width == 0 || view.height == 0) {
             val w = android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY)
