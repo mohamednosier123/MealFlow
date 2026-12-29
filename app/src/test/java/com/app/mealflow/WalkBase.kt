@@ -54,7 +54,7 @@ abstract class WalkBase {
         val s = session(role)
         val file = File(File(context().filesDir, "datastore"), "session.preferences_pb")
         file.parentFile?.mkdirs()
-        val values = mapOf("access_token" to s.token, "roles" to s.roles.joinToString(","), "server_url" to "https://mealflow-improvements-mealflowbackend-mealflow.light-cloud.io/")
+        val values = mapOf("access_token" to s.token, "roles" to s.roles.joinToString(","), "server_url" to "https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/")
         val top = java.io.ByteArrayOutputStream()
         for ((k, v) in values) {
             val entry = java.io.ByteArrayOutputStream()

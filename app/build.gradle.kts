@@ -21,7 +21,7 @@ android {
         versionName = "0.1.0"
         // 10.0.2.2 is the host machine as seen from the Android emulator. Use your LAN IP on a real device.
         // Default server address. Override at build time (-PapiBaseUrl=https://your-server/) or, without rebuilding, on the sign-in screen.
-        val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "http://10.0.2.2:8080/"
+        val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/"
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.trimEnd('/')}/\"")
     }
 
