@@ -66,6 +66,10 @@ import kotlinx.serialization.Serializable
     val orderId: String = "", val amount: Double = 0.0, val dueDate: String? = null, val status: String = "DUE", val paidAt: String? = null, val overdue: Boolean = false,
 )
 @Serializable data class OfficeMyCreditDto(val outstanding: Double = 0.0, val nextDueDate: String? = null, val rows: List<OfficeCreditDto> = emptyList())
+@Serializable data class OfficeReimbursementDto(
+    val id: String, val providerEmployeeId: String = "", val providerName: String = "", val requestId: String? = null,
+    val amount: Double = 0.0, val status: String = "DUE", val createdAt: String? = null, val settledAt: String? = null,
+)
 
 @Serializable data class OfficeAccountDto(
     val employeeId: String = "", val employeeName: String = "", val balance: Double = 0.0, val totalPurchases: Double = 0.0, val totalPaid: Double = 0.0, val totalRefunded: Double = 0.0,

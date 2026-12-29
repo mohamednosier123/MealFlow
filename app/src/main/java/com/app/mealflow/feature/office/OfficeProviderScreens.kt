@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.office
 
+import com.app.mealflow.core.ui.SectionTitle
 import com.app.mealflow.core.ui.extra
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -165,6 +166,8 @@ private fun HandoverDialog(order: OfficeOrderDto, onDismiss: () -> Unit, onConfi
 @Composable
 private fun ProviderCreditTab(container: AppContainer) {
     val vm = rememberLoader("provider-credit") { container.office.providerCredit() }
+    val owed = rememberLoader("provider-reimbursements") { container.office.reimbursements() }
+    val session by container.sessionStore.session.collectAsStateWithLifecycle(initialValue = null)
     val actions = rememberActions()
     StateContent(vm) { rows ->
         if (rows.isEmpty()) EmptyView(t("Nobody owes you anything.", "محدش عليه حاجة."))
@@ -189,6 +192,29 @@ private fun ProviderCreditTab(container: AppContainer) {
                     LabeledRow(t("Amount", "المبلغ"), egp(c.amount), emphasized = true)
                     c.dueDate?.let { LabeledRow(t("Due date", "تاريخ الاستحقاق"), it) }
                     if (c.status == "DUE") ActionButton(t("Payment received", "استلمت المبلغ")) { actions.run(onSuccess = vm::load) { container.office.markCreditPaid(c.id) } }
+                }
+            }
+            // free items the company covers: what he paid is owed back to him, not lost
+            item {
+                StateContent(owed) { list ->
+                    if (list.isNotEmpty()) {
+                        SectionTitle(t("The company owes you", "الشركة عليها لك"))
+                        list.forEach { r ->
+                            SectionCard {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(r.providerName, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                    com.app.mealflow.core.ui.StatusChip(
+                                        if (r.status == "SETTLED") t("Settled", "اتسدد") else t("Owed to you", "مستحق لك"),
+                                        if (r.status == "SETTLED") MaterialTheme.extra.success else MaterialTheme.extra.warning,
+                                    )
+                                }
+                                LabeledRow(t("Amount", "المبلغ"), egp(r.amount), emphasized = true)
+                                if (r.status == "DUE" && session?.isCompanyAdmin == true) {
+                                    ActionButton(t("Mark settled", "تم السداد")) { actions.run(onSuccess = { owed.load() }) { container.office.settleReimbursement(r.id) } }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
