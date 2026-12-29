@@ -31,9 +31,9 @@ class OfficeRepository(private val api: ApiService) {
     suspend fun products(categoryId: String? = null, q: String? = null) = api.officeProducts(categoryId, q?.ifBlank { null })
 
     // ---- orders
-    suspend fun placeOrder(locationId: String, locationNote: String?, method: String, note: String?, key: String): OfficeOrderDto {
+    suspend fun placeOrder(locationId: String, locationNote: String?, method: String, note: String?, key: String, creditTerm: String? = null): OfficeOrderDto {
         val lines = _cart.value.values.map { OfficeItemRequest(it.product.id, it.quantity) }
-        val order = api.placeOfficeOrder(OfficePlaceOrderRequest(lines, locationId, locationNote?.ifBlank { null }, method, note?.ifBlank { null }, key))
+        val order = api.placeOfficeOrder(OfficePlaceOrderRequest(lines, locationId, locationNote?.ifBlank { null }, method, creditTerm, note?.ifBlank { null }, key))
         clearCart()
         return order
     }
@@ -41,6 +41,14 @@ class OfficeRepository(private val api: ApiService) {
     suspend fun order(id: String) = api.officeOrder(id)
     suspend fun cancelOrder(id: String) = api.cancelOfficeOrder(id, OfficeReasonRequest())
     suspend fun receiveOrder(id: String) = api.receiveOfficeOrder(id)
+
+    // ---- credit with the office boy
+    suspend fun myCredit() = api.myOfficeCredit()
+    suspend fun providerCredit() = api.providerOfficeCredit()
+    suspend fun markCreditPaid(id: String) = api.markOfficeCreditPaid(id)
+    suspend fun deliverWithHandover(id: String, photoUrl: String?, collected: Double?) = api.providerDeliverOrder(id, OfficeHandoverRequest(photoUrl?.ifBlank { null }, collected))
+    suspend fun closeRequest(id: String, reason: String?) = api.closeOfficeRequest(id, OfficeReasonRequest(reason?.ifBlank { null }))
+    suspend fun markRequestFree(id: String) = api.markOfficeRequestFree(id)
 
     // ---- requests
     suspend fun createRequest(r: OfficeCreateRequest) = api.createOfficeRequest(r)

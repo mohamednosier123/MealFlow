@@ -7,9 +7,11 @@ import kotlinx.serialization.Serializable
 @Serializable data class OfficeSettingsDto(
     val enabled: Boolean = false, val payLaterEnabled: Boolean = true, val payImmediatelyEnabled: Boolean = true,
     val settlementPeriod: String = "WEEKLY", val weekStart: String = "SATURDAY", val defaultCreditLimit: Double? = null,
+    val expectedPrepMinutes: Int = 60, val allowCashToProvider: Boolean = true, val allowCreditWeek: Boolean = true, val allowCreditMonth: Boolean = false,
 )
 @Serializable data class OfficeSettingsRequest(
     val enabled: Boolean, val payLaterEnabled: Boolean, val payImmediatelyEnabled: Boolean, val settlementPeriod: String, val weekStart: String = "SATURDAY", val defaultCreditLimit: Double? = null,
+    val expectedPrepMinutes: Int? = null, val allowCashToProvider: Boolean? = null, val allowCreditWeek: Boolean? = null, val allowCreditMonth: Boolean? = null,
 )
 @Serializable data class OfficeLocationDto(val id: String, val parentId: String? = null, val name: String, val path: String = "", val kind: String = "AREA")
 @Serializable data class OfficeLocationRequest(val parentId: String? = null, val name: String, val kind: String = "AREA")
@@ -17,26 +19,28 @@ import kotlinx.serialization.Serializable
 @Serializable data class OfficeCategoryRequest(val name: String)
 @Serializable data class OfficeProductDto(
     val id: String, val categoryId: String, val categoryName: String = "", val name: String, val description: String? = null, val price: Double,
-    val imageUrl: String? = null, val available: Boolean = true, val inStock: Boolean = true, val madeToOrder: Boolean = false,
+    val imageUrl: String? = null, val available: Boolean = true, val inStock: Boolean = true, val madeToOrder: Boolean = false, val free: Boolean = false,
 )
 @Serializable data class OfficeManagedProductDto(
     val id: String, val categoryId: String, val categoryName: String = "", val name: String, val description: String? = null, val price: Double, val imageUrl: String? = null,
     val available: Boolean = true, val trackStock: Boolean = true, val madeToOrder: Boolean = false, val stockQty: Int = 0, val minStock: Int = 0, val lowStock: Boolean = false,
+    val free: Boolean = false,
 )
-@Serializable data class OfficeProductRequest(val categoryId: String, val name: String, val price: Double, val stockQty: Int = 0, val minStock: Int = 0, val madeToOrder: Boolean = false)
-@Serializable data class OfficeProductPatch(val price: Double? = null, val available: Boolean? = null)
+@Serializable data class OfficeProductRequest(val categoryId: String, val name: String, val price: Double, val stockQty: Int = 0, val minStock: Int = 0, val madeToOrder: Boolean = false, val free: Boolean = false)
+@Serializable data class OfficeProductPatch(val price: Double? = null, val available: Boolean? = null, val free: Boolean? = null)
 @Serializable data class OfficeStockRequest(val delta: Int, val reason: String)
 
 @Serializable data class OfficeItemRequest(val productId: String, val quantity: Int)
 @Serializable data class OfficePlaceOrderRequest(
-    val items: List<OfficeItemRequest>, val locationId: String, val locationNote: String? = null, val paymentMethod: String, val note: String? = null, val idempotencyKey: String,
+    val items: List<OfficeItemRequest>, val locationId: String, val locationNote: String? = null, val paymentMethod: String, val creditTerm: String? = null, val note: String? = null, val idempotencyKey: String,
 )
-@Serializable data class OfficeOrderItemDto(val productId: String, val name: String, val unitPrice: Double, val quantity: Int, val lineTotal: Double)
+@Serializable data class OfficeOrderItemDto(val productId: String, val name: String, val unitPrice: Double, val quantity: Int, val lineTotal: Double, val free: Boolean = false)
 @Serializable data class OfficeEventDto(val from: String? = null, val to: String, val at: String)
 @Serializable data class OfficeOrderDto(
     val id: String, val employeeId: String, val employeeName: String = "", val status: String, val paymentMethod: String, val subtotal: Double = 0.0, val total: Double = 0.0,
     val note: String? = null, val locationId: String = "", val locationName: String = "", val locationNote: String? = null, val rejectReason: String? = null, val createdAt: String,
     val acceptedAt: String? = null, val readyAt: String? = null, val deliveredAt: String? = null, val items: List<OfficeOrderItemDto> = emptyList(), val events: List<OfficeEventDto> = emptyList(),
+    val deliveryPhotoUrl: String? = null, val collectedAmount: Double? = null, val collectedAt: String? = null, val dueDate: String? = null,
 )
 @Serializable data class OfficeReasonRequest(val reason: String? = null)
 
@@ -49,11 +53,19 @@ import kotlinx.serialization.Serializable
     val locationId: String = "", val locationName: String = "", val locationNote: String? = null, val paymentMethod: String, val status: String, val rejectReason: String? = null,
     val alternative: String? = null, val approvedTotal: Double? = null, val createdAt: String, val deliveredAt: String? = null,
     val quotations: List<OfficeQuotationDto> = emptyList(), val events: List<OfficeEventDto> = emptyList(),
+    val expectedMinutes: Int? = null, val expectedAt: String? = null, val free: Boolean = false,
 )
 @Serializable data class OfficeApproveRequest(val quotationId: String)
 @Serializable data class OfficeQuotationRequest(val total: Double, val note: String? = null, val alternative: String? = null)
 @Serializable data class OfficeUnavailableRequest(val reason: String? = null, val alternative: String? = null)
 @Serializable data class OfficeReadyRequest(val finalTotal: Double? = null)
+@Serializable data class OfficeHandoverRequest(val photoUrl: String? = null, val collectedAmount: Double? = null)
+@Serializable data class OfficeReviewRequest(val expectedMinutes: Int? = null)
+@Serializable data class OfficeCreditDto(
+    val id: String, val employeeId: String = "", val employeeName: String = "", val providerEmployeeId: String = "", val providerName: String = "",
+    val orderId: String = "", val amount: Double = 0.0, val dueDate: String? = null, val status: String = "DUE", val paidAt: String? = null, val overdue: Boolean = false,
+)
+@Serializable data class OfficeMyCreditDto(val outstanding: Double = 0.0, val nextDueDate: String? = null, val rows: List<OfficeCreditDto> = emptyList())
 
 @Serializable data class OfficeAccountDto(
     val employeeId: String = "", val employeeName: String = "", val balance: Double = 0.0, val totalPurchases: Double = 0.0, val totalPaid: Double = 0.0, val totalRefunded: Double = 0.0,

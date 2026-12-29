@@ -198,6 +198,12 @@ interface ApiService {
     @GET("api/v1/office/account/transactions") suspend fun officeTransactions(): List<OfficeEntryDto>
     @GET("api/v1/office/account/statements") suspend fun officeStatement(@Query("period") period: String): OfficeStatementDto
     @GET("api/v1/office/provider/orders") suspend fun providerOfficeOrders(@Query("status") status: String? = null): List<OfficeOrderDto>
+    @POST("api/v1/office/provider/orders/{id}/deliver") suspend fun providerDeliverOrder(@Path("id") id: String, @Body request: OfficeHandoverRequest): OfficeOrderDto
+    @GET("api/v1/office/credit/me") suspend fun myOfficeCredit(): OfficeMyCreditDto
+    @GET("api/v1/office/provider/credit") suspend fun providerOfficeCredit(): List<OfficeCreditDto>
+    @POST("api/v1/office/provider/credit/{id}/paid") suspend fun markOfficeCreditPaid(@Path("id") id: String): OfficeCreditDto
+    @POST("api/v1/office/provider/requests/{id}/close") suspend fun closeOfficeRequest(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeRequestDto
+    @POST("api/v1/office/provider/requests/{id}/free") suspend fun markOfficeRequestFree(@Path("id") id: String): OfficeRequestDto
     @POST("api/v1/office/provider/orders/{id}/{action}") suspend fun providerOrderAction(@Path("id") id: String, @Path("action") action: String, @Body request: OfficeReasonRequest): OfficeOrderDto
     @GET("api/v1/office/provider/requests") suspend fun providerOfficeRequests(@Query("status") status: String? = null): List<OfficeRequestDto>
     @POST("api/v1/office/provider/requests/{id}/quotation") suspend fun providerQuote(@Path("id") id: String, @Body request: OfficeQuotationRequest): OfficeRequestDto

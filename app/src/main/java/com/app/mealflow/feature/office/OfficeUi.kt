@@ -82,7 +82,12 @@ fun statusColor(status: String): Color = when (status) {
 @Composable fun OfficeStatusChip(status: String) = StatusChip(statusLabel(status), statusColor(status))
 
 @Composable
-fun methodLabel(method: String): String = if (method == "TAB") t("Add to my account", "على حسابي (أدفع لاحقاً)") else t("Pay on delivery", "أدفع عند الاستلام")
+fun methodLabel(method: String): String = when (method) {
+    "TAB" -> t("Add to my account", "على حسابي (أدفع لاحقاً)")
+    "CASH" -> t("Cash to the office boy", "كاش للأوفيس بوي")
+    "CREDIT" -> t("On credit", "آجل")
+    else -> t("Pay on delivery", "أدفع عند الاستلام")
+}
 
 /** A tappable card with an icon, a title and a line of explanation: the entry points of Office Services. */
 @Composable
@@ -114,9 +119,22 @@ fun LocationPicker(locations: List<OfficeLocationDto>, selected: String?, onSele
 }
 
 @Composable
-fun PaymentChooser(settings: OfficeSettingsDto, method: String, onChange: (String) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        if (settings.payImmediatelyEnabled) FilterChip(selected = method == "IMMEDIATE", onClick = { onChange("IMMEDIATE") }, label = { Text(methodLabel("IMMEDIATE")) })
-        if (settings.payLaterEnabled) FilterChip(selected = method == "TAB", onClick = { onChange("TAB") }, label = { Text(methodLabel("TAB")) })
+fun PaymentChooser(settings: OfficeSettingsDto, method: String, onChange: (String) -> Unit,
+                    creditTerm: String, onTerm: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            if (settings.payImmediatelyEnabled) FilterChip(selected = method == "IMMEDIATE", onClick = { onChange("IMMEDIATE") }, label = { Text(methodLabel("IMMEDIATE")) })
+            if (settings.payLaterEnabled) FilterChip(selected = method == "TAB", onClick = { onChange("TAB") }, label = { Text(methodLabel("TAB")) })
+            if (settings.allowCashToProvider) FilterChip(selected = method == "CASH", onClick = { onChange("CASH") }, label = { Text(methodLabel("CASH")) })
+            if (settings.allowCreditWeek || settings.allowCreditMonth) FilterChip(selected = method == "CREDIT", onClick = { onChange("CREDIT") }, label = { Text(methodLabel("CREDIT")) })
+        }
+        // the terms the administrator allows, and the end of the week is the default he asked for
+        if (method == "CREDIT") {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                if (settings.allowCreditWeek) FilterChip(selected = creditTerm == "WEEK", onClick = { onTerm("WEEK") }, label = { Text(t("End of this week", "آخر الأسبوع")) })
+                if (settings.allowCreditMonth) FilterChip(selected = creditTerm == "MONTH", onClick = { onTerm("MONTH") }, label = { Text(t("End of this month", "آخر الشهر")) })
+            }
+            Text(t("You pay the office boy directly, not the company.", "بتدفع للأوفيس بوي مباشرة، مش للشركة."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

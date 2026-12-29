@@ -78,6 +78,7 @@ import java.util.UUID
 @Composable
 fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (String) -> Unit, onBack: () -> Unit) {
     val vm = rememberLoader("office-settings") { container.office.settings() }
+    val creditVm = rememberLoader("office-my-credit") { container.office.myCredit() }
     ScreenScaffold(title = t("Office Services", "خدمات المكتب"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { settings ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -89,6 +90,16 @@ fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (Str
                     OfficeTile(Icons.Default.AddShoppingCart, t("Request a product", "اطلب منتج مش موجود"), t("Ask the office to buy something that is not in the list", "اطلب من المكتب يشتري حاجة مش في القايمة")) { onNavigate("office/request/new") }
                     OfficeTile(Icons.Default.History, t("My office orders", "طلباتي من المكتب"), t("Follow orders and product requests", "تابع الطلبات وطلبات المنتجات")) { onNavigate("office/orders") }
                     OfficeTile(Icons.Default.AccountBalanceWallet, t("My account", "حسابي"), t("What I owe, my statements and payments", "اللي عليا وكشوف الحساب والمدفوعات")) { onNavigate("office/account") }
+                    // what he owes the office boy is a different debt from the company tab, so it gets its own line
+                    StateContent(creditVm) { credit ->
+                        if (credit.outstanding > 0.0) {
+                            SectionCard {
+                                Text(t("You owe the office boy", "عليك للأوفيس بوي"), style = MaterialTheme.typography.titleSmall)
+                                Text(priceLabel(credit.outstanding), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                                credit.nextDueDate?.let { Text(t("Due ", "مستحق ") + it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            }
+                        }
+                    }
                 }
                 if (staff) {
                     SectionTitle(t("For office staff", "لفريق المكتب"))
@@ -150,7 +161,7 @@ private fun ProductRow(p: OfficeProductDto, quantity: Int, onChange: (Int) -> Un
         Column(Modifier.weight(1f)) {
             Text(p.name, style = MaterialTheme.typography.titleSmall)
             p.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text(priceLabel(p.price), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Text(if (p.free) t("Free - the company covers it", "مجاني - الشركة بتتحملها") else priceLabel(p.price), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         }
         if (soldOut) com.app.mealflow.core.ui.StatusChip(t("Out of stock", "غير متاح"), MaterialTheme.colorScheme.error)
         else QuantityStepper(quantity, onAdd = { onChange(quantity + 1) }, onRemove = { onChange(quantity - 1) })
@@ -166,6 +177,7 @@ fun OfficeCheckoutScreen(container: AppContainer, onBack: () -> Unit, onPlaced: 
     var locationNote by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var method by rememberSaveable { mutableStateOf("") }
+    var creditTerm by rememberSaveable { mutableStateOf("WEEK") }
     val key = rememberSaveable { UUID.randomUUID().toString() }       // one key per checkout, so pressing twice cannot order twice
     ScreenScaffold(title = t("Checkout", "إتمام الطلب"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { (settings, locations) ->
@@ -184,12 +196,20 @@ fun OfficeCheckoutScreen(container: AppContainer, onBack: () -> Unit, onPlaced: 
                         LocationPicker(locations, location) { location = it }
                         FormField(locationNote, { locationNote = it }, t("Desk, room or notes (optional)", "المكتب أو الغرفة أو ملاحظات (اختياري)"))
                     }
-                    SectionTitle(t("Payment", "طريقة الدفع"))
-                    PaymentChooser(settings, chosen) { method = it }
+                    val everythingFree = cart.values.isNotEmpty() && cart.values.all { it.product.free }
+                    if (everythingFree) {
+                        SectionCard {
+                            Text(t("The company covers everything in this order.", "الشركة بتتحمل كل حاجة في الطلب ده."), style = MaterialTheme.typography.titleSmall)
+                            Text(t("No payment is needed from you.", "مش مطلوب منك تدفع حاجة."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else {
+                        SectionTitle(t("Payment", "طريقة الدفع"))
+                        PaymentChooser(settings, chosen, { method = it }, creditTerm) { creditTerm = it }
+                    }
                     FormField(note, { note = it }, t("Note for the office (optional)", "ملاحظة للمكتب (اختياري)"))
                     Button(
                         enabled = location != null, modifier = Modifier.fillMaxWidth().height(52.dp),
-                        onClick = { actions.run { val order = container.office.placeOrder(location!!, locationNote, chosen, note, key); onPlaced(order.id) } },
+                        onClick = { actions.run { val order = container.office.placeOrder(location!!, locationNote, chosen, note, key, creditTerm); onPlaced(order.id) } },
                     ) { Text(t("Place order", "تأكيد الطلب"), style = MaterialTheme.typography.titleMedium) }
                 }
             }
@@ -320,6 +340,7 @@ fun OfficeRequestNewScreen(container: AppContainer, onBack: () -> Unit, onCreate
     var locationNote by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     var method by rememberSaveable { mutableStateOf("") }
+    var creditTerm by rememberSaveable { mutableStateOf("WEEK") }
     val key = rememberSaveable { UUID.randomUUID().toString() }
     ScreenScaffold(title = t("Request a product", "طلب منتج"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { (settings, locations) ->
@@ -332,7 +353,7 @@ fun OfficeRequestNewScreen(container: AppContainer, onBack: () -> Unit, onCreate
                 SectionTitle(t("Deliver to", "مكان التسليم"))
                 SectionCard { LocationPicker(locations, location) { location = it }; FormField(locationNote, { locationNote = it }, t("Desk, room or notes (optional)", "المكتب أو الغرفة أو ملاحظات (اختياري)")) }
                 SectionTitle(t("Payment", "طريقة الدفع"))
-                PaymentChooser(settings, chosen) { method = it }
+                PaymentChooser(settings, chosen, { method = it }, creditTerm) { creditTerm = it }
                 FormField(note, { note = it }, t("Special instructions (optional)", "تعليمات خاصة (اختياري)"))
                 Button(
                     enabled = name.isNotBlank() && location != null && (quantity.toIntOrNull() ?: 0) >= 1, modifier = Modifier.fillMaxWidth().height(52.dp),
