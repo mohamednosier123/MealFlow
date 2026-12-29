@@ -107,7 +107,18 @@ data class MenuItemDto(
     val gross: String, val commissionRate: String, val commission: String, val net: String, val orderCount: Int, val status: String,
     val payoutReference: String? = null)
 
-@Serializable data class PlaceOrderRequest(val vendorId: String, val lines: List<OrderLineRequest>, val note: String? = null)
+@Serializable data class PlaceOrderRequest(
+    val vendorId: String,
+    val lines: List<OrderLineRequest>,
+    val note: String? = null,
+    /** Where this order goes: a snapshot, so a later change to the company pin does not move an order already sent. */
+    val deliveryLatitude: Double? = null,
+    val deliveryLongitude: Double? = null,
+    val deliveryLabel: String? = null,
+    val deliveryNote: String? = null,
+    /** Null means as soon as possible; a timestamp means the customer picked the arrival time. */
+    val scheduledFor: String? = null,
+)
 
 @Serializable
 data class OrderLineDto(val itemId: String, val name: String, val unitPrice: MoneyDto, val quantity: Int, val total: MoneyDto, val options: String? = null, val optionIds: List<String> = emptyList())

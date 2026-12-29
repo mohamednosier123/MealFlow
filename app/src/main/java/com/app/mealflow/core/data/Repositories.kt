@@ -71,17 +71,23 @@ class WalletRepository(private val api: ApiService) {
 }
 
 class OrderRepository(private val api: ApiService) {
-    fun offlineRequest(cart: CartState, note: String?) = PlaceOrderRequest(
+    fun offlineRequest(cart: CartState, note: String?, deliveryNote: String? = null, lat: Double? = null,
+                       lon: Double? = null, scheduledFor: String? = null) = PlaceOrderRequest(
         vendorId = requireNotNull(cart.vendor).id,
         lines = cart.lines.map { OrderLineRequest(it.item.id, it.quantity, it.optionIds) },
         note = note?.takeIf { it.isNotBlank() },
+        deliveryLatitude = lat,
+        deliveryLongitude = lon,
+        deliveryNote = deliveryNote?.takeIf { it.isNotBlank() },
+        scheduledFor = scheduledFor,
     )
 
     suspend fun quote(cart: CartState) = api.quote(offlineRequest(cart, null))
 
     /** The key makes a retry (for example after a dropped connection) return the same order instead of charging twice. */
-    suspend fun place(cart: CartState, note: String?, idempotencyKey: String = UUID.randomUUID().toString()) =
-        api.placeOrder(offlineRequest(cart, note), idempotencyKey)
+    suspend fun place(cart: CartState, note: String?, idempotencyKey: String = UUID.randomUUID().toString(),
+                      deliveryNote: String? = null, lat: Double? = null, lon: Double? = null, scheduledFor: String? = null) =
+        api.placeOrder(offlineRequest(cart, note, deliveryNote, lat, lon, scheduledFor), idempotencyKey)
     suspend fun placeQueued(request: PlaceOrderRequest, idempotencyKey: String) = api.placeOrder(request,idempotencyKey)
 
     suspend fun mine(page: Int = 0, size: Int = 30) = api.myOrders(page, size)

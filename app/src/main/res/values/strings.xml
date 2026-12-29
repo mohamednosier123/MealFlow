@@ -448,4 +448,13 @@
     <string name="subsidy_note_delivery">Policy "%1$s": company pays %2$s%% of the delivery, %3$s</string>
     <string name="subsidy_note_fixed">Policy "%1$s": company pays a fixed %2$s, %3$s</string>
     <string name="subsidy_note_limit">Reduced to %1$s by your remaining allowance</string>
+    <string name="delivery_where">Where should it go?</string>
+    <string name="delivery_note_hint">Floor, room or desk (optional)</string>
+    <string name="use_my_location">Use my location</string>
+    <string name="pin_set">Location attached</string>
+    <string name="no_location_fix">No location fix yet. Turn on location for this phone and try again.</string>
+    <string name="delivery_when">When?</string>
+    <string name="delivery_now">As soon as possible</string>
+    <string name="delivery_estimate">Roughly 45 minutes. The estimate is the same for every restaurant for now.</string>
+    <string name="delivery_scheduled_note">We will time the order to land at the time you picked.</string>
 </resources>

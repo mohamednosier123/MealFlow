@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.cart
 
+import androidx.compose.material3.FilterChip
+import com.app.mealflow.core.ui.formatInstant
 import com.app.mealflow.core.ui.subsidyNoteText
 import com.app.mealflow.core.ui.localizedName
 import com.app.mealflow.core.ui.QuantityStepper
@@ -62,6 +64,11 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
     val toast = toastOf()
     val placedText = stringResource(R.string.order_placed)
     var note by rememberSaveable { mutableStateOf("") }
+    // Where it goes: a note for the driver, a pin the person chose, and when they want it.
+    var deliveryNote by rememberSaveable { mutableStateOf("") }
+    var pinLat by rememberSaveable { mutableStateOf<Double?>(null) }
+    var pinLon by rememberSaveable { mutableStateOf<Double?>(null) }
+    var scheduledFor by rememberSaveable { mutableStateOf<String?>(null) }
     var placing by remember { mutableStateOf(false) }
 
     // A new quote loader per cart content: every change of items or quantities asks the server for the exact price again.
@@ -81,6 +88,11 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
                 item { Text(cart.vendor!!.name.localizedName(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                 items(cart.lines, key = { it.key }) { line -> CartLineRow(line, onChange = { q -> container.cart.setLine(cart.vendor!!, line, q) }) }
                 item { FormField(note, { note = it }, stringResource(R.string.note_hint), singleLine = false) }
+                item { DeliveryBlock(
+                    note = deliveryNote, onNote = { deliveryNote = it },
+                    lat = pinLat, lon = pinLon, onPin = { la, lo -> pinLat = la; pinLon = lo },
+                    scheduledFor = scheduledFor, onScheduled = { scheduledFor = it },
+                ) }
                 item {
                     StateContent(vm, Modifier.height(160.dp)) { quote ->
                         QuoteCard(quote)
@@ -92,18 +104,18 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
                             placing = true
                             actions.run(onSuccess = { placing = false }) {
                                 try {
-                                    val order = container.orders.place(cart, note, idempotencyKey)
+                                    val order = container.orders.place(cart, note, idempotencyKey, deliveryNote, pinLat, pinLon, scheduledFor)
                                     container.cart.clear()
                                     toast(placedText)
                                     onPlaced(order.id)
                                 } catch (e: java.io.IOException) {
-                                    container.offlineOrders.enqueue(container.orders.offlineRequest(cart,note),idempotencyKey)
+                                    container.offlineOrders.enqueue(container.orders.offlineRequest(cart, note, deliveryNote, pinLat, pinLon, scheduledFor), idempotencyKey)
                                     container.cart.clear()
                                     com.app.mealflow.core.data.OfflineOrderQueue.schedule(context = context)
                                     toast("Order saved and will sync when internet is available")
                                 } catch (e: retrofit2.HttpException) {
                                     if (e.code() == 408 || e.code() == 429 || e.code() >= 500) {
-                                        container.offlineOrders.enqueue(container.orders.offlineRequest(cart,note),idempotencyKey)
+                                        container.offlineOrders.enqueue(container.orders.offlineRequest(cart, note, deliveryNote, pinLat, pinLon, scheduledFor), idempotencyKey)
                                         container.cart.clear()
                                         com.app.mealflow.core.data.OfflineOrderQueue.schedule(context = context)
                                         toast("Order saved and will sync when the service is available")
@@ -151,5 +163,57 @@ private fun QuoteCard(q: OrderQuoteDto) {
             q.notes.forEach { note -> Text(subsidyNoteText(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         Spacer(Modifier.height(0.dp))
+    }
+}
+
+/**
+ * Where the order goes and when it should land.
+ *
+ * The pin is a snapshot: "use my location" writes the phone's last fix onto the order, and a map picker will write the
+ * same two numbers. The time choice is either "as soon as possible", which shows the rough estimate we can honestly
+ * make today, or a time the person picks.
+ */
+@Composable
+private fun DeliveryBlock(
+    note: String,
+    onNote: (String) -> Unit,
+    lat: Double?,
+    lon: Double?,
+    onPin: (Double, Double) -> Unit,
+    scheduledFor: String?,
+    onScheduled: (String?) -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var denied by rememberSaveable { mutableStateOf(false) }
+    SectionCard {
+        Text(stringResource(R.string.delivery_where), style = MaterialTheme.typography.titleSmall)
+        FormField(note, onNote, stringResource(R.string.delivery_note_hint))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.material3.OutlinedButton(onClick = {
+                val lm = context.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+                val fix = runCatching { lm.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER) }
+                    .getOrNull() ?: runCatching { lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER) }.getOrNull()
+                if (fix != null) onPin(fix.latitude, fix.longitude) else denied = true
+            }) { Text(stringResource(R.string.use_my_location)) }
+            if (lat != null && lon != null) Text(stringResource(R.string.pin_set), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        }
+        if (denied) Text(stringResource(R.string.no_location_fix), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.delivery_when), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = scheduledFor == null, onClick = { onScheduled(null) }, label = { Text(stringResource(R.string.delivery_now)) })
+            listOf(30, 60, 90).forEach { minutes ->
+                val at = java.time.Instant.now().plusSeconds(minutes * 60L)
+                val iso = at.toString()
+                FilterChip(
+                    selected = scheduledFor == iso,
+                    onClick = { onScheduled(iso) },
+                    label = { Text(formatInstant(iso)) },
+                )
+            }
+        }
+        Text(
+            if (scheduledFor == null) stringResource(R.string.delivery_estimate) else stringResource(R.string.delivery_scheduled_note),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
