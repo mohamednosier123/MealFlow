@@ -47,6 +47,7 @@ import com.app.mealflow.core.ui.EmptyView
 import com.app.mealflow.core.ui.FormField
 import com.app.mealflow.core.ui.LabeledRow
 import com.app.mealflow.core.ui.ScreenScaffold
+import com.app.mealflow.core.ui.t
 import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.SectionTitle
 import com.app.mealflow.core.ui.StateContent
@@ -70,6 +71,10 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
     var pinLon by rememberSaveable { mutableStateOf<Double?>(null) }
     var scheduledFor by rememberSaveable { mutableStateOf<String?>(null) }
     var placing by remember { mutableStateOf(false) }
+    // How the person settles their own share. Asked here, at checkout, because that is the moment they decide to buy;
+    // the order screen then only shows the state of it.
+    var payMethod by rememberSaveable { mutableStateOf("CASH") }
+    val payFailedText = t("Order placed. The payment request did not go through; you can pay from the order.", "الطلب اتسجل. طلب الدفع مامشيش، تقدر تدفع من صفحة الطلب.")
 
     // A new quote loader per cart content: every change of items or quantities asks the server for the exact price again.
     val signature = cart.vendor?.id.orEmpty() + cart.lines.joinToString("|") { "${it.key}:${it.quantity}" }
@@ -99,12 +104,37 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
                     }
                 }
                 item {
+                    SectionCard {
+                        Text(t("How you pay your share", "هتدفع حصتك إزاي"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = payMethod == "CASH", onClick = { payMethod = "CASH" }, label = { Text(t("Cash", "كاش")) })
+                            FilterChip(selected = payMethod == "PAYROLL", onClick = { payMethod = "PAYROLL" }, label = { Text(t("From payroll", "من الراتب")) })
+                        }
+                        Text(
+                            if (payMethod == "CASH") t("You hand the money to whoever collects it when the order arrives.", "بتسلم الفلوس للي يستلم الطلب لما يوصل.")
+                            else t("The amount is taken off your next payslip.", "المبلغ بيتخصم من راتب الشهر الجاي."),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                item {
                     Button(
                         onClick = {
                             placing = true
                             actions.run(onSuccess = { placing = false }) {
                                 try {
                                     val order = container.orders.place(cart, note, idempotencyKey, deliveryNote, pinLat, pinLon, scheduledFor)
+                                    // The order exists first; the payment request is attached to it straight away so the
+                                    // person never has to go back to the order to say how they will pay. If this fails the
+                                    // order still stands and the order screen can still take the payment.
+                                    val share = order.employeePays.amount.toDoubleOrNull() ?: 0.0
+                                    if (share > 0.0) {
+                                        try {
+                                            container.payments.create(payMethod, share, order.id)
+                                        } catch (e: Exception) {
+                                            toast(payFailedText)
+                                        }
+                                    }
                                     container.cart.clear()
                                     toast(placedText)
                                     onPlaced(order.id)

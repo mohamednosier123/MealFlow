@@ -75,10 +75,11 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                         Row(Modifier.padding(top = 8.dp)) { StatusChip(paymentLabel(order.paymentStatus), MaterialTheme.colorScheme.tertiary) }
                     }
                 }
-                item { Timeline(order) }
+                // Tracking first: while an order is moving, "where is it" is the question the screen exists to answer.
                 if (order.status in listOf("ACCEPTED", "PREPARING", "READY", "DELIVERED")) {
                     item { com.app.mealflow.feature.delivery.DeliverySection(container, order.id, order.status) }
                 }
+                item { Timeline(order) }
                 if (order.status == "DELIVERED") {
                     item { RatingCard(container, order.id) }
                 }
@@ -112,7 +113,7 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                     item {
                         StateContent(paymentBalanceVm) { balance ->
                             SectionCard {
-                                Text(t("Settle your contribution", "سدّد حصتك"),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+                                Text(t("Your payment", "دفعتك"),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
                                 Text(t("Remaining: ", "الباقي: ") + com.app.mealflow.core.ui.money(balance.remaining.toString()) + " EGP")
                                 if(balance.remaining>0.0) {
                                     Button(onClick={
