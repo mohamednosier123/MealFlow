@@ -448,4 +448,9 @@
     <string name="delivery_now">في أقرب وقت</string>
     <string name="delivery_estimate">حوالي ٤٥ دقيقة. التقدير حالياً واحد لكل المطاعم.</string>
     <string name="delivery_scheduled_note">هنظبط الأوردر يوصل في الوقت اللي اخترته.</string>
+    <string name="menu_search_hint">دوّر في المنيو</string>
+    <string name="assistant_examples_title">جرّب واحدة من دول</string>
+    <string name="assistant_example_1">آكل إيه النهاردة؟</string>
+    <string name="assistant_example_2">اطلب لي قهوة</string>
+    <string name="assistant_example_3">فاضل من بدلي كام؟</string>
 </resources>

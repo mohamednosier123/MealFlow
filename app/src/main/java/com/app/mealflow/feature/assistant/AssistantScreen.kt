@@ -165,6 +165,21 @@ fun AssistantScreen(container: AppContainer, onOpenOrder: (String) -> Unit) {
                         }
                     }
                 }
+                // A first-timer opens an empty box and has no idea what to type, so the screen offers real examples.
+                if (items.size <= 1 && !busy) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                            Text(stringResource(R.string.assistant_examples_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            listOf(
+                                stringResource(R.string.assistant_example_1),
+                                stringResource(R.string.assistant_example_2),
+                                stringResource(R.string.assistant_example_3),
+                            ).forEach { example ->
+                                androidx.compose.material3.AssistChip(onClick = { send(example) }, label = { Text(example) })
+                            }
+                        }
+                    }
+                }
                 if (busy) item { Text(stringResource(R.string.assistant_thinking), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {

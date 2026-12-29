@@ -457,4 +457,9 @@
     <string name="delivery_now">As soon as possible</string>
     <string name="delivery_estimate">Roughly 45 minutes. The estimate is the same for every restaurant for now.</string>
     <string name="delivery_scheduled_note">We will time the order to land at the time you picked.</string>
+    <string name="menu_search_hint">Search this menu</string>
+    <string name="assistant_examples_title">Try one of these</string>
+    <string name="assistant_example_1">What can I eat today?</string>
+    <string name="assistant_example_2">Order me a coffee</string>
+    <string name="assistant_example_3">How much of my allowance is left?</string>
 </resources>

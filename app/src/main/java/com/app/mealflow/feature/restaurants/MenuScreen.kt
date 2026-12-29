@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.restaurants
 
+import com.app.mealflow.core.ui.FormField
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
@@ -65,6 +67,7 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
     // What this person cannot eat, set once on the profile screen. Empty means no warnings are shown.
     val prefsVm = rememberLoader("food-prefs") { container.nutrition.preferences() }
     var dietFilter by remember { mutableStateOf<String?>(null) }
+    var menuQuery by rememberSaveable { mutableStateOf("") }
     val cart by container.cart.state.collectAsStateWithLifecycle()
     var showGroup by remember { mutableStateOf(false) }
     val actions = com.app.mealflow.core.ui.rememberActions()
@@ -105,6 +108,10 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
                         Text(stringResource(R.string.order_together))
                     }
                 }
+                // A long menu needs a way to find one dish without scrolling every category.
+                item(key = "menu-search") {
+                    FormField(menuQuery, { menuQuery = it }, stringResource(R.string.menu_search_hint))
+                }
                 if (offeredTags.isNotEmpty()) {
                     item(key = "diet-filter") {
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -116,7 +123,12 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
                     }
                 }
                 menu.categories.forEach { category ->
-                    val shown = category.items.filter { item -> matchesDietFilter(diet[item.id]?.dietaryTags.orEmpty(), dietFilter) }
+                    val needle = menuQuery.trim()
+                    val shown = category.items.filter { item ->
+                        matchesDietFilter(diet[item.id]?.dietaryTags.orEmpty(), dietFilter) &&
+                            (needle.isEmpty() || item.displayName().contains(needle, ignoreCase = true) ||
+                                item.description.orEmpty().contains(needle, ignoreCase = true))
+                    }
                     if (shown.isNotEmpty()) {
                         item(key = "c-${category.id}") {
                             Text(category.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
