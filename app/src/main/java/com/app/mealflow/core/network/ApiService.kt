@@ -80,6 +80,10 @@ interface ApiService {
     @GET("api/v1/inventory/vendors/{vendorId}/menu-items/{menuItemId}/recipe") suspend fun menuRecipe(@Path("vendorId") vendorId: String,@Path("menuItemId") menuItemId: String): List<RecipeComponentDto>
     @PUT("api/v1/inventory/vendors/{vendorId}/menu-items/{menuItemId}/recipe") suspend fun replaceMenuRecipe(@Path("vendorId") vendorId: String,@Path("menuItemId") menuItemId: String,@Body request: RecipeRequest): List<RecipeComponentDto>
 
+    @GET("api/v1/vendors/{id}/managers") suspend fun vendorManagers(@Path("id") id: String): List<VendorManagerDto>
+    @POST("api/v1/vendors/{id}/managers") suspend fun addVendorManager(@Path("id") id: String, @Body body: VendorManagerRequest)
+    @DELETE("api/v1/vendors/{id}/managers/{employeeId}") suspend fun removeVendorManager(@Path("id") id: String, @Path("employeeId") employeeId: String)
+
     @POST("api/v1/vendors") suspend fun createVendor(@Body request: CreateVendorRequest): VendorDto
     @PATCH("api/v1/vendors/{id}/active") suspend fun setVendorActive(@Path("id") id: String, @Body request: ActiveRequest)
     @POST("api/v1/vendors/{id}/categories") suspend fun addCategory(@Path("id") id: String, @Body request: NameRequest): CategoryDto

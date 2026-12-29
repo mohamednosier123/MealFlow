@@ -305,6 +305,7 @@ fun AdminAllowanceScreen(container: AppContainer, onBack: () -> Unit) {
 fun AdminCatalogScreen(container: AppContainer, onBack: () -> Unit, onOpenVendor: (String) -> Unit) {
     val vm = rememberLoader("admin-vendors") { container.catalog.vendors() }
     var editingPhone by remember { mutableStateOf<VendorDto?>(null) }
+    var managingVendor by remember { mutableStateOf<VendorDto?>(null) }
     var showAdd by remember { mutableStateOf(false) }
     val actions = rememberActions()
     val toast = toastOf()
@@ -320,6 +321,7 @@ fun AdminCatalogScreen(container: AppContainer, onBack: () -> Unit, onOpenVendor
                                 Text(v.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Text(stringResource(R.string.delivery_fee_label, v.deliveryFee.label()), style = MaterialTheme.typography.bodySmall)
                                 TextButton(onClick = { editingPhone = v }) { Text(stringResource(R.string.edit_phone) + ": " + com.app.mealflow.core.ui.bidi(v.phone ?: "-")) }
+                                TextButton(onClick = { managingVendor = v }) { Text(t("Managers", "المسؤولون")) }
                             }
                             Switch(checked = v.active, onCheckedChange = { on -> actions.run(onSuccess = vm::load) { container.admin.setVendorActive(v.id, on) } })
                         }
@@ -333,6 +335,44 @@ fun AdminCatalogScreen(container: AppContainer, onBack: () -> Unit, onOpenVendor
         FormDialog(v.name, stringResource(R.string.save), true, { editingPhone = null }, {
             actions.run(onSuccess = { editingPhone = null; toast(savedText); vm.load() }) { container.admin.setVendorPhone(v.id, phone.trim().ifBlank { null }) }
         }) { FormField(phone, { phone = it }, stringResource(R.string.vendor_phone), keyboard = KeyboardType.Phone) }
+    }
+    managingVendor?.let { v ->
+        // Who runs this restaurant. The server scopes a manager's order list to the restaurants listed here.
+        val managersVm = rememberLoader("vendor-managers-${v.id}") { container.admin.vendorManagers(v.id) }
+        val peopleVm = rememberLoader("vendor-manager-candidates") { container.admin.employees() }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { managingVendor = null },
+            title = { Text(t("Who runs ", "مين المسؤول عن ") + v.name) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StateContent(managersVm) { list ->
+                        if (list.isEmpty()) Text(t("Nobody yet. This restaurant sees no orders until someone is assigned.", "مفيش حد لسه. المطعم مش هيشوف أوردرات لحد ما تحدد مسؤول."), style = MaterialTheme.typography.bodySmall)
+                        list.forEach { m ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(m.fullName)
+                                TextButton(onClick = { actions.run(onSuccess = { managersVm.load() }) { container.admin.removeVendorManager(v.id, m.employeeId) } }) { Text(t("Remove", "إزالة")) }
+                            }
+                        }
+                    }
+                    val people by peopleVm.state.collectAsStateWithLifecycle()
+                    (people as? UiState.Success)?.data?.let { staff ->
+                        // Every employee is offered; the server refuses anyone who does not hold the restaurant manager role.
+                        val candidates = staff
+                        if (candidates.isNotEmpty()) {
+                            Text(t("Add a manager", "أضف مسؤول"), style = MaterialTheme.typography.labelLarge)
+                            candidates.forEach { person ->
+                                TextButton(onClick = { actions.run(onSuccess = { managersVm.load() }) { container.admin.addVendorManager(v.id, person.id) } }) {
+                                    Text(person.fullName)
+                                }
+                            }
+                        } else {
+                            Text(t("No employee has the restaurant manager role yet. Add one from Employees.", "مفيش موظف عليه دور مسؤول مطعم. ضيفه من شاشة الموظفين."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { managingVendor = null }) { Text(stringResource(R.string.close)) } },
+        )
     }
     if (showAdd) {
         var name by rememberSaveable { mutableStateOf("") }

@@ -481,3 +481,6 @@ data class SubsidyNoteDto(
 )
 
 @Serializable data class UploadedImageDto(val id: String, val url: String)
+
+@Serializable data class VendorManagerDto(val employeeId: String, val fullName: String)
+@Serializable data class VendorManagerRequest(val employeeId: String)
