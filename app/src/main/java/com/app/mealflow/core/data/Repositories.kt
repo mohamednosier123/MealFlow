@@ -1,5 +1,8 @@
 package com.app.mealflow.core.data
 
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.RequestBody.Companion.toRequestBody
 import com.app.mealflow.core.network.*
 import java.util.UUID
 import kotlinx.coroutines.async
@@ -101,6 +104,13 @@ class OrderRepository(private val api: ApiService) {
 }
 
 class AdminRepository(private val api: ApiService) {
+    /** Sends the chosen picture's bytes and returns the path the item should point at. */
+    suspend fun uploadImage(bytes: ByteArray, mimeType: String): String {
+        val type = mimeType.toMediaTypeOrNull() ?: "image/jpeg".toMediaType()
+        val body = bytes.toRequestBody(type)
+        return api.uploadImage(body).url
+    }
+
     suspend fun createOptionGroup(itemId: String, name: String, multi: Boolean, required: Boolean, maxSelect: Int) =
         api.createOptionGroup(itemId, CreateOptionGroupRequest(name, multi, required, if (required) 1 else 0, if (multi) maxSelect else 1))
     suspend fun createOption(groupId: String, name: String, priceDelta: String) = api.createOption(groupId, CreateOptionRequest(name, priceDelta))

@@ -37,6 +37,9 @@ interface ApiService {
     @GET("api/v1/me/wallet") suspend fun wallet(): WalletDto
     @GET("api/v1/me/ledger") suspend fun ledger(@Query("page") page: Int, @Query("size") size: Int): List<LedgerEntryDto>
 
+    /** Uploads a picture and returns its path; the server keeps the bytes and serves them back. */
+    @POST("api/v1/images") suspend fun uploadImage(@Body body: okhttp3.RequestBody): UploadedImageDto
+
     @GET("api/v1/vendors") suspend fun vendors(): List<VendorDto>
     @GET("api/v1/vendors/{id}/menu") suspend fun menu(@Path("id") id: String): MenuDto
     @GET("api/v1/menu-items/{id}/options") suspend fun itemOptions(@Path("id") id: String): List<OptionGroupDto>

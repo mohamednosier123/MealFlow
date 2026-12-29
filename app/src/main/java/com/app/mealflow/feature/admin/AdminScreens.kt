@@ -424,7 +424,21 @@ fun AdminMenuScreen(vendorId: String, container: AppContainer, onBack: () -> Uni
             FormField(name, { name = it }, stringResource(R.string.item_name))
             FormField(nameAr, { nameAr = it }, "\u0627\u0644\u0627\u0633\u0645 \u0628\u0627\u0644\u0639\u0631\u0628\u064a")
             FormField(nameEn, { nameEn = it }, "Name in English")
+            val pickerContext = androidx.compose.ui.platform.LocalContext.current
+            val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+            ) { uri ->
+                if (uri != null) {
+                    actions.run {
+                        val bytes = pickerContext.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                        imageUrl = container.admin.uploadImage(bytes, pickerContext.contentResolver.getType(uri) ?: "image/jpeg")
+                    }
+                }
+            }
             FormField(imageUrl, { imageUrl = it }, "Image URL")
+            androidx.compose.material3.TextButton(onClick = { pickImage.launch("image/*") }) {
+                Text(t("Choose a picture from the phone", "اختار صورة من الموبايل"))
+            }
             FormField(price, { price = it }, stringResource(R.string.price), keyboard = KeyboardType.Decimal)
         }
     }
@@ -466,7 +480,21 @@ fun AdminMenuScreen(vendorId: String, container: AppContainer, onBack: () -> Uni
             }
         }) {
             FormField(price, { price = it }, stringResource(R.string.price), keyboard = KeyboardType.Decimal)
+            val pickerContext = androidx.compose.ui.platform.LocalContext.current
+            val pickImage = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+            ) { uri ->
+                if (uri != null) {
+                    actions.run {
+                        val bytes = pickerContext.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                        imageUrl = container.admin.uploadImage(bytes, pickerContext.contentResolver.getType(uri) ?: "image/jpeg")
+                    }
+                }
+            }
             FormField(imageUrl, { imageUrl = it }, "Image URL")
+            androidx.compose.material3.TextButton(onClick = { pickImage.launch("image/*") }) {
+                Text(t("Choose a picture from the phone", "اختار صورة من الموبايل"))
+            }
         }
     }
 }

@@ -479,3 +479,5 @@ data class SubsidyNoteDto(
     val value: Double? = null,
     val amount: MoneyDto? = null,
 )
+
+@Serializable data class UploadedImageDto(val id: String, val url: String)
