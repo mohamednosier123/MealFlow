@@ -33,6 +33,11 @@ object Routes {
     const val OfficeAdmin = "office/admin"
     const val OfficeReport = "office/admin/report"
     const val OfficeAccounts = "office/admin/accounts"
+    const val Gifts = "gifts"
+    const val GiftNew = "gifts/new"
+    const val GiftHandouts = "gifts/{campaignId}/handouts"
+    fun giftHandouts(campaignId: String) = "gifts/$campaignId/handouts"
+
     const val Order = "order/{orderId}"
     fun order(orderId: String) = "order/$orderId"
 

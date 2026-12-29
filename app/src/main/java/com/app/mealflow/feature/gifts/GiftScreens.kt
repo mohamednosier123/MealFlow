@@ -1,0 +1,476 @@
+package com.app.mealflow.feature.gifts
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.unit.dp
+import com.app.mealflow.AppContainer
+import com.app.mealflow.core.network.GiftCampaignDto
+import com.app.mealflow.core.network.GiftRecipientDto
+import com.app.mealflow.core.network.GiftSupplierDto
+import com.app.mealflow.core.network.Session
+import com.app.mealflow.core.ui.money
+import com.app.mealflow.feature.office.t
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+/**
+ * Gifts and occasions. The administrator raises a campaign and approves one supplier's quote; the office boy brings that quote,
+ * marks the goods received and records who got what; everyone else sees the gift they are entitled to. Nothing on this screen
+ * tells the company how the platform makes its money: it shows the price the company pays.
+ */
+@Composable
+fun GiftsScreen(container: AppContainer, session: Session, onBack: () -> Unit, onNew: () -> Unit, onHandouts: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val staff = session.isCompanyAdmin || session.isPlatformAdmin || session.isOfficeProvider
+    var campaigns by remember { mutableStateOf<List<GiftCampaignDto>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    var quoting by remember { mutableStateOf<GiftCampaignDto?>(null) }
+
+    LaunchedEffect(reload) {
+        error = null
+        runCatching { if (staff) container.gifts.campaigns() else emptyList<GiftCampaignDto>() }
+            .onSuccess { campaigns = it }
+            .onFailure { error = it.friendly(); campaigns = emptyList() }
+    }
+
+    fun act(block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            runCatching { block() }.onFailure { error = it.friendly() }
+            busy = false
+            reload += 1
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text(t("Back", "رجوع")) }
+            Text(t("Gifts and occasions", "الهدايا والمناسبات"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
+        }
+        if (session.isCompanyAdmin || session.isPlatformAdmin) {
+            Button(onClick = onNew, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Text(t("Raise a campaign", "اعمل حملة هدايا"))
+            }
+        }
+        error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 4.dp))
+        }
+        val list = campaigns
+        if (list == null) {
+            Text(t("Loading…", "جاري التحميل…"), modifier = Modifier.padding(16.dp))
+        } else if (list.isEmpty()) {
+            Text(
+                t("No campaigns yet. A campaign is one occasion: the item, the delivery date and who receives it.",
+                    "مفيش حملات لسه. الحملة مناسبة واحدة: الصنف وميعاد التسليم ومين هيستلم."),
+                modifier = Modifier.padding(16.dp),
+            )
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                items(list, key = { it.id }) { campaign ->
+                    CampaignCard(
+                        campaign = campaign,
+                        staff = staff,
+                        admin = session.isCompanyAdmin || session.isPlatformAdmin,
+                        provider = session.isOfficeProvider,
+                        busy = busy,
+                        onQuote = { quoting = campaign },
+                        onApprove = { quoteId -> act { container.gifts.approve(campaign.id, quoteId) } },
+                        onDecline = { quoteId -> act { container.gifts.decline(campaign.id, quoteId, null) } },
+                        onReceive = { act { container.gifts.receive(campaign.id) } },
+                        onCancel = { act { container.gifts.cancel(campaign.id, null) } },
+                        onHandouts = { onHandouts(campaign.id) },
+                    )
+                }
+            }
+        }
+    }
+
+    quoting?.let { campaign ->
+        QuoteDialog(
+            campaign = campaign,
+            loadSuppliers = { container.gifts.suppliers() },
+            onDismiss = { quoting = null },
+            onSend = { supplierId, price, promised, note ->
+                quoting = null
+                act { container.gifts.quote(campaign.id, supplierId, price, promised, note) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun CampaignCard(
+    campaign: GiftCampaignDto,
+    staff: Boolean,
+    admin: Boolean,
+    provider: Boolean,
+    busy: Boolean,
+    onQuote: () -> Unit,
+    onApprove: (String) -> Unit,
+    onDecline: (String) -> Unit,
+    onReceive: () -> Unit,
+    onCancel: () -> Unit,
+    onHandouts: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(campaign.itemName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(statusLabel(campaign.status), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+            Text(occasionLabel(campaign.occasion, campaign.occasionLabel), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                t("${campaign.totalQuantity} gifts · ${campaign.recipientCount} people · deliver ${campaign.deliveryDate}",
+                    "${campaign.totalQuantity} هدية · ${campaign.recipientCount} شخص · التسليم ${campaign.deliveryDate}"),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            campaign.supplierName?.let { Text(t("Supplier: $it", "المورد: $it"), style = MaterialTheme.typography.bodySmall) }
+            campaign.approvedTotal?.let {
+                Text(t("Company pays ${money(it.toString())} EGP", "الشركة تدفع ${money(it.toString())} جنيه"), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (campaign.status == "RECEIVED" || campaign.status == "COMPLETED") {
+                Text(
+                    t("Handed out ${campaign.handedOut} of ${campaign.recipientCount}",
+                        "اتسلم ${campaign.handedOut} من ${campaign.recipientCount}"),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val open = campaign.openQuote
+                if (staff && campaign.status == "DRAFT") {
+                    OutlinedButton(onClick = onQuote, enabled = !busy) { Text(t("Bring a quote", "هات عرض سعر")) }
+                }
+                if (admin && campaign.status == "QUOTED" && open != null) {
+                    Button(onClick = { onApprove(open.id) }, enabled = !busy) { Text(t("Approve", "موافقة")) }
+                    OutlinedButton(onClick = { onDecline(open.id) }, enabled = !busy) { Text(t("Decline", "رفض")) }
+                }
+                if (staff && campaign.status == "APPROVED") {
+                    OutlinedButton(onClick = onReceive, enabled = !busy) { Text(t("Goods arrived", "الهدايا وصلت")) }
+                }
+                if (provider && (campaign.status == "RECEIVED" || campaign.status == "COMPLETED")) {
+                    OutlinedButton(onClick = onHandouts, enabled = !busy) { Text(t("Who got what", "مين استلم")) }
+                }
+                if (admin && (campaign.status == "DRAFT" || campaign.status == "QUOTED" || campaign.status == "APPROVED")) {
+                    TextButton(onClick = onCancel, enabled = !busy) { Text(t("Cancel", "إلغاء")) }
+                }
+            }
+            if (campaign.status == "QUOTED" && campaign.openQuote != null) {
+                val q = campaign.openQuote!!
+                Text(
+                    t("${q.supplierName} quoted ${money(q.total.toString())} EGP (${money(q.unitPrice.toString())} each), delivery ${q.promisedDate}",
+                        "${q.supplierName} عرض ${money(q.total.toString())} جنيه (${money(q.unitPrice.toString())} للواحدة)، التسليم ${q.promisedDate}"),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+}
+
+/** The office boy brings the supplier's price. The server works out the total, so only the unit price is asked for. */
+@Composable
+private fun QuoteDialog(
+    campaign: GiftCampaignDto,
+    loadSuppliers: suspend () -> List<GiftSupplierDto>,
+    onDismiss: () -> Unit,
+    onSend: (String, Double, String, String?) -> Unit,
+) {
+    var suppliers by remember { mutableStateOf<List<GiftSupplierDto>?>(null) }
+    var supplierId by remember { mutableStateOf<String?>(null) }
+    var price by remember { mutableStateOf("") }
+    var promised by remember { mutableStateOf(campaign.deliveryDate) }
+    var note by remember { mutableStateOf("") }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val chooseSupplier = t("Choose the supplier", "اختار المورد")
+    val enterPrice = t("Enter the price of one gift", "اكتب سعر الهدية الواحدة")
+    val badDate = t("The delivery date must look like 2027-03-20", "الميعاد يكون بالشكل 2027-03-20")
+    LaunchedEffect(Unit) {
+        runCatching { loadSuppliers() }.onSuccess {
+            suppliers = it
+            supplierId = it.firstOrNull()?.id
+        }.onFailure { problem = it.friendly() }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Supplier quote", "عرض سعر المورد")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    t("${campaign.totalQuantity} gifts for ${campaign.recipientCount} people",
+                        "${campaign.totalQuantity} هدية لـ ${campaign.recipientCount} شخص"),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                val list = suppliers
+                if (list != null && list.isEmpty()) {
+                    Text(
+                        t("No gift supplier yet. A company administrator adds one as a gift shop first.",
+                            "مفيش مورد هدايا لسه. الأدمن يضيفه كمحل هدايا الأول."),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                list?.forEach { supplier ->
+                    FilterChip(
+                        selected = supplierId == supplier.id,
+                        onClick = { supplierId = supplier.id },
+                        label = { Text(supplier.name) },
+                    )
+                }
+                OutlinedTextField(
+                    value = price,
+                    onValueChange = { price = it.filter { c -> c.isDigit() || c == '.' } },
+                    label = { Text(t("Price each (EGP)", "سعر الواحدة (جنيه)")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = promised,
+                    onValueChange = { promised = it },
+                    label = { Text(t("Supplier delivers on (YYYY-MM-DD)", "المورد يسلّم يوم (سنة-شهر-يوم)")) },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text(t("Note (optional)", "ملاحظة (اختياري)")) },
+                    singleLine = true,
+                )
+                problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val id = supplierId
+                val unit = price.toDoubleOrNull()
+                if (id == null) {
+                    problem = chooseSupplier
+                } else if (unit == null || unit <= 0) {
+                    problem = enterPrice
+                } else if (runCatching { LocalDate.parse(promised) }.isFailure) {
+                    problem = badDate
+                } else {
+                    onSend(id, unit, promised, note)
+                }
+            }) { Text(t("Send for approval", "ابعت للموافقة")) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel", "إلغاء")) } },
+    )
+}
+
+/** Who received their gift. One row per person; the last hand-over completes the campaign. */
+@Composable
+fun GiftHandoutsScreen(container: AppContainer, campaignId: String, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var campaign by remember { mutableStateOf<GiftCampaignDto?>(null) }
+    var recipients by remember { mutableStateOf<List<GiftRecipientDto>?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(reload) {
+        runCatching { container.gifts.campaign(campaignId) to container.gifts.recipients(campaignId) }
+            .onSuccess { (c, r) -> campaign = c; recipients = r }
+            .onFailure { error = it.friendly() }
+    }
+
+    fun act(block: suspend () -> Unit) {
+        scope.launch {
+            runCatching { block() }.onFailure { error = it.friendly() }
+            reload += 1
+        }
+    }
+
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text(t("Back", "رجوع")) }
+            Text(t("Who got what", "مين استلم"), style = MaterialTheme.typography.titleLarge)
+        }
+        campaign?.let {
+            Text(it.itemName, style = MaterialTheme.typography.titleMedium)
+            Text(
+                t("Handed out ${it.handedOut} of ${it.recipientCount}", "اتسلم ${it.handedOut} من ${it.recipientCount}"),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        val list = recipients
+        if (list == null) {
+            Text(t("Loading…", "جاري التحميل…"), modifier = Modifier.padding(16.dp))
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxSize()) {
+                items(list, key = { it.employeeId }) { person ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.padding(end = 8.dp)) {
+                            Text(person.employeeName, style = MaterialTheme.typography.bodyLarge)
+                            person.department?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        }
+                        if (person.handedOut) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(t("Received", "استلم"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                TextButton(onClick = { act { container.gifts.undoHandOut(campaignId, person.employeeId) } }) {
+                                    Text(t("Undo", "تراجع"))
+                                }
+                            }
+                        } else {
+                            Button(onClick = { act { container.gifts.handOut(campaignId, person.employeeId, person.quantity, null) } }) {
+                                Text(t("Handed to them", "اتسلمت له"))
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+}
+
+/** The administrator raises one campaign. */
+@Composable
+fun GiftNewScreen(container: AppContainer, onBack: () -> Unit, onCreated: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var occasion by remember { mutableStateOf("RAMADAN") }
+    var label by remember { mutableStateOf("") }
+    var itemName by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var perRecipient by remember { mutableStateOf("1") }
+    var deliveryDate by remember { mutableStateOf(LocalDate.now().plusDays(21).toString()) }
+    var leadDays by remember { mutableStateOf("7") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val badDate = t("The delivery date must look like 2027-03-20", "الميعاد يكون بالشكل 2027-03-20")
+
+    val occasions = listOf("RAMADAN" to (t("Ramadan", "رمضان")), "EID" to (t("Eid", "العيد")),
+        "SHAM_EL_NESSIM" to (t("Sham El-Nessim", "شم النسيم")), "BIRTHDAY" to (t("Birthday", "عيد ميلاد")),
+        "OTHER" to (t("Other", "مناسبة تانية")))
+
+    Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text(t("Back", "رجوع")) }
+            Text(t("New campaign", "حملة جديدة"), style = MaterialTheme.typography.titleLarge)
+        }
+        Text(t("The occasion", "المناسبة"), style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            occasions.forEach { (key, text) ->
+                FilterChip(selected = occasion == key, onClick = { occasion = key }, label = { Text(text) })
+            }
+        }
+        if (occasion == "OTHER") {
+            OutlinedTextField(value = label, onValueChange = { label = it }, label = { Text(t("Name the occasion", "اسم المناسبة")) }, singleLine = true)
+        }
+        OutlinedTextField(value = itemName, onValueChange = { itemName = it }, label = { Text(t("The gift", "الهدية")) }, singleLine = true)
+        OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text(t("Description (optional)", "وصف (اختياري)")) })
+        OutlinedTextField(
+            value = perRecipient,
+            onValueChange = { perRecipient = it.filter { c -> c.isDigit() } },
+            label = { Text(t("How many each person gets", "كل شخص ياخد كام")) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+        )
+        OutlinedTextField(value = deliveryDate, onValueChange = { deliveryDate = it }, label = { Text(t("Delivery date (YYYY-MM-DD)", "ميعاد التسليم (سنة-شهر-يوم)")) }, singleLine = true)
+        OutlinedTextField(
+            value = leadDays,
+            onValueChange = { leadDays = it.filter { c -> c.isDigit() } },
+            label = { Text(t("Remind me this many days before", "فكرني قبل الميعاد بكام يوم")) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+        )
+        Text(
+            t("The whole company receives it. The office boy brings a supplier's price next, and you approve it.",
+                "كل الشركة هتستلم. الأوفيس بوي هيجيب عرض سعر من المورد وانت توافق عليه."),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Button(
+            enabled = !busy && itemName.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                val parsed = runCatching { LocalDate.parse(deliveryDate) }.isSuccess
+                if (!parsed) {
+                    error = badDate
+                } else {
+                busy = true
+                error = null
+                scope.launch {
+                    runCatching {
+                        container.gifts.create(
+                            occasion = occasion,
+                            occasionLabel = if (occasion == "OTHER") label else null,
+                            itemName = itemName,
+                            itemDescription = description,
+                            quantityPerRecipient = perRecipient.toIntOrNull() ?: 1,
+                            deliveryDate = deliveryDate,
+                            recipientScope = "ALL",
+                            departmentId = null,
+                            reminderLeadDays = leadDays.toIntOrNull(),
+                        )
+                    }.onSuccess { onCreated() }.onFailure { error = it.friendly() }
+                    busy = false
+                }
+                }
+            },
+        ) { Text(t("Raise the campaign", "اعمل الحملة")) }
+    }
+}
+
+@Composable
+private fun occasionLabel(occasion: String, label: String?): String = when (occasion) {
+    "RAMADAN" -> t("Ramadan", "رمضان")
+    "EID" -> t("Eid", "العيد")
+    "SHAM_EL_NESSIM" -> t("Sham El-Nessim", "شم النسيم")
+    "BIRTHDAY" -> t("Birthday", "عيد ميلاد")
+    else -> label ?: t("Occasion", "مناسبة")
+}
+
+@Composable
+private fun statusLabel(status: String): String = when (status) {
+    "DRAFT" -> t("Waiting for a quote", "مستنية عرض سعر")
+    "QUOTED" -> t("Quote to approve", "عرض سعر للموافقة")
+    "APPROVED" -> t("Approved", "تمت الموافقة")
+    "RECEIVED" -> t("Goods arrived", "الهدايا وصلت")
+    "COMPLETED" -> t("Everyone received", "الكل استلم")
+    "CANCELLED" -> t("Cancelled", "ملغاة")
+    else -> status
+}
+
+/** The message the server sent, without the HTTP noise. The server writes these in English with a code in front. */
+internal fun Throwable.friendly(): String {
+    val text = message ?: "Something went wrong. Try again."
+    val marker = text.indexOf(": ")
+    return when {
+        text.length > 200 -> text.take(200)
+        marker in 1..80 -> text.substring(marker + 2)
+        else -> text
+    }
+}
