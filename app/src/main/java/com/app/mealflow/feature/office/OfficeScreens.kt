@@ -91,6 +91,10 @@ fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (Str
                     OfficeTile(Icons.Default.AddShoppingCart, t("Request a product", "اطلب منتج مش موجود"), t("Ask the office to buy something that is not in the list", "اطلب من المكتب يشتري حاجة مش في القايمة")) { onNavigate("office/request/new") }
                     OfficeTile(Icons.Default.History, t("My office orders", "طلباتي من المكتب"), t("Follow orders and product requests", "تابع الطلبات وطلبات المنتجات")) { onNavigate("office/orders") }
                     OfficeTile(Icons.Default.AccountBalanceWallet, t("My account", "حسابي"), t("What I owe, my statements and payments", "اللي عليا وكشوف الحساب والمدفوعات")) { onNavigate("office/account") }
+                    // the numbers an owner asks for first: what the pantry cost and where it went
+                    if (session.isCompanyAdmin || "FINANCE_ADMIN" in session.roles) {
+                        OfficeTile(Icons.Default.History, t("Pantry report", "تقرير المكتب"), t("Spend by category and product, collections, low stock, what each office boy sold", "المصروف حسب القسم والمنتج والتحصيل والمخزون ومبيعات كل مسؤول")) { onNavigate("office/admin/report") }
+                    }
                     // what he owes the office boy is a different debt from the company tab, so it gets its own line
                     StateContent(creditVm) { credit ->
                         // the reminder lives on this phone, so it fires even with the app closed

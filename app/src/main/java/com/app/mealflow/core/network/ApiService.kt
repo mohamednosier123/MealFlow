@@ -203,6 +203,7 @@ interface ApiService {
     @GET("api/v1/office/provider/credit") suspend fun providerOfficeCredit(): List<OfficeCreditDto>
     @POST("api/v1/office/provider/credit/{id}/paid") suspend fun markOfficeCreditPaid(@Path("id") id: String): OfficeCreditDto
     @GET("api/v1/office/provider/reimbursements") suspend fun officeReimbursements(): List<OfficeReimbursementDto>
+    @GET("api/v1/office/admin/reports") suspend fun officeReport(@Query("from") from: String? = null, @Query("to") to: String? = null): OfficeReportDto
     @GET("api/v1/office/admin/platform-fees") suspend fun officePlatformFees(@Query("from") from: String? = null, @Query("to") to: String? = null): OfficeFeeReportDto
     @POST("api/v1/office/admin/reimbursements/{id}/settled") suspend fun settleOfficeReimbursement(@Path("id") id: String): OfficeReimbursementDto
     @POST("api/v1/office/provider/requests/{id}/close") suspend fun closeOfficeRequest(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeRequestDto

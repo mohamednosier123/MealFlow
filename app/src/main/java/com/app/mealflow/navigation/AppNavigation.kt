@@ -224,6 +224,7 @@ private fun MainShell(container: AppContainer, session: Session) {
             composable(Routes.OfficeAccount) { com.app.mealflow.feature.office.OfficeAccountScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.OfficeProvider) { com.app.mealflow.feature.office.OfficeProviderScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.OfficeAdmin) { com.app.mealflow.feature.office.OfficeAdminScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.OfficeReport) { com.app.mealflow.feature.office.OfficeReportScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.Restaurants) {
                 RestaurantsScreen(container, onOpenVendor = { nav.navigate(Routes.menu(it)) }, onOpenCart = { nav.navigate(Routes.Cart) })
             }

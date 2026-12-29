@@ -31,6 +31,7 @@ object Routes {
     const val OfficeAccount = "office/account"
     const val OfficeProvider = "office/provider"
     const val OfficeAdmin = "office/admin"
+    const val OfficeReport = "office/admin/report"
     const val Order = "order/{orderId}"
     fun order(orderId: String) = "order/$orderId"
 

@@ -68,6 +68,22 @@ import kotlinx.serialization.Serializable
     val orderId: String = "", val amount: Double = 0.0, val dueDate: String? = null, val status: String = "DUE", val paidAt: String? = null, val overdue: Boolean = false,
 )
 @Serializable data class OfficeMyCreditDto(val outstanding: Double = 0.0, val nextDueDate: String? = null, val rows: List<OfficeCreditDto> = emptyList())
+@Serializable data class OfficeReportDayDto(val day: String = "", val orders: Int = 0, val sales: Double = 0.0)
+@Serializable data class OfficeReportLineDto(val category: String = "", val product: String = "", val quantity: Int = 0, val sales: Double = 0.0)
+@Serializable data class OfficeReportMovementDto(val product: String = "", val reason: String = "", val delta: Int = 0, val balanceAfter: Int = 0, val at: String? = null)
+@Serializable data class OfficeReportLowStockDto(val productId: String = "", val product: String = "", val stockQty: Int = 0, val minStock: Int = 0)
+@Serializable data class OfficeReportBalanceDto(val employeeId: String = "", val fullName: String = "", val balance: Double = 0.0)
+@Serializable data class OfficeReportCollectionDto(val day: String = "", val collected: Double = 0.0, val payments: Int = 0)
+@Serializable data class OfficeReportProviderDto(val employeeId: String = "", val fullName: String = "", val completed: Int = 0, val cancelled: Int = 0, val rejected: Int = 0, val sales: Double = 0.0, val avgPrepMinutes: Double? = null, val avgDeliveryMinutes: Double? = null)
+@Serializable data class OfficeReportRequestsDto(val total: Int = 0, val delivered: Int = 0, val rejectedOrUnavailable: Int = 0, val cancelled: Int = 0, val open: Int = 0, val fulfilmentRate: Double? = null)
+@Serializable data class OfficeReportDto(
+    val from: String = "", val to: String = "",
+    val salesByDay: List<OfficeReportDayDto> = emptyList(), val salesByCategory: List<OfficeReportLineDto> = emptyList(),
+    val topProducts: List<OfficeReportLineDto> = emptyList(), val inventoryMovements: List<OfficeReportMovementDto> = emptyList(),
+    val lowStock: List<OfficeReportLowStockDto> = emptyList(), val outstandingBalances: List<OfficeReportBalanceDto> = emptyList(),
+    val collections: List<OfficeReportCollectionDto> = emptyList(), val providers: List<OfficeReportProviderDto> = emptyList(),
+    val requests: OfficeReportRequestsDto = OfficeReportRequestsDto(),
+)
 @Serializable data class OfficeFeeDto(val id: String, val side: String = "", val refType: String = "", val refId: String = "", val baseAmount: Double = 0.0, val rate: Double = 0.0, val feeAmount: Double = 0.0, val createdAt: String? = null)
 @Serializable data class OfficeFeeReportDto(
     val companyBase: Double = 0.0, val companyFee: Double = 0.0, val providerBase: Double = 0.0, val providerFee: Double = 0.0, val rows: List<OfficeFeeDto> = emptyList(),

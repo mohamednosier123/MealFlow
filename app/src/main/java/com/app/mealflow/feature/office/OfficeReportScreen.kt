@@ -1,0 +1,106 @@
+package com.app.mealflow.feature.office
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.app.mealflow.AppContainer
+import com.app.mealflow.core.ui.EmptyView
+import com.app.mealflow.core.ui.LabeledRow
+import com.app.mealflow.core.ui.ScreenScaffold
+import com.app.mealflow.core.ui.SectionCard
+import com.app.mealflow.core.ui.SectionTitle
+import com.app.mealflow.core.ui.Spacing
+import com.app.mealflow.core.ui.StateContent
+import com.app.mealflow.core.ui.rememberLoader
+import com.app.mealflow.core.ui.t
+import java.time.LocalDate
+
+/**
+ * What the company spent on the pantry and where it went, for the owner and the accountant: the numbers the backend
+ * already keeps, on one screen, with the period they cover written at the top so a number is never read without it.
+ */
+@Composable
+fun OfficeReportScreen(container: AppContainer, onBack: () -> Unit) {
+    var period by rememberSaveable { mutableStateOf("30") }
+    val today = LocalDate.now()
+    val from = when (period) {
+        "month" -> today.withDayOfMonth(1)
+        else -> today.minusDays(29)
+    }
+    val vm = rememberLoader("office-report-$period") { container.office.report(from.toString(), today.toString()) }
+    ScreenScaffold(title = t("Pantry report", "تقرير المكتب"), onBack = onBack) { padding ->
+        StateContent(vm, Modifier.padding(padding)) { report ->
+            LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        FilterChip(selected = period == "30", onClick = { period = "30" }, label = { Text(t("Last 30 days", "آخر ٣٠ يوم")) })
+                        FilterChip(selected = period == "month", onClick = { period = "month" }, label = { Text(t("This month", "الشهر ده")) })
+                    }
+                    Text(t("From ", "من ") + report.from + t(" to ", " إلى ") + report.to, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                item {
+                    SectionCard {
+                        LabeledRow(t("Pantry spend", "مصروف المكتب"), egp(report.salesByDay.sumOf { it.sales }), emphasized = true)
+                        LabeledRow(t("Orders", "الطلبات"), report.salesByDay.sumOf { it.orders }.toString())
+                        LabeledRow(t("Collected", "المحصّل"), egp(report.collections.sumOf { it.collected }))
+                        LabeledRow(t("Owed by employees", "على الموظفين"), egp(report.outstandingBalances.sumOf { it.balance }))
+                    }
+                }
+                if (report.salesByCategory.isNotEmpty()) {
+                    item { SectionTitle(t("By category", "حسب القسم")) }
+                    items(report.salesByCategory) { row -> SectionCard { LabeledRow(row.category + " · " + row.quantity, egp(row.sales)) } }
+                }
+                if (report.topProducts.isNotEmpty()) {
+                    item { SectionTitle(t("Top products", "أكثر المنتجات")) }
+                    items(report.topProducts) { row -> SectionCard { LabeledRow(row.product + " · " + row.quantity, egp(row.sales)) } }
+                }
+                if (report.providers.isNotEmpty()) {
+                    item { SectionTitle(t("What each office boy sold", "مبيعات كل مسؤول")) }
+                    items(report.providers) { p ->
+                        SectionCard {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(p.fullName, style = MaterialTheme.typography.titleSmall)
+                                Text(egp(p.sales), style = MaterialTheme.typography.titleSmall)
+                            }
+                            LabeledRow(t("Completed", "مكتمل"), p.completed.toString())
+                            p.avgPrepMinutes?.let { LabeledRow(t("Average prep", "متوسط التجهيز"), "%.0f".format(it) + " " + t("min", "دقيقة")) }
+                        }
+                    }
+                }
+                if (report.lowStock.isNotEmpty()) {
+                    item { SectionTitle(t("Low stock", "المخزون قرب يخلص")) }
+                    items(report.lowStock) { row ->
+                        SectionCard { LabeledRow(row.product, row.stockQty.toString() + " / " + row.minStock.toString()) }
+                    }
+                }
+                item {
+                    SectionTitle(t("Product requests", "طلبات المنتجات"))
+                    SectionCard {
+                        LabeledRow(t("Total", "الإجمالي"), report.requests.total.toString())
+                        LabeledRow(t("Delivered", "تم التسليم"), report.requests.delivered.toString())
+                        LabeledRow(t("Open", "مفتوح"), report.requests.open.toString())
+                        report.requests.fulfilmentRate?.let { LabeledRow(t("Fulfilment", "نسبة التنفيذ"), "%.0f".format(it * 100) + "%") }
+                    }
+                }
+                if (report.salesByDay.isEmpty() && report.salesByCategory.isEmpty()) {
+                    item { EmptyView(t("No pantry activity in this period.", "مفيش حركة مكتب في الفترة دي.")) }
+                }
+            }
+        }
+    }
+}

@@ -49,6 +49,7 @@ class OfficeRepository(private val api: ApiService) {
     suspend fun reimbursements() = api.officeReimbursements()
     suspend fun settleReimbursement(id: String) = api.settleOfficeReimbursement(id)
     suspend fun platformFees(from: String? = null, to: String? = null) = api.officePlatformFees(from, to)
+    suspend fun report(from: String? = null, to: String? = null) = api.officeReport(from, to)
     suspend fun deliverWithHandover(id: String, photoUrl: String?, collected: Double?) = api.providerDeliverOrder(id, OfficeHandoverRequest(photoUrl?.ifBlank { null }, collected))
     suspend fun closeRequest(id: String, reason: String?) = api.closeOfficeRequest(id, OfficeReasonRequest(reason?.ifBlank { null }))
     suspend fun markRequestFree(id: String) = api.markOfficeRequestFree(id)
