@@ -93,6 +93,7 @@ fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (Str
                     OfficeTile(Icons.Default.AccountBalanceWallet, t("My account", "حسابي"), t("What I owe, my statements and payments", "اللي عليا وكشوف الحساب والمدفوعات")) { onNavigate("office/account") }
                     // the numbers an owner asks for first: what the pantry cost and where it went
                     if (session.isCompanyAdmin || "FINANCE_ADMIN" in session.roles) {
+                        OfficeTile(Icons.Default.Settings, t("Maintenance", "الصيانة"), t("Request a repair, take a price, approve it, confirm the work, pay the vendor", "طلب صيانة وسعر وموافقة وتأكيد ودفع للمورد")) { onNavigate("office/maintenance") }
                         OfficeTile(Icons.Default.AccountBalanceWallet, t("Employee accounts", "حسابات الموظفين"), t("What each employee owes the pantry, what they paid, and record a payment", "اللي على كل موظف للمكتب ودفعاته وتسجيل دفعة")) { onNavigate("office/admin/accounts") }
                         OfficeTile(Icons.Default.History, t("Pantry report", "تقرير المكتب"), t("Spend by category and product, collections, low stock, what each office boy sold", "المصروف حسب القسم والمنتج والتحصيل والمخزون ومبيعات كل مسؤول")) { onNavigate("office/admin/report") }
                     }
