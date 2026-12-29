@@ -31,6 +31,29 @@ class WalkDialogsTest : WalkBase() {
         }
     }
 
+    @Test fun pollDialog() {
+        seed("admin")
+        render("dlg-poll-new", waitMs = 15000, onReady = {
+            try { rule.onNodeWithText("تصويت جديد").performClick() } catch (e: Throwable) { println("CLICK FAILED " + e.message) }
+        }) { TeamAutomationScreen(AppContainer(context()), onBack = {}) }
+    }
+
+    @Test fun recurringDialog() {
+        seed("admin")
+        render("dlg-recurring-new", waitMs = 15000, onReady = {
+            try { rule.onNodeWithText("جدولة").performClick() } catch (e: Throwable) { println("CLICK FAILED " + e.message) }
+        }) { TeamAutomationScreen(AppContainer(context()), onBack = {}) }
+    }
+
+    @Test fun maintenanceAssignDialog() {
+        seed("coordinator")
+        render("dlg-maintenance-assign", waitMs = 18000, onReady = {
+            try { rule.onNodeWithText("عيّن مورد").performClick() } catch (e: Throwable) {
+                try { rule.onNodeWithText("عيّن مورد تاني").performClick() } catch (e2: Throwable) { println("CLICK FAILED " + e2.message) }
+            }
+        }) { MaintenanceScreen(AppContainer(context()), onBack = {}) }
+    }
+
     @Test fun pollsAndRecurring() {
         seed("admin")
         render("dlg-polls", waitMs = 15000) {

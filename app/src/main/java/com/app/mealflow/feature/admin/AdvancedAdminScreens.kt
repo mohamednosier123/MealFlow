@@ -36,7 +36,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
     val vendors by vendorsVm.state.collectAsStateWithLifecycle()
     val actions = rememberActions()
     val toast = toastOf()
-    ScreenScaffold(title = "Buffet management", onBack = onBack, actions = { TextButton(onClick={create=true}){Text(t("Create", "إضافة"))} }) { padding ->
+    ScreenScaffold(title = t("Buffet management", "إدارة البوفيهات"), onBack = onBack, actions = { TextButton(onClick={create=true}){Text(t("Create", "إضافة"))} }) { padding ->
         StateContent(vm, Modifier.padding(padding)) { buffets ->
             if (buffets.isEmpty()) EmptyView(stringResource(R.string.admin_empty_buffets))
             else LazyColumn(contentPadding=PaddingValues(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -380,7 +380,7 @@ fun AdminDeliveriesScreen(container: AppContainer,onBack:()->Unit) {
     var selectedOrder by remember { mutableStateOf<OrderDto?>(null) }
     val actions=rememberActions()
     val toast=toastOf()
-    ScreenScaffold(title="Delivery assignment",onBack=onBack) { padding ->
+    ScreenScaffold(title=t("Delivery assignment", "توزيع التوصيل"),onBack=onBack) { padding ->
         StateContent(ordersVm,Modifier.padding(padding)) { orders ->
             val candidates=orders.filter { it.status == "READY" }
             if(candidates.isEmpty()) EmptyView(stringResource(R.string.admin_empty_deliveries))
@@ -422,7 +422,7 @@ fun AdminPaymentsScreen(container: AppContainer,onBack:()->Unit) {
     val vm=rememberLoader("pending-payment-settlements") { container.payments.pending() }
     val actions=rememberActions()
     val toast=toastOf()
-    ScreenScaffold(title="Payment settlements",onBack=onBack) { padding ->
+    ScreenScaffold(title=t("Payment settlements", "تسويات المدفوعات"),onBack=onBack) { padding ->
         StateContent(vm,Modifier.padding(padding)) { pending ->
             if(pending.isEmpty()) EmptyView(stringResource(R.string.admin_empty_settlements))
             else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -455,7 +455,7 @@ fun AdminAuditScreen(container: AppContainer,onBack:()->Unit) {
     var to by rememberSaveable { mutableStateOf("") }
     var refresh by rememberSaveable { mutableStateOf(0) }
     val vm=rememberLoader("admin-audit-$refresh") { container.audit.events(1000,action.takeIf{it.isNotBlank()},resource.takeIf{it.isNotBlank()},from.takeIf{it.isNotBlank()},to.takeIf{it.isNotBlank()}) }
-    ScreenScaffold(title="Audit log",onBack=onBack) { padding ->
+    ScreenScaffold(title=t("Audit log", "سجل التغييرات"),onBack=onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             SectionCard(Modifier.padding(12.dp)) {
                 FormField(action,{action=it},"Action contains")

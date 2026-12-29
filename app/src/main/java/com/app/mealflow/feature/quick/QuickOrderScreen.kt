@@ -58,7 +58,7 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
     val toast = toastOf()
     var busy by remember { mutableStateOf(false) }
 
-    ScreenScaffold(title = "Order again", onBack = onBack, actions = {
+    ScreenScaffold(title = t("Order again", "اطلب تاني"), onBack = onBack, actions = {
         TextButton(onClick = { ordersVm.load(); vendorsVm.load() }) { Text(t("Refresh", "تحديث")) }
     }) { padding ->
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.padding(padding)) {
