@@ -49,8 +49,8 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
     val auth = container.auth
     // The demo employee account, already typed in so the app can be tried with one tap. Both fields stay editable, and the
     // server field below still accepts any other address.
-    var email by rememberSaveable { mutableStateOf(DEMO_EMAIL) }
-    var password by rememberSaveable { mutableStateOf(DEMO_PASSWORD) }
+    var email by rememberSaveable { mutableStateOf(if (com.app.mealflow.BuildConfig.DEBUG) DEMO_EMAIL else "") }
+    var password by rememberSaveable { mutableStateOf(if (com.app.mealflow.BuildConfig.DEBUG) DEMO_PASSWORD else "") }
     var loading by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -114,7 +114,7 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
         androidx.compose.material3.TextButton(onClick = { showReset=true }) { Text(t("I have a reset code", "معايا كود إعادة التعيين")) }
 
         // For testing from a phone: choose which backend to talk to without building the app again.
-        androidx.compose.material3.TextButton(onClick = { showServer = !showServer }, modifier = Modifier.padding(top = 8.dp)) {
+        if (com.app.mealflow.BuildConfig.DEBUG) androidx.compose.material3.TextButton(onClick = { showServer = !showServer }, modifier = Modifier.padding(top = 8.dp)) {
             Text(stringResource(R.string.server_address))
         }
         if (showServer) {

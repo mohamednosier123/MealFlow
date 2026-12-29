@@ -84,10 +84,16 @@ fun HomeScreen(
                 } else {
                     item { Text(stringResource(R.string.home_greeting, data.me.fullName), style = MaterialTheme.typography.headlineSmall) }
                     data.wallet?.let { w -> item { WalletSummary(w, onOpenWallet) } }
-                    item { androidx.compose.material3.OutlinedButton(onClick = onOpenOffice, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch)) { Text(stringResource(R.string.office_services)) } }
-                    item { androidx.compose.material3.OutlinedButton(onClick = onOpenBuffets, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch)) { Text(t("Buffets", "البوفيهات")) } }
-                    item { androidx.compose.material3.OutlinedButton(onClick = onOpenQuickOrder, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch)) { Text(t("Order again", "اطلب تاني")) } }
+                    // One obvious action, then the three side doors as a smaller row: a first-timer should not have to
+                    // choose between four buttons that all look equally like the way in.
                     item { Button(onClick = onOrderNow, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(stringResource(R.string.order_now), style = MaterialTheme.typography.titleMedium) } }
+                    item {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                            SideDoor(t("Office", "المكتب"), onOpenOffice, Modifier.weight(1f))
+                            SideDoor(t("Buffets", "البوفيهات"), onOpenBuffets, Modifier.weight(1f))
+                            SideDoor(t("Again", "اطلب تاني"), onOpenQuickOrder, Modifier.weight(1f))
+                        }
+                    }
                     item {
                         StateContent(dailyNutritionVm) { nutrition ->
                             SectionCard {
@@ -189,4 +195,12 @@ private fun reasonLabel(reason: String): String = when (reason) {
     "POPULAR", "Popular with your company" -> stringResource(R.string.reason_popular)
     "SUGGESTED", "Suggested menu item" -> stringResource(R.string.reason_suggested)
     else -> reason
+}
+
+/** A smaller way in, next to the main action, so the main action stays the obvious one. */
+@Composable
+private fun SideDoor(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    androidx.compose.material3.OutlinedButton(onClick = onClick, modifier = modifier.height(Dimens.minTouch), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Spacing.xs)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
 }

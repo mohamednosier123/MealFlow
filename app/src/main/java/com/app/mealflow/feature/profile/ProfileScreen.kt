@@ -125,8 +125,8 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                     }
                 }
                 // The Firebase token, visible so it can be copied out of the phone and used to send a test notification
-                // from a server that the phone cannot reach. Nothing else in the app needs it.
-                item {
+                // from a server that the phone cannot reach. Nothing else in the app needs it, so it stays in debug builds.
+                if (com.app.mealflow.BuildConfig.DEBUG) item {
                     var pushToken by remember { mutableStateOf<String?>(null) }
                     var copied by remember { mutableStateOf(false) }
                     val context = androidx.compose.ui.platform.LocalContext.current
