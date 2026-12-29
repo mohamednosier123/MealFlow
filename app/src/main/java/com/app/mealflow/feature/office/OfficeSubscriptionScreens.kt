@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.office
 
+import com.app.mealflow.core.ui.tx
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -199,7 +200,7 @@ fun OfficeSubscriptionDeliveriesScreen(container: AppContainer, onBack: () -> Un
                         Button(
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
-                                actions.run(onSuccess = { data.load(); toast(t("Confirmed", "تم التأكيد")) }) {
+                                actions.run(onSuccess = { data.load(); toast(tx("Confirmed", "تم التأكيد")) }) {
                                     container.office.confirmSubscriptionDelivery(d.id, qty.toIntOrNull() ?: 0, photo, note)
                                 }
                             },
