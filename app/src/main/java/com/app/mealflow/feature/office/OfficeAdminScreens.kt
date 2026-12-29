@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.office
 
+import com.app.mealflow.core.ui.LabeledRow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,6 +57,9 @@ fun OfficeAdminScreen(container: AppContainer, onBack: () -> Unit) {
     var allowWeek by rememberSaveable { mutableStateOf(settings.allowCreditWeek) }
     var allowMonth by rememberSaveable { mutableStateOf(settings.allowCreditMonth) }
     var prepMinutes by rememberSaveable { mutableStateOf(settings.expectedPrepMinutes.toString()) }
+    val reimb = rememberLoader("admin-reimbursements") { container.office.reimbursements() }
+    val credit = rememberLoader("admin-provider-credit") { container.office.providerCredit() }
+    val fees = rememberLoader("admin-platform-fees") { container.office.platformFees() }
             var payNow by rememberSaveable { mutableStateOf(settings.payImmediatelyEnabled) }
             var period by rememberSaveable { mutableStateOf(settings.settlementPeriod) }
             var limit by rememberSaveable { mutableStateOf(settings.defaultCreditLimit?.toString() ?: "") }
@@ -99,6 +103,40 @@ fun OfficeAdminScreen(container: AppContainer, onBack: () -> Unit) {
                     FormField(newCategory, { newCategory = it }, t("New category (Drinks, Snacks...)", "قسم جديد (مشروبات، سناكس...)"))
                     OutlinedButton(enabled = newCategory.isNotBlank(), onClick = { actions.run(onSuccess = { newCategory = ""; toast(addedText) }) { container.office.createCategory(newCategory.trim()) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Add category", "إضافة قسم")) }
                     Text(t("Products are added by the office boy from the Stock tab, or by you there too.", "المنتجات بيضيفها المسؤول من تبويب المخزون في لوحة المكتب."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                // what the office boys are owed, kept apart from the company tab
+                SectionTitle(t("Office boys' money", "فلوس مسؤولي المكتب"))
+                SectionCard {
+                    StateContent(reimb) { owed ->
+                        val due = owed.filter { it.status == "DUE" }
+                        if (due.isEmpty()) Text(t("Nothing owed to an office boy right now.", "مفيش مستحقات لمسؤول مكتب دلوقتي."), style = MaterialTheme.typography.bodySmall)
+                        else {
+                            Text(t("The company owes them ", "الشركة عليهم ") + egp(due.sumOf { it.amount }), style = MaterialTheme.typography.titleSmall)
+                            due.forEach { r ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(r.providerName + " · " + egp(r.amount), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                    TextButton(onClick = { actions.run(onSuccess = { reimb.load(); credit.load() }) { container.office.settleReimbursement(r.id) } }) { Text(t("Mark settled", "تم السداد")) }
+                                }
+                            }
+                        }
+                    }
+                    StateContent(credit) { rows ->
+                        val due = rows.filter { it.status == "DUE" }
+                        if (due.isNotEmpty()) {
+                            Text(t("Employees owe office boys ", "الموظفين عليهم للمسؤولين ") + egp(due.sumOf { it.amount }), style = MaterialTheme.typography.titleSmall)
+                            due.filter { it.overdue }.forEach { c ->
+                                Text(c.employeeName + " · " + egp(c.amount) + t(" · late since ", " · متأخر من ") + (c.dueDate ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+                // the platform's cut on what the company is charged, per the rate in the settings
+                SectionTitle(t("Platform fees", "عمولة المنصة"))
+                SectionCard {
+                    StateContent(fees) { report ->
+                        LabeledRow(t("Company orders", "طلبات الشركة"), egp(report.companyBase))
+                        LabeledRow(t("Platform fee", "عمولة المنصة"), egp(report.companyFee), emphasized = true)
+                    }
                 }
                 SectionTitle(t("Office boys", "مسؤولو المكتب"))
                 SectionCard {
