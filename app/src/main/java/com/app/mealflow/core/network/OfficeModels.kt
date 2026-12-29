@@ -111,3 +111,33 @@ import kotlinx.serialization.Serializable
 )
 @Serializable data class OfficeProviderDto(val employeeId: String, val fullName: String, val active: Boolean = false, val locationIds: List<String> = emptyList())
 @Serializable data class OfficeProviderRequest(val active: Boolean, val locationIds: List<String> = emptyList())
+
+// ---- coffee and water contracts: the company buys the pantry's coffee and water by the month, the employee buys nothing
+
+@Serializable data class OfficeSubscriptionDto(
+    val id: String, val productId: String = "", val product: String = "", val vendorName: String = "", val quantity: Int = 0, val unitPrice: Double = 0.0,
+    val monthlyValue: Double = 0.0, val deliveryDay: Int = 1, val locationId: String = "", val locationName: String = "", val providerEmployeeId: String? = null,
+    val providerName: String? = null, val status: String = "ACTIVE", val startsOn: String = "", val endsOn: String? = null, val nextDeliveryOn: String? = null, val note: String? = null,
+)
+@Serializable data class OfficeSubscriptionRequest(
+    val productId: String, val vendorName: String, val quantity: Int, val unitPrice: Double, val deliveryDay: Int, val locationId: String,
+    val providerEmployeeId: String? = null, val note: String? = null, val startsOn: String? = null, val endsOn: String? = null,
+)
+@Serializable data class OfficeSubscriptionPatch(
+    val vendorName: String? = null, val quantity: Int? = null, val unitPrice: Double? = null, val deliveryDay: Int? = null,
+    val providerEmployeeId: String? = null, val note: String? = null, val status: String? = null, val endsOn: String? = null,
+)
+@Serializable data class OfficeSubscriptionDeliveryDto(
+    val id: String, val subscriptionId: String = "", val product: String = "", val vendorName: String = "", val month: String = "", val dueOn: String = "",
+    val status: String = "OPEN", val orderedQuantity: Int = 0, val deliveredQuantity: Int? = null, val unitPrice: Double = 0.0, val invoicedAmount: Double? = null,
+    val invoiceId: String? = null, val invoiceNumber: String? = null, val invoiceStatus: String? = null, val photoUrl: String? = null, val note: String? = null,
+    val confirmedBy: String? = null, val confirmedAt: String? = null, val locationName: String = "",
+)
+@Serializable data class OfficeSubscriptionConfirmRequest(val deliveredQuantity: Int, val photoUrl: String? = null, val note: String? = null)
+@Serializable data class OfficeSubscriptionInvoiceDto(
+    val id: String, val number: String = "", val product: String = "", val vendorName: String = "", val month: String = "", val issuedOn: String = "",
+    val amount: Double = 0.0, val status: String = "ISSUED", val paidAt: String? = null,
+)
+@Serializable data class OfficeSubscriptionPayRequest(val method: String = "TRANSFER", val reference: String? = null)
+@Serializable data class OfficeCompanyAccountEntryDto(val id: String, val kind: String = "", val amount: Double = 0.0, val memo: String? = null, val at: String = "")
+@Serializable data class OfficeCompanyAccountDto(val balance: Double = 0.0, val invoiced: Double = 0.0, val paid: Double = 0.0, val entries: List<OfficeCompanyAccountEntryDto> = emptyList())

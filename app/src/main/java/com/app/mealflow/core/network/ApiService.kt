@@ -222,6 +222,16 @@ interface ApiService {
     @GET("api/v1/office/provider/performance") suspend fun officePerformance(): OfficePerformanceDto
     @GET("api/v1/office/admin/providers") suspend fun officeProviders(): List<OfficeProviderDto>
     @PUT("api/v1/office/admin/providers/{employeeId}") suspend fun setOfficeProvider(@Path("employeeId") employeeId: String, @Body request: OfficeProviderRequest): OfficeProviderDto
+    // ---- coffee and water contracts (the company pays; the employee orders nothing)
+    @GET("api/v1/office/admin/subscriptions") suspend fun officeSubscriptions(@Query("status") status: String? = null): List<OfficeSubscriptionDto>
+    @POST("api/v1/office/admin/subscriptions") suspend fun createOfficeSubscription(@Body request: OfficeSubscriptionRequest): OfficeSubscriptionDto
+    @PATCH("api/v1/office/admin/subscriptions/{id}") suspend fun patchOfficeSubscription(@Path("id") id: String, @Body request: OfficeSubscriptionPatch): OfficeSubscriptionDto
+    @POST("api/v1/office/admin/subscriptions/{id}/raise") suspend fun raiseOfficeSubscription(@Path("id") id: String): OfficeSubscriptionDeliveryDto
+    @GET("api/v1/office/admin/subscriptions/deliveries") suspend fun officeSubscriptionDeliveries(@Query("status") status: String? = null): List<OfficeSubscriptionDeliveryDto>
+    @GET("api/v1/office/admin/subscriptions/invoices") suspend fun officeSubscriptionInvoices(@Query("status") status: String? = null): List<OfficeSubscriptionInvoiceDto>
+    @POST("api/v1/office/admin/subscriptions/invoices/{id}/pay") suspend fun payOfficeSubscriptionInvoice(@Path("id") id: String, @Body request: OfficeSubscriptionPayRequest): OfficeSubscriptionInvoiceDto
+    @GET("api/v1/office/admin/company-account") suspend fun officeCompanyAccount(): OfficeCompanyAccountDto
+    @GET("api/v1/office/provider/subscriptions/deliveries") suspend fun providerSubscriptionDeliveries(@Query("status") status: String? = null): List<OfficeSubscriptionDeliveryDto>
+    @POST("api/v1/office/provider/subscriptions/deliveries/{id}/confirm") suspend fun confirmSubscriptionDelivery(@Path("id") id: String, @Body request: OfficeSubscriptionConfirmRequest): OfficeSubscriptionDeliveryDto
+    @POST("api/v1/office/provider/subscriptions/deliveries/{id}/skip") suspend fun skipSubscriptionDelivery(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeSubscriptionDeliveryDto
 }
-
-@kotlinx.serialization.Serializable data class StockMovementDto(val id: String, val stockItemId: String, val movementType: String, val quantity: Double, val balanceAfter: Double, val reason: String? = null, val idempotencyKey: String, val createdAt: String)

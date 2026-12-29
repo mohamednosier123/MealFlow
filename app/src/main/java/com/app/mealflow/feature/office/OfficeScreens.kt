@@ -95,6 +95,7 @@ fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (Str
                     if (session.isCompanyAdmin || "FINANCE_ADMIN" in session.roles) {
                         OfficeTile(Icons.Default.AccountBalanceWallet, t("Employee accounts", "حسابات الموظفين"), t("What each employee owes the pantry, what they paid, and record a payment", "اللي على كل موظف للمكتب ودفعاته وتسجيل دفعة")) { onNavigate("office/admin/accounts") }
                         OfficeTile(Icons.Default.History, t("Pantry report", "تقرير المكتب"), t("Spend by category and product, collections, low stock, what each office boy sold", "المصروف حسب القسم والمنتج والتحصيل والمخزون ومبيعات كل مسؤول")) { onNavigate("office/admin/report") }
+                        OfficeTile(Icons.Default.LocalCafe, t("Coffee and water contracts", "اشتراكات القهوة والمياه"), t("The month's coffee and water for the pantry, the office boy confirms what arrived, the invoice is on the company account", "قهوة ومياه الشهر للمكتب، المسؤول يأكد اللي وصل، والفاتورة على حساب الشركة")) { onNavigate("office/admin/subscriptions") }
                     }
                     // what he owes the office boy is a different debt from the company tab, so it gets its own line
                     StateContent(creditVm) { credit ->
@@ -112,6 +113,7 @@ fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (Str
                 if (staff) {
                     SectionTitle(t("For office staff", "لفريق المكتب"))
                     OfficeTile(Icons.Default.Dashboard, t("Office dashboard", "لوحة المكتب"), t("Orders, requests, stock and collections", "الطلبات والمنتجات والمخزون والتحصيل")) { onNavigate("office/provider") }
+                    OfficeTile(Icons.Default.LocalCafe, t("Coffee and water deliveries", "تسليمات القهوة والمياه"), t("Confirm what arrived from the monthly contract", "أكد اللي وصل من عقد الشهر")) { onNavigate("office/subscriptions/deliveries") }
                 }
                 if (session.isCompanyAdmin) OfficeTile(Icons.Default.Settings, t("Office settings", "إعدادات خدمات المكتب"), t("Switch on, payment options, credit limit, locations, office boys", "التفعيل وطرق الدفع وحد الائتمان والأماكن والمسؤولين")) { onNavigate("office/admin") }
             }
