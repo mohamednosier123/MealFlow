@@ -206,6 +206,20 @@ private fun MainShell(container: AppContainer, session: Session) {
             composable(Routes.BuffetSession, arguments = listOf(navArgument("sessionId") { type = NavType.StringType })) { entry ->
                 BuffetSessionScreen(entry.arguments?.getString("sessionId").orEmpty(), container, onBack = { nav.popBackStack() }, onBooked = { nav.popBackStack() })
             }
+            composable(Routes.Gifts) {
+                com.app.mealflow.feature.gifts.GiftsScreen(
+                    container, session,
+                    onBack = { nav.popBackStack() },
+                    onNew = { nav.navigate(Routes.GiftNew) },
+                    onHandouts = { nav.navigate(Routes.giftHandouts(it)) },
+                )
+            }
+            composable(Routes.GiftNew) {
+                com.app.mealflow.feature.gifts.GiftNewScreen(container, onBack = { nav.popBackStack() }, onCreated = { nav.popBackStack() })
+            }
+            composable(Routes.GiftHandouts, arguments = listOf(navArgument("campaignId") { type = NavType.StringType })) { entry ->
+                com.app.mealflow.feature.gifts.GiftHandoutsScreen(container, entry.arguments?.getString("campaignId") ?: "", onBack = { nav.popBackStack() })
+            }
             composable(Routes.OfficeHome) { com.app.mealflow.feature.office.OfficeHomeScreen(container, session, onNavigate = { nav.navigate(it) }, onBack = { nav.popBackStack() }) }
             composable(Routes.OfficeCatalog) { com.app.mealflow.feature.office.OfficeCatalogScreen(container, onBack = { nav.popBackStack() }, onCart = { nav.navigate(Routes.OfficeCheckout) }) }
             composable(Routes.OfficeCheckout) {

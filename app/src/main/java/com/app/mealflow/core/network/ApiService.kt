@@ -171,6 +171,21 @@ interface ApiService {
 
 
     // ---- Office Services
+    // ---- gifts and occasions
+    @GET("api/v1/gifts/campaigns") suspend fun giftCampaigns(@Query("status") status: String? = null): List<GiftCampaignDto>
+    @GET("api/v1/gifts/campaigns/{id}") suspend fun giftCampaign(@Path("id") id: String): GiftCampaignDto
+    @POST("api/v1/gifts/campaigns") suspend fun createGiftCampaign(@Body request: GiftCreateRequest): GiftCampaignDto
+    @POST("api/v1/gifts/campaigns/{id}/cancel") suspend fun cancelGiftCampaign(@Path("id") id: String, @Body request: GiftReasonRequest): GiftCampaignDto
+    @GET("api/v1/gifts/suppliers") suspend fun giftSuppliers(): List<GiftSupplierDto>
+    @POST("api/v1/gifts/campaigns/{id}/quotes") suspend fun quoteGiftCampaign(@Path("id") id: String, @Body request: GiftQuoteRequest): GiftCampaignDto
+    @POST("api/v1/gifts/campaigns/{id}/quotes/{quoteId}/approve") suspend fun approveGiftQuote(@Path("id") id: String, @Path("quoteId") quoteId: String): GiftCampaignDto
+    @POST("api/v1/gifts/campaigns/{id}/quotes/{quoteId}/decline") suspend fun declineGiftQuote(@Path("id") id: String, @Path("quoteId") quoteId: String, @Body request: GiftReasonRequest): GiftCampaignDto
+    @POST("api/v1/gifts/campaigns/{id}/receive") suspend fun receiveGiftCampaign(@Path("id") id: String): GiftCampaignDto
+    @POST("api/v1/gifts/campaigns/{id}/handouts") suspend fun recordGiftHandout(@Path("id") id: String, @Body request: GiftHandoutRequest): GiftCampaignDto
+    @POST("api/v1/gifts/campaigns/{id}/handouts/{employeeId}/undo") suspend fun undoGiftHandout(@Path("id") id: String, @Path("employeeId") employeeId: String): GiftCampaignDto
+    @GET("api/v1/gifts/campaigns/{id}/recipients") suspend fun giftRecipients(@Path("id") id: String): List<GiftRecipientDto>
+    @GET("api/v1/gifts/mine") suspend fun myGifts(): List<GiftMineDto>
+
     @GET("api/v1/office/settings") suspend fun officeSettings(): OfficeSettingsDto
     @PUT("api/v1/office/admin/settings") suspend fun saveOfficeSettings(@Body request: OfficeSettingsRequest): OfficeSettingsDto
     @GET("api/v1/office/locations") suspend fun officeLocations(): List<OfficeLocationDto>
