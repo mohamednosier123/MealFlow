@@ -4,12 +4,15 @@ import com.app.mealflow.core.ui.tx
 import com.app.mealflow.core.ui.money
 import com.app.mealflow.core.ui.latin
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -295,38 +298,74 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
     if(createPoll) {
         var vendorId by remember { mutableStateOf(vendorList.firstOrNull()?.id.orEmpty()) }
         var title by remember { mutableStateOf("") }
-        var options by remember { mutableStateOf("Chicken,Beef,Vegetarian") }
+        val options = remember { mutableStateListOf("", "") }
         var closesAt by remember { mutableStateOf(com.app.mealflow.core.ui.defaultDateTime(2)) }
+        val filled = options.map { it.trim() }.filter { it.isNotBlank() }
         AlertDialog(onDismissRequest={createPoll=false},title={Text(t("Create team poll", "إنشاء تصويت"))},text={
-            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                vendorList.forEach { v -> Row { RadioButton(vendorId==v.id,{vendorId=v.id});Text(v.name,Modifier.padding(top=12.dp)) } }
-                OutlinedTextField(title,{title=it},label={Text(t("Poll title", "عنوان التصويت"))})
-                OutlinedTextField(options,{options=it},label={Text(t("Options, comma separated", "الاختيارات مفصولة بفاصلة"))})
-                com.app.mealflow.core.ui.DateTimeField(closesAt,{closesAt=it},"Closes at")
+            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(t("Which supplier", "مين المورد"),style=MaterialTheme.typography.labelLarge)
+                vendorList.forEach { v -> Row(verticalAlignment=Alignment.CenterVertically){ RadioButton(vendorId==v.id,{vendorId=v.id});Text(v.displayName()) } }
+                OutlinedTextField(title,{title=it},label={Text(t("Poll title", "عنوان التصويت"))},modifier=Modifier.fillMaxWidth())
+                Text(t("Options", "الاختيارات"),style=MaterialTheme.typography.labelLarge)
+                options.forEachIndexed { index, value ->
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(value,{options[index]=it},label={Text(t("Option", "اختيار")+" ${index+1}")},modifier=Modifier.weight(1f))
+                        if (options.size>2) TextButton(onClick={options.removeAt(index)}){Text(t("Remove","حذف"))}
+                    }
+                }
+                TextButton(onClick={options.add("")},enabled=options.size<6){Text(t("Add an option", "زوّد اختيار"))}
+                com.app.mealflow.core.ui.DateTimeField(closesAt,{closesAt=it},t("Closes at", "يقفل امتى"))
             }
-        },confirmButton={TextButton(enabled=vendorId.isNotBlank()&&title.isNotBlank()&&options.split(",").filter{it.isNotBlank()}.size>=2,onClick={
+        },confirmButton={TextButton(enabled=vendorId.isNotBlank()&&title.isNotBlank()&&filled.size>=2,onClick={
             actions.run(onSuccess={createPoll=false;pollsVm.load();toast(tx("Poll created", "تم إنشاء الاستطلاع"))}) {
-                container.reporting.createPoll(CreateTeamPollRequest(vendorId,title,options.split(",").map{it.trim()}.filter{it.isNotBlank()},closesAt))
+                container.reporting.createPoll(CreateTeamPollRequest(vendorId,title,filled,closesAt))
             }
         }){Text(t("Create", "إضافة"))}},dismissButton={TextButton(onClick={createPoll=false}){Text(t("Cancel", "إلغاء"))}})
     }
     if(createRecurring) {
         var vendorId by remember { mutableStateOf(vendorList.firstOrNull()?.id.orEmpty()) }
         var kind by remember { mutableStateOf("WEEKLY") }
-        var days by remember { mutableStateOf("1,2,3,4,5") }
+        val days = remember { mutableStateListOf(1,2,3,4,5) }
         var time by remember { mutableStateOf("12:00") }
-        var payload by remember { mutableStateOf("""{"lines":[{"itemId":"REPLACE_WITH_MENU_ITEM_UUID","quantity":1}],"note":"Recurring meal"}""") }
-        AlertDialog(onDismissRequest={createRecurring=false},title={Text(t("Schedule recurring order", "جدولة طلب متكرر"))},text={
-            Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                vendorList.forEach { v -> Row { RadioButton(vendorId==v.id,{vendorId=v.id});Text(v.name,Modifier.padding(top=12.dp)) } }
-                Row { FilterChip(selected=kind=="DAILY",onClick={kind="DAILY"},label={Text(t("Daily", "يومي"))});Spacer(Modifier.width(8.dp));FilterChip(selected=kind=="WEEKLY",onClick={kind="WEEKLY"},label={Text(t("Weekly", "أسبوعي"))}) }
-                OutlinedTextField(days,{days=it},label={Text(t("Days 1=Mon … 7=Sun", "الأيام ١=الاثنين … ٧=الأحد"))})
-                com.app.mealflow.core.ui.TimeField(time,{time=it},"Time")
-                OutlinedTextField(payload,{payload=it},label={Text(t("Order payload JSON", "بيانات الطلب JSON"))},minLines=4)
+        var itemId by remember { mutableStateOf("") }
+        var quantity by remember { mutableIntStateOf(1) }
+        var menu by remember { mutableStateOf<MenuDto?>(null) }
+        LaunchedEffect(vendorId) { itemId=""; menu = runCatching { container.catalog.menu(vendorId) }.getOrNull() }
+        val items = menu?.categories?.flatMap { it.items }.orEmpty()
+        val dayNames = listOf(1 to t("Mon","الاتنين"),2 to t("Tue","التلات"),3 to t("Wed","الأربع"),4 to t("Thu","الخميس"),5 to t("Fri","الجمعة"),6 to t("Sat","السبت"),7 to t("Sun","الحد"))
+        AlertDialog(onDismissRequest={createRecurring=false},title={Text(t("Schedule a recurring order", "جدولة طلب متكرر"))},text={
+            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(t("Which supplier", "مين المورد"),style=MaterialTheme.typography.labelLarge)
+                vendorList.forEach { v -> Row(verticalAlignment=Alignment.CenterVertically){ RadioButton(vendorId==v.id,{vendorId=v.id});Text(v.displayName()) } }
+                Text(t("Which item", "إيه الطلب"),style=MaterialTheme.typography.labelLarge)
+                if (items.isEmpty()) Text(t("Pick a supplier first, then its menu appears here.", "اختار المورد الأول، وبعدها القائمة هتظهر هنا."),style=MaterialTheme.typography.bodySmall)
+                items.forEach { item ->
+                    FilterChip(selected=itemId==item.id,onClick={itemId=item.id},label={Text(item.displayName())})
+                }
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text(t("How many", "الكمية"))
+                    TextButton(onClick={if (quantity>1) quantity--}){Text("−")}
+                    Text("$quantity",style=MaterialTheme.typography.titleMedium)
+                    TextButton(onClick={if (quantity<20) quantity++}){Text("+")}
+                }
+                Row { FilterChip(selected=kind=="DAILY",onClick={kind="DAILY"},label={Text(t("Every day", "كل يوم"))});Spacer(Modifier.width(8.dp));FilterChip(selected=kind=="WEEKLY",onClick={kind="WEEKLY"},label={Text(t("Some days", "أيام محددة"))}) }
+                if (kind=="WEEKLY") {
+                    Column {
+                        dayNames.chunked(4).forEach { row ->
+                            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                                row.forEach { (d,label) ->
+                                    FilterChip(selected=days.contains(d),onClick={ if (days.contains(d)) days.remove(d) else days.add(d) },label={Text(label)})
+                                }
+                            }
+                        }
+                    }
+                }
+                com.app.mealflow.core.ui.TimeField(time,{time=it},t("At what time", "الساعة كام"))
             }
-        },confirmButton={TextButton(enabled=vendorId.isNotBlank()&&time.matches(Regex("\\d{2}:\\d{2}"))&&payload.contains("lines"),onClick={
+        },confirmButton={TextButton(enabled=vendorId.isNotBlank()&&itemId.isNotBlank()&&time.matches(Regex("\\d{2}:\\d{2}"))&&(kind=="DAILY"||days.isNotEmpty()),onClick={
+            val payload = "{\"lines\":[{\"itemId\":\"$itemId\",\"quantity\":$quantity}]}"
             actions.run(onSuccess={createRecurring=false;recurringVm.load();toast(tx("Recurring order scheduled", "تم جدولة الطلب المتكرر"))}) {
-                container.reporting.createRecurring(CreateRecurringOrderRequest(vendorId,kind,days.split(",").mapNotNull{it.trim().toIntOrNull()},time,payload))
+                container.reporting.createRecurring(CreateRecurringOrderRequest(vendorId,kind,if (kind=="DAILY") (1..7).toList() else days.sorted(),time,payload))
             }
         }){Text(t("Schedule", "جدولة"))}},dismissButton={TextButton(onClick={createRecurring=false}){Text(t("Cancel", "إلغاء"))}})
     }
