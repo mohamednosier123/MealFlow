@@ -121,6 +121,7 @@ interface ApiService {
 
     @POST("api/v1/group-orders/from-order/{orderId}") suspend fun shareOrder(@Path("orderId") orderId: String): GroupOrderDto
     @PATCH("api/v1/vendors/{id}/phone") suspend fun setVendorPhone(@Path("id") id: String, @Body request: PhoneRequest)
+    @PATCH("api/v1/vendors/{id}/prep-minutes") suspend fun setVendorPrepMinutes(@Path("id") id: String, @Body request: PrepMinutesRequest)
 
     @POST("api/v1/orders/{id}/calls") suspend fun startOrderCall(@Path("id") id: String, @Body request: StartCallRequest): CallDto
     @POST("api/v1/group-orders/{id}/calls") suspend fun startGroupCall(@Path("id") id: String, @Body request: StartCallRequest): CallDto

@@ -113,7 +113,7 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                         StateContent(paymentBalanceVm) { balance ->
                             SectionCard {
                                 Text(t("Settle your contribution", "سدّد حصتك"),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-                                Text("Remaining: ${"%.2f".format(balance.remaining)} EGP")
+                                Text(t("Remaining: ", "الباقي: ") + com.app.mealflow.core.ui.money(balance.remaining.toString()) + " EGP")
                                 if(balance.remaining>0.0) {
                                     Button(onClick={
                                         actions.run(onSuccess={toast("Cash collection requested");paymentBalanceVm.load();vm.load()}) {

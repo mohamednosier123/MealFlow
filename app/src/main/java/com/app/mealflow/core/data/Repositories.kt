@@ -125,6 +125,7 @@ class AdminRepository(private val api: ApiService) {
     suspend fun deactivatePolicy(id: String) = api.deactivatePolicy(id)
     suspend fun setCompanyAllowance(r: AllowanceRequest) = api.setCompanyAllowance(r)
     suspend fun setVendorPhone(id: String, phone: String?) = api.setVendorPhone(id, PhoneRequest(phone))
+    suspend fun setVendorPrepMinutes(id: String, minutes: Int?) = api.setVendorPrepMinutes(id, PrepMinutesRequest(minutes))
     suspend fun createVendor(r: CreateVendorRequest) = api.createVendor(r)
     suspend fun vendorManagers(vendorId: String) = api.vendorManagers(vendorId)
     suspend fun addVendorManager(vendorId: String, employeeId: String) = api.addVendorManager(vendorId, VendorManagerRequest(employeeId))

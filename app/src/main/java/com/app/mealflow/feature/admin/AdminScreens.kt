@@ -54,6 +54,7 @@ import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.StatusChip
 import com.app.mealflow.core.ui.UiState
 import com.app.mealflow.core.ui.label
+import com.app.mealflow.core.ui.latin
 import com.app.mealflow.core.ui.rememberActions
 import com.app.mealflow.core.ui.rememberLoader
 import com.app.mealflow.core.ui.toastOf
@@ -316,6 +317,7 @@ fun AdminCatalogScreen(container: AppContainer, onBack: () -> Unit, onOpenVendor
     val vm = rememberLoader("admin-vendors") { container.catalog.vendors() }
     var editingPhone by remember { mutableStateOf<VendorDto?>(null) }
     var managingVendor by remember { mutableStateOf<VendorDto?>(null) }
+    var editingPrep by remember { mutableStateOf<VendorDto?>(null) }
     var showAdd by remember { mutableStateOf(false) }
     val actions = rememberActions()
     val toast = toastOf()
@@ -331,6 +333,9 @@ fun AdminCatalogScreen(container: AppContainer, onBack: () -> Unit, onOpenVendor
                                 Text(v.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Text(stringResource(R.string.delivery_fee_label, v.deliveryFee.label()), style = MaterialTheme.typography.bodySmall)
                                 TextButton(onClick = { editingPhone = v }) { Text(stringResource(R.string.edit_phone) + ": " + com.app.mealflow.core.ui.bidi(v.phone ?: "-")) }
+                                TextButton(onClick = { editingPrep = v }) {
+                                    Text(t("Preparation time", "وقت التحضير") + ": " + (v.prepMinutes?.let { latin(it) + " " + t("min", "دقيقة") } ?: "-"))
+                                }
                                 TextButton(onClick = { managingVendor = v }) { Text(t("Managers", "المسؤولون")) }
                             }
                             Switch(checked = v.active, onCheckedChange = { on -> actions.run(onSuccess = vm::load) { container.admin.setVendorActive(v.id, on) } })
@@ -345,6 +350,17 @@ fun AdminCatalogScreen(container: AppContainer, onBack: () -> Unit, onOpenVendor
         FormDialog(v.name, stringResource(R.string.save), true, { editingPhone = null }, {
             actions.run(onSuccess = { editingPhone = null; toast(savedText); vm.load() }) { container.admin.setVendorPhone(v.id, phone.trim().ifBlank { null }) }
         }) { FormField(phone, { phone = it }, stringResource(R.string.vendor_phone), keyboard = KeyboardType.Phone) }
+    }
+    editingPrep?.let { v ->
+        var minutes by rememberSaveable(v.id) { mutableStateOf(v.prepMinutes?.toString().orEmpty()) }
+        FormDialog(t("Preparation time", "وقت التحضير"), stringResource(R.string.save), true, { editingPrep = null }, {
+            actions.run(onSuccess = { editingPrep = null; toast(savedText); vm.load() }) {
+                container.admin.setVendorPrepMinutes(v.id, minutes.trim().toIntOrNull())
+            }
+        }) {
+            FormField(minutes, { minutes = it }, t("Minutes from order to ready (5 to 240)", "دقائق من الطلب لحد الجاهزية (5 إلى 240)"), keyboard = KeyboardType.Number)
+            Text(t("Leave it empty to hide the line on the card.", "سيبه فاضي لو مش عايز تظهر على الكارت."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
     managingVendor?.let { v ->
         // Who runs this restaurant. The server scopes a manager's order list to the restaurants listed here.

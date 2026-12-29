@@ -192,6 +192,9 @@ data class CreateVendorRequest(val name: String, val type: String, val descripti
 
 @Serializable data class PhoneRequest(val phone: String?)
 
+/** Preparation time in minutes. Null clears it, so the card hides the line. */
+@Serializable data class PrepMinutesRequest(val minutes: Int? = null)
+
 @Serializable
 data class CreateItemRequest(val categoryId: String, val name: String, val nameAr: String? = null, val nameEn: String? = null,
     val description: String? = null, val price: Double, val imageUrl: String? = null)
