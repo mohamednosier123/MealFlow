@@ -102,7 +102,12 @@ fun HomeScreen(
                         StateContent(dailyNutritionVm) { nutrition ->
                             SectionCard {
                                 Text(stringResource(R.string.nutrition_today), style = MaterialTheme.typography.titleMedium)
-                                Text("${nutrition.caloriesKcal} / ${nutrition.calorieTarget?.let { "$it" } ?: "—"} kcal", style = MaterialTheme.typography.headlineSmall)
+                                // A dash inside a fraction reads as a broken number. With no target, say so in words.
+                                Text(
+                                    nutrition.calorieTarget?.let { "${latin(nutrition.caloriesKcal)} / ${latin(it)} kcal" }
+                                        ?: (latin(nutrition.caloriesKcal) + " kcal " + t("· no daily target set", "· مفيش هدف يومي")),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                )
                                 if (nutrition.calorieTarget != null) {
                                     SoftProgress(nutrition.caloriesKcal.toFloat() / nutrition.calorieTarget.coerceAtLeast(1))
                                 }

@@ -41,6 +41,7 @@ import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.StatusChip
 import com.app.mealflow.core.ui.label
+import com.app.mealflow.core.ui.t
 import com.app.mealflow.core.ui.latin
 import com.app.mealflow.core.ui.rememberLoader
 
@@ -67,7 +68,18 @@ fun RestaurantsScreen(container: AppContainer, onOpenVendor: (String) -> Unit, o
                     v.description.orEmpty().contains(query.trim(), ignoreCase = true))
             }
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { FormField(query, { query = it }, stringResource(R.string.search_hint)) }
+                if (container.catalog.vendorsFromCache) {
+                    item {
+                        SectionCard {
+                            Text(
+                                t("Showing saved data. Prices and fees may be out of date.", "بتشوف بيانات محفوظة. الأسعار والرسوم ممكن تكون قديمة."),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
+                }
+                item { FormField(query, { it -> query = it }, stringResource(R.string.search_hint)) }
                 item {
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = type == null, onClick = { type = null }, label = { Text(stringResource(R.string.filter_all)) })

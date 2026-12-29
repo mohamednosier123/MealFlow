@@ -51,12 +51,24 @@ class AuthRepository(private val api: ApiService, private val store: SessionStor
 }
 
 class CatalogRepository(private val api: ApiService,private val cache: CatalogCache) {
+    /**
+     * True when the last vendor list came from the saved cache because the call failed. The restaurant list reads
+     * it to say so: a cached delivery fee sitting next to a live one is how a person stops trusting every price.
+     */
+    @Volatile var vendorsFromCache: Boolean = false
+        private set
+
     suspend fun vendors(): List<VendorDto> = try {
         val items=api.vendors()
         cache.saveVendors(items)
+        vendorsFromCache = false
         items
     } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-      catch (e: Exception) { cache.loadVendors() ?: throw e }
+      catch (e: Exception) {
+          val saved = cache.loadVendors()
+          vendorsFromCache = saved != null
+          saved ?: throw e
+      }
     suspend fun menu(vendorId: String): MenuDto = try {
         val menu=api.menu(vendorId)
         cache.saveMenu(vendorId,menu)
