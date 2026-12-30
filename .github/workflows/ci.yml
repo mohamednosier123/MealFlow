@@ -1,7 +1,7 @@
 name: android-ci
 on:
   push:
-    branches: [main]
+    branches: [main, mealflow-improvements]
   pull_request:
   workflow_dispatch:
 jobs:
@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug -PapiBaseUrl=${{ vars.API_BASE_URL || 'http://10.0.2.2:8080/' }} 2>&1 | tee build.log
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug -PapiBaseUrl=${{ vars.API_BASE_URL || 'https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/' }} 2>&1 | tee build.log
           code=${PIPESTATUS[0]}
           if [ $code -ne 0 ]; then
             summary=$(grep -E "^e: |error:|FAILED|What went wrong|Execution failed|Unresolved reference|Duplicate" -A1 build.log | head -60 | cut -c1-320 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
