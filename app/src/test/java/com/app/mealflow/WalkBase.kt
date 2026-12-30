@@ -117,6 +117,15 @@ abstract class WalkBase {
         coil.Coil.setImageLoader(com.app.mealflow.core.ui.imageLoader(context()))
     }
 
+    /** Runs one screen and, when it fails, prints the whole stack so the reason is in the log, not just a line number. */
+    protected fun shot(name: String, body: () -> Unit) {
+        try { body() } catch (e: Throwable) {
+            println("SHOT-FAILED $name: " + e)
+            e.printStackTrace()
+            throw e
+        }
+    }
+
     protected fun render(name: String, waitMs: Long = 6000, onReady: (() -> Unit)? = null, content: @Composable () -> Unit) {
         installImageLoader()
         val container = AppContainer(context())
