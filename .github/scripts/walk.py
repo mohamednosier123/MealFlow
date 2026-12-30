@@ -76,9 +76,11 @@ def tap(labels, index=0, wait=2.0):
 
 def clear_field():
     adb("shell", "input", "keyevent", "123")   # move to the end of the text
-    for _ in range(3):
-        adb("shell", "input", "keyevent", "67")   # backspace, three at a time so a long value is really gone
-    time.sleep(0.3)
+    adb("shell", "input", "keyevent", "67", "67", "67", "67", "67", "67", "67", "67", "67", "67",
+        "67", "67", "67", "67", "67", "67", "67", "67", "67", "67",
+        "67", "67", "67", "67", "67", "67", "67", "67", "67", "67",
+        "67", "67", "67", "67", "67", "67", "67", "67", "67", "67")
+    time.sleep(0.5)
 
 def type_text(value):
     """Types in small pieces: one long `input text` on a slow emulator drops and reorders characters."""
@@ -94,8 +96,6 @@ def set_field(labels, value):
         if not tap(labels, wait=2):
             return False
         clear_field()
-        for _ in range(6):
-            adb("shell", "input", "keyevent", "67")
         type_text(value)
         adb("shell", "input", "keyevent", "4")
         time.sleep(1)
