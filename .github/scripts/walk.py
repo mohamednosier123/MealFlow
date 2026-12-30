@@ -74,6 +74,32 @@ def tap(labels, index=0, wait=2.0):
     time.sleep(wait)
     return True
 
+def keyboard_shown():
+    out = adb("shell", "dumpsys", "input_method").stdout
+    return "mInputShown=true" in out
+
+def hide_keyboard():
+    """Only the keyboard, never the screen: a stray BACK on a closed keyboard leaves the app."""
+    for _ in range(3):
+        if not keyboard_shown():
+            return
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(0.8)
+
+def app_in_front():
+    out = adb("shell", "dumpsys", "activity", "activities").stdout
+    for line in out.splitlines():
+        if "mResumedActivity" in line or "topResumedActivity" in line:
+            return "com.app.mealflow" in line
+    return False
+
+def ensure_app():
+    if app_in_front():
+        return True
+    adb("shell", "am", "start", "-n", "com.app.mealflow/.MainActivity")
+    time.sleep(8)
+    return app_in_front()
+
 def clear_field():
     adb("shell", "input", "keyevent", "123")   # move to the end of the text
     adb("shell", "input", "keyevent", "67", "67", "67", "67", "67", "67", "67", "67", "67", "67",
@@ -91,16 +117,19 @@ def type_text(value):
         time.sleep(0.4)
     time.sleep(0.6)
 
-def set_field(labels, value):
+def set_field(labels, value, masked=False):
     for attempt in range(3):
+        ensure_app()
         if not tap(labels, wait=2):
             return False
         clear_field()
         type_text(value)
-        adb("shell", "input", "keyevent", "4")
+        hide_keyboard()
         time.sleep(1)
         shown = " ".join(screen_texts())
-        if value in shown:
+        # a password field shows bullets, so its check is "a run of bullets is there", never the text itself
+        ok = (re.search(r"[•*]{6,}", shown) is not None) if masked else (value in shown)
+        if ok:
             return True
         print("RETRY FIELD", labels, "->", shown[:160], flush=True)
     return False
@@ -111,7 +140,7 @@ def screen_texts():
 def sign_in():
     if not set_field(["البريد الإلكتروني", "Email"], "employee@demo.local"):
         shot("email-not-typed")
-    if not set_field(["كلمة المرور", "Password"], "ChangeMe-123!"):
+    if not set_field(["كلمة المرور", "Password"], "ChangeMe-123!", masked=True):
         shot("password-not-typed")
     shot("filled")
     tap(["تسجيل الدخول", "Sign in"], wait=18)
@@ -136,7 +165,10 @@ def pick_and_book(tag):
     print("AFTER CONFIRM:", screen_texts(), flush=True)
 
 def go_home():
+    """Back to the bottom navigation, never out of the app."""
     for _ in range(3):
+        if find(["البوفيهات", "Buffets", "حسابي", "Profile"]):
+            return
         adb("shell", "input", "keyevent", "4")
         time.sleep(2)
 
@@ -152,6 +184,7 @@ def main():
     shot("launch")
     print("LAUNCH SCREEN:", screen_texts(), flush=True)
     sign_in()
+    ensure_app()
     if not wait_for(["البوفيهات", "Buffets"], seconds=45):
         shot("login-failed")
         print("LOGIN FAILED:", screen_texts(), flush=True)
