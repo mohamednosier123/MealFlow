@@ -175,7 +175,14 @@ def sign_in():
 def open_buffet():
     tap_scroll(["البوفيهات", "Buffets"], wait=8)
     shot("buffets")
-    tap(["بوفيه الغدا"], wait=8)   # the session name is data, so it stays Arabic in both languages
+    # the reservations are listed first; the session itself is under "open sessions" further down
+    n = scroll_to(["الجلسات المفتوحة", "Open sessions"], tries=8)
+    if not n:
+        shot("no-open-sessions")
+        print("NO OPEN SESSIONS", flush=True)
+        return False
+    tap(["بوفيه الغدا"], wait=10)   # the session name is data, so it stays Arabic in both languages
+    return True
 
 def pick_and_book(tag):
     for _ in range(3):

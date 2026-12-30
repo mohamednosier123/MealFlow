@@ -49,7 +49,7 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
                         reservations.forEach { r ->
                             SectionCard {
                                 Text(r.sessionName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Text(t("${r.headCount} people · ${r.status}", "${r.headCount} أفراد · ${statusLabel(r.status)}"), style = MaterialTheme.typography.bodyMedium)
+                                Text(t("${r.headCount} people · ${statusLabel(r.status)}", "${peopleLabel(r.headCount)} · ${statusLabel(r.status)}"), style = MaterialTheme.typography.bodyMedium)
                                 Text(t("Charge ${r.chargeAmount} EGP", "الرسوم ${money(r.chargeAmount.toString())} ج.م"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (r.status == "CONFIRMED") {
                                     TextButton(onClick = {
@@ -179,6 +179,13 @@ private fun PriceRow(label: String, amount: Double, strong: Boolean = false) {
     }
 }
 
+/** Arabic counts one person, two people and three people differently; the number stays a digit. */
+private fun peopleLabel(count: Int): String = when (count) {
+    1 -> "فرد واحد"
+    2 -> "فردين"
+    else -> "${com.app.mealflow.core.ui.latin(count)} أفراد"
+}
+
 /** Buffet states come from the server in English; show them in the reader's language. */
 @androidx.compose.runtime.Composable
 private fun statusLabel(status: String): String = when (status.uppercase()) {
@@ -186,5 +193,6 @@ private fun statusLabel(status: String): String = when (status.uppercase()) {
     "CLOSED" -> t("closed", "مقفول")
     "CANCELLED" -> t("cancelled", "ملغي")
     "CONFIRMED" -> t("confirmed", "مؤكد")
+    "COMPLETED" -> t("completed", "مكتمل")
     else -> status.lowercase()
 }
