@@ -24,7 +24,7 @@ import com.app.mealflow.core.ui.t
 import com.app.mealflow.core.ui.money
 import com.app.mealflow.core.network.BuffetLineRequest
 import com.app.mealflow.core.network.BuffetPriceDto
-import com.app.mealflow.core.network.friendly
+import com.app.mealflow.feature.gifts.friendly
 
 /**
  * Employee side of buffet booking. The backend has supported sessions, items, reservations and cancellation since the buffet

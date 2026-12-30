@@ -223,7 +223,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                     items(polls,key={it.id}) { poll ->
                         SectionCard {
                             Text(poll.title,style=MaterialTheme.typography.titleMedium)
-                            Text(statusLabel(poll.status) + " · " + tx("closes ", "يقفل ") + com.app.mealflow.core.ui.formatInstant(poll.closesAt),style=MaterialTheme.typography.bodySmall)
+                            Text(pollStatusLabel(poll.status) + " · " + tx("closes ", "يقفل ") + com.app.mealflow.core.ui.formatInstant(poll.closesAt),style=MaterialTheme.typography.bodySmall)
                             val open = poll.status.equals("OPEN", ignoreCase = true)
                             if (!open) {
                                 // a closed poll shows its result, never a button that cannot work
@@ -577,4 +577,12 @@ fun AdminDeliveryLocationScreen(container: AppContainer, onBack: () -> Unit) {
             }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.save)) }
         }
     }
+}
+
+/** Poll states come from the server in English; show them in the reader's language. */
+@androidx.compose.runtime.Composable
+private fun pollStatusLabel(status: String): String = when (status.uppercase()) {
+    "OPEN" -> t("open", "مفتوح")
+    "CLOSED" -> t("closed", "مقفول")
+    else -> status.lowercase()
 }
