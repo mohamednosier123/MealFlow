@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -866,13 +867,17 @@ fun ItemSubsidySection(
         "EMPLOYEE" to t("On the employee", "على الموظف"),
         "PARTIAL" to t("Shared", "مدعوم جزئيًا"),
     )
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         choices.forEach { (value, label) ->
-            FilterChip(
-                selected = subsidyOwner == value,
-                onClick = { onOwner(value) },
-                label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-            )
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable { onOwner(value) }
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = subsidyOwner == value, onClick = { onOwner(value) })
+                Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 8.dp))
+            }
         }
     }
     if (subsidyOwner == "PARTIAL") {
