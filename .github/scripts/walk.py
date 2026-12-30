@@ -74,22 +74,47 @@ def tap(labels, index=0, wait=2.0):
     time.sleep(wait)
     return True
 
+def clear_field():
+    adb("shell", "input", "keyevent", "123")   # move to the end of the text
+    for _ in range(3):
+        adb("shell", "input", "keyevent", "67")   # backspace, three at a time so a long value is really gone
+    time.sleep(0.3)
+
 def type_text(value):
-    escaped = value.replace(" ", "%s").replace("@", "\\@").replace("!", "\\!")
-    adb("shell", "input", "text", escaped)
-    time.sleep(1)
+    """Types in small pieces: one long `input text` on a slow emulator drops and reorders characters."""
+    for start in range(0, len(value), 4):
+        piece = value[start:start + 4]
+        escaped = piece.replace(" ", "%s").replace("@", "\\@").replace("!", "\\!")
+        adb("shell", "input", "text", escaped)
+        time.sleep(0.4)
+    time.sleep(0.6)
+
+def set_field(labels, value):
+    for attempt in range(3):
+        if not tap(labels, wait=2):
+            return False
+        clear_field()
+        for _ in range(6):
+            adb("shell", "input", "keyevent", "67")
+        type_text(value)
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(1)
+        shown = " ".join(screen_texts())
+        if value in shown:
+            return True
+        print("RETRY FIELD", labels, "->", shown[:160], flush=True)
+    return False
 
 def screen_texts():
     return [n["text"] for n in nodes()]
 
 def sign_in():
-    tap(["البريد الإلكتروني", "Email"], wait=2)
-    type_text("employee@demo.local")
-    tap(["كلمة المرور", "Password"], wait=2)
-    type_text("ChangeMe-123!")
-    adb("shell", "input", "keyevent", "4")
-    time.sleep(1)
-    tap(["تسجيل الدخول", "Sign in"], wait=20)
+    if not set_field(["البريد الإلكتروني", "Email"], "employee@demo.local"):
+        shot("email-not-typed")
+    if not set_field(["كلمة المرور", "Password"], "ChangeMe-123!"):
+        shot("password-not-typed")
+    shot("filled")
+    tap(["تسجيل الدخول", "Sign in"], wait=18)
 
 def open_buffet():
     tap(["البوفيهات", "Buffets"], wait=8)
@@ -127,6 +152,10 @@ def main():
     shot("launch")
     print("LAUNCH SCREEN:", screen_texts(), flush=True)
     sign_in()
+    if not wait_for(["البوفيهات", "Buffets"], seconds=45):
+        shot("login-failed")
+        print("LOGIN FAILED:", screen_texts(), flush=True)
+        return
     shot("after-login")
     open_buffet()
     pick_and_book("ar")
