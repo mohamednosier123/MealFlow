@@ -12,6 +12,13 @@ import kotlinx.serialization.Serializable
     val scheduledAt: String? = null, val completedAt: String? = null, val completionPhotoUrl: String? = null,
     val paidAt: String? = null, val rejectReason: String? = null, val createdAt: String = "",
     val mine: Boolean = false, val events: List<MaintenanceEventDto> = emptyList(),
+    val offers: List<MaintenanceOfferDto> = emptyList(),
+)
+
+/** One vendor's own price for the job, as he sent it. The company side only reads these. */
+@Serializable data class MaintenanceOfferDto(
+    val id: String, val vendorId: String, val vendorName: String? = null,
+    val amount: Double? = null, val note: String? = null, val status: String = "INVITED",
 )
 
 @Serializable data class MaintenanceCreateRequest(

@@ -228,6 +228,7 @@ interface ApiService {
     @POST("api/v1/maintenance/requests/{id}/assign") suspend fun maintenanceAssign(@Path("id") id: String, @Body request: MaintenanceAssignRequest): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/decline") suspend fun maintenanceDecline(@Path("id") id: String, @Body request: MaintenanceReasonRequest): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/quote") suspend fun maintenanceQuote(@Path("id") id: String, @Body request: MaintenanceQuoteRequest): MaintenanceRequestDto
+    @POST("api/v1/maintenance/requests/{id}/offers/{offerId}/select") suspend fun maintenanceSelectOffer(@Path("id") id: String, @Path("offerId") offerId: String): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/approve-price") suspend fun maintenanceApprovePrice(@Path("id") id: String): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/complete") suspend fun maintenanceComplete(@Path("id") id: String, @Body request: MaintenanceCompleteRequest): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/confirm") suspend fun maintenanceConfirm(@Path("id") id: String): MaintenanceRequestDto

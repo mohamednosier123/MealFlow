@@ -72,6 +72,8 @@ class OfficeRepository(private val api: ApiService) {
     /** The vendor sends the price. */
     suspend fun maintenanceQuote(id: String, amount: Double, note: String?) =
         api.maintenanceQuote(id, com.app.mealflow.core.network.MaintenanceQuoteRequest(amount, note?.ifBlank { null }))
+    suspend fun maintenanceSelectOffer(id: String, offerId: String) = api.maintenanceSelectOffer(id, offerId)
+
     suspend fun maintenanceApprovePrice(id: String) = api.maintenanceApprovePrice(id)
     /** The vendor finished: the after photo is the proof. */
     suspend fun maintenanceComplete(id: String, photoUrl: String?) =

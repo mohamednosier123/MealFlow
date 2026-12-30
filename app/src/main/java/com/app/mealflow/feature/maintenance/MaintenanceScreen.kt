@@ -108,6 +108,26 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                         m.scheduledAt?.let { LabeledRow(t("Visit", "الزيارة"), formatInstant(it)) }
                         m.locationName?.let { LabeledRow(t("Where", "المكان"), it + (m.locationNote?.let { n -> " · $n" } ?: "")) }
                         m.completionPhotoUrl?.let { LabeledRow(t("After photo", "صورة بعد الشغل"), t("on file", "محفوظة")) }
+                        if (m.offers.isNotEmpty()) {
+                            Text(t("Vendor offers", "عروض الموردين"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                            m.offers.forEach { offer ->
+                                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(offer.vendorName ?: t("Vendor", "مورد"), style = MaterialTheme.typography.bodyMedium)
+                                        Text(offerLabel(offer.status), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Text(
+                                        offer.amount?.let { egp(it) } ?: t("no price yet", "مفيش سعر لسه"),
+                                        style = MaterialTheme.typography.titleSmall,
+                                    )
+                                    if (canAssign && m.status == "QUOTED" && offer.status == "OFFERED") {
+                                        TextButton(onClick = { actions.run(onSuccess = vm::load) { container.office.maintenanceSelectOffer(m.id, offer.id) } }) {
+                                            Text(t("Choose", "اختار"))
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         if (m.events.isNotEmpty()) {
                             Text(t("History", "السجل"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                             m.events.takeLast(6).forEach { e ->
@@ -128,16 +148,16 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                                         Text(t("Approve the request", "موافقة على الطلب"))
                                     }
                                 }
-                                canAssign && (m.status == "APPROVED" || m.status == "DECLINED") -> {
-                                    Button(onClick = { assigning = m }) {
-                                        Text(if (m.status == "DECLINED") t("Assign another vendor", "عيّن مورد تاني") else t("Assign a vendor", "عيّن مورد"))
+                                canAssign && (m.status == "APPROVED" || m.status == "DECLINED" || m.status == "ASSIGNED" || m.status == "QUOTED") -> {
+                                    OutlinedButton(onClick = { assigning = m }) {
+                                        Text(t("Invite a vendor", "اعزم مورد"))
                                     }
                                 }
-                                isVendor && m.status == "ASSIGNED" -> {
-                                    Button(onClick = { quoting = m }) { Text(t("Send the price", "ابعت السعر")) }
+                                isVendor && (m.status == "ASSIGNED" || m.status == "QUOTED") && m.offers.any { it.status == "INVITED" } -> {
+                                    Button(onClick = { quoting = m }) { Text(t("Send my price", "ابعت سعري")) }
                                     OutlinedButton(onClick = { declining = m }) { Text(t("I cannot take it", "مش هقدر أستلم")) }
                                 }
-                                isAdmin && m.status == "QUOTED" -> {
+                                isAdmin && m.status == "SELECTED" -> {
                                     Button(onClick = { actions.run(onSuccess = vm::load) { container.office.maintenanceApprovePrice(m.id) } }) {
                                         Text(t("Approve the price", "موافقة على السعر"))
                                     }
@@ -325,13 +345,21 @@ private fun statusLabel(status: String): String = when (status) {
     "APPROVED" -> tx("Approved, no vendor yet", "اتوافق عليه، مفيش مورد")
     "ASSIGNED" -> tx("Vendor assigned", "المورد متعين")
     "DECLINED" -> tx("Vendor declined", "المورد اعتذر")
-    "QUOTED" -> tx("Price to approve", "سعر للموافقة")
+    "QUOTED" -> tx("Offers in, choose one", "العروض وصلت، اختار واحد")
+    "SELECTED" -> tx("Offer chosen, needs approval", "اتختار عرض، محتاج موافقة")
     "PRICE_APPROVED" -> tx("Price approved", "السعر اتوافق عليه")
     "DONE" -> tx("Work done, needs confirming", "الشغل خلص، محتاج تأكيد")
     "CONFIRMED" -> tx("Confirmed, needs payment", "متأكد، محتاج دفع")
     "PAID" -> tx("Vendor paid", "المورد اتدفع")
     "REJECTED" -> tx("Rejected", "مرفوض")
     else -> tx("Cancelled", "ملغي")
+}
+
+private fun offerLabel(status: String): String = when (status) {
+    "OFFERED" -> tx("Sent a price", "بعت سعر")
+    "SELECTED" -> tx("Chosen", "مختار")
+    "NOT_CHOSEN" -> tx("Not chosen", "مش مختار")
+    else -> tx("Invited, no price yet", "اتعزم ولسه مابلغش سعر")
 }
 
 private fun urgencyLabel(urgency: String): String = when (urgency) {
