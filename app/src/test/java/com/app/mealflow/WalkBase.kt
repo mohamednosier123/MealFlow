@@ -22,6 +22,10 @@ import java.io.FileOutputStream
  */
 abstract class WalkBase {
 
+    companion object {
+        const val SERVER = "https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/"
+    }
+
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -29,12 +33,31 @@ abstract class WalkBase {
 
     protected fun context(): Context = ApplicationProvider.getApplicationContext()
 
+    /**
+     * A real session for one of the demo people. Locally the tokens come from a file; on CI there is no file, so the
+     * harness signs in against the same live demo server the app talks to.
+     */
     protected fun session(role: String): Session {
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-        val root = json.parseToJsonElement(File("/tmp/tokens.json").readText()) as kotlinx.serialization.json.JsonObject
-        val entry = root[role] as kotlinx.serialization.json.JsonObject
-        val token = (entry["token"] as kotlinx.serialization.json.JsonPrimitive).content
-        val roles = (entry["roles"] as kotlinx.serialization.json.JsonArray).map { (it as kotlinx.serialization.json.JsonPrimitive).content }
+        val file = File("/tmp/tokens.json")
+        if (file.exists()) {
+            val root = json.parseToJsonElement(file.readText()) as kotlinx.serialization.json.JsonObject
+            val entry = root[role] as kotlinx.serialization.json.JsonObject
+            val token = (entry["token"] as kotlinx.serialization.json.JsonPrimitive).content
+            val roles = (entry["roles"] as kotlinx.serialization.json.JsonArray).map { (it as kotlinx.serialization.json.JsonPrimitive).content }
+            if (token.isNotBlank()) return Session(token, roles.toSet())
+        }
+        val body = """{"email":"$role@demo.local","password":"ChangeMe-123!"}"""
+        val conn = java.net.URL(SERVER + "api/v1/auth/login").openConnection() as java.net.HttpURLConnection
+        conn.requestMethod = "POST"
+        conn.doOutput = true
+        conn.setRequestProperty("Content-Type", "application/json")
+        conn.outputStream.use { it.write(body.toByteArray()) }
+        val text = conn.inputStream.use { it.readBytes().decodeToString() }
+        val obj = json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject
+        val token = (obj["token"] as kotlinx.serialization.json.JsonPrimitive).content
+        val roles = (obj["roles"] as? kotlinx.serialization.json.JsonArray)
+            ?.map { (it as kotlinx.serialization.json.JsonPrimitive).content }.orEmpty()
         return Session(token, roles.toSet())
     }
 
@@ -54,7 +77,7 @@ abstract class WalkBase {
         val s = session(role)
         val file = File(File(context().filesDir, "datastore"), "session.preferences_pb")
         file.parentFile?.mkdirs()
-        val values = mapOf("access_token" to s.token, "roles" to s.roles.joinToString(","), "server_url" to "https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/")
+        val values = mapOf("access_token" to s.token, "roles" to s.roles.joinToString(","), "server_url" to SERVER)
         val top = java.io.ByteArrayOutputStream()
         for ((k, v) in values) {
             val entry = java.io.ByteArrayOutputStream()
