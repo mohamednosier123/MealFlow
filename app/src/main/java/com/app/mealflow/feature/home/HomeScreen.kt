@@ -93,8 +93,9 @@ fun HomeScreen(
                             // people who run them, and showing them to everyone else is a dead end at best.
                             if (session.isOfficeProvider || session.isCompanyAdmin || session.isPlatformAdmin)
                                 SideDoor(t("Office", "المكتب"), onOpenOffice, Modifier.weight(1f))
-                            if (session.isBuffetOperator || session.isCompanyAdmin || session.isPlatformAdmin)
-                                SideDoor(t("Buffets", "البوفيهات"), onOpenBuffets, Modifier.weight(1f))
+                            // Booking a buffet is an employee action, so the door is there for everyone; the operator
+                            // and the admin get the same screen plus the management screen in their own menu.
+                            SideDoor(t("Buffets", "البوفيهات"), onOpenBuffets, Modifier.weight(1f))
                             SideDoor(t("Again", "اطلب تاني"), onOpenQuickOrder, Modifier.weight(1f))
                         }
                     }
