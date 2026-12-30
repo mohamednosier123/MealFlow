@@ -146,6 +146,8 @@ class AdminRepository(private val api: ApiService) {
     suspend fun addCategory(vendorId: String, name: String) = api.addCategory(vendorId, NameRequest(name))
     suspend fun addItem(vendorId: String, r: CreateItemRequest) = api.addItem(vendorId, r)
     suspend fun updateItem(itemId: String, r: UpdateItemRequest) = api.updateItem(itemId, r)
+    suspend fun itemSubsidy(itemId: String) = api.itemSubsidy(itemId)
+    suspend fun setItemSubsidy(itemId: String, r: ItemSubsidyRequest) = api.setItemSubsidy(itemId, r)
     suspend fun registerCompany(r: RegisterCompanyRequest) = api.registerCompany(r)
 }
 

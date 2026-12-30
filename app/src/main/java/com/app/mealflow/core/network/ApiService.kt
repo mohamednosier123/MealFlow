@@ -88,6 +88,9 @@ interface ApiService {
     @PATCH("api/v1/vendors/{id}/active") suspend fun setVendorActive(@Path("id") id: String, @Body request: ActiveRequest)
     @POST("api/v1/vendors/{id}/categories") suspend fun addCategory(@Path("id") id: String, @Body request: NameRequest): CategoryDto
     @POST("api/v1/vendors/{id}/items") suspend fun addItem(@Path("id") id: String, @Body request: CreateItemRequest): MenuItemDto
+    @GET("api/v1/menu-items/{id}/subsidy") suspend fun itemSubsidy(@Path("id") id: String): ItemSubsidyDto
+    @PUT("api/v1/menu-items/{id}/subsidy") suspend fun setItemSubsidy(@Path("id") id: String, @Body request: ItemSubsidyRequest): ItemSubsidyDto
+
     @PATCH("api/v1/menu-items/{id}") suspend fun updateItem(@Path("id") id: String, @Body request: UpdateItemRequest): MenuItemDto
 
     @GET("api/v1/employees/directory") suspend fun directory(): List<DirectoryEntryDto>

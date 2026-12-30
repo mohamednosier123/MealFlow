@@ -89,13 +89,15 @@ private fun EntryRow(e: LedgerEntryDto) {
     )
     val credit = e.amount.amount.startsWith("-")   // money coming off what I owe
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        androidx.compose.foundation.layout.Column {
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             Text(formatInstant(e.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(
-            e.amount.label(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+            com.app.mealflow.core.ui.bidi(e.amount.label()), style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold, maxLines = 1,
             color = if (credit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 10.dp),
         )
     }
 }

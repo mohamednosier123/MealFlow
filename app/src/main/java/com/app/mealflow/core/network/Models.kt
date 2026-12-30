@@ -203,6 +203,11 @@ data class CreateItemRequest(val categoryId: String, val name: String, val nameA
 data class UpdateItemRequest(val name: String? = null, val nameAr: String? = null, val nameEn: String? = null,
     val price: Double? = null, val available: Boolean? = null, val imageUrl: String? = null)
 
+/** Who pays for one catalogue item: COMPANY, EMPLOYEE, or PARTIAL with a percentage. Null = the company's policies decide. */
+@Serializable data class ItemSubsidyDto(val owner: String? = null, val percent: Double? = null)
+
+@Serializable data class ItemSubsidyRequest(val subsidyOwner: String? = null, val subsidyPercent: Double? = null)
+
 @Serializable
 data class RegisterCompanyRequest(val companyName: String, val adminFullName: String, val adminEmail: String, val adminPassword: String)
 

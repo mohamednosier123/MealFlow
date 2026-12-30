@@ -119,7 +119,7 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
             item {
                 StateContent(vm) { r ->
                     Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        SectionCard { Text(t("Total orders", "إجمالي الطلبات"),style=MaterialTheme.typography.labelLarge);Text(r.orders.toString(),style=MaterialTheme.typography.headlineMedium) }
+                        SectionCard { Text(t("Total orders", "إجمالي الطلبات"),style=MaterialTheme.typography.labelLarge);Text(com.app.mealflow.core.ui.bidi(latin(r.orders)),style=MaterialTheme.typography.headlineMedium) }
                         SectionCard { Text(t("Gross order value", "قيمة الطلبات"));Text(egp(r.amount.toString()),style=MaterialTheme.typography.titleLarge) }
                         SectionCard { Text(t("Company subsidy", "دعم الشركة"));Text(egp(r.companySubsidy.toString()),style=MaterialTheme.typography.titleLarge) }
                         SectionCard { Text(t("Employee contribution", "مساهمة الموظف"));Text(egp(r.employeePays.toString()),style=MaterialTheme.typography.titleLarge) }
