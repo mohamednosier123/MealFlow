@@ -38,5 +38,5 @@ jobs:
         if: always()
         with:
           name: emulator-shots
-          path: /tmp/walk/*.png
+          path: /tmp/walk/*
           if-no-files-found: warn
