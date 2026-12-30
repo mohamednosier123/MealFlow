@@ -75,6 +75,17 @@ def scroll_to(labels, tries=6):
         time.sleep(1.5)
     return None
 
+def tap_nav(labels, wait=4.0):
+    """The tab bar sits at the bottom, so the lowest match is the tab and not a title with the same word."""
+    hits = [n for n in nodes() if any(w == n["text"] for w in (labels if isinstance(labels, list) else [labels]))]
+    if not hits:
+        print("MISSING (nav):", labels, flush=True)
+        return False
+    tab = max(hits, key=lambda n: n["y"])
+    adb("shell", "input", "tap", str(tab["x"]), str(tab["y"]))
+    time.sleep(wait)
+    return True
+
 def tap_below(header_labels, target_labels, wait=3.0):
     """Taps the target that sits under a section header: the reservations above it carry the same session name."""
     header = scroll_to(header_labels, tries=8)
@@ -227,6 +238,7 @@ def switch_to_english():
     tap(["اللغة", "Language"], wait=4)
     tap(["English"], wait=8)
     shot("profile-english")
+    tap_nav(["Home"], wait=6)
 
 def main():
     adb("shell", "am", "start", "-n", "com.app.mealflow/.MainActivity")
