@@ -575,36 +575,7 @@ fun AdminMenuScreen(vendorId: String, container: AppContainer, onBack: () -> Uni
             androidx.compose.material3.TextButton(onClick = { pickImage.launch("image/*") }) {
                 Text(t("Choose a picture from the phone", "اختار صورة من الموبايل"))
             }
-            androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Text(t("Who pays for this item?", "مين اللي بيدفع تمن الصنف ده؟"), style = MaterialTheme.typography.titleSmall)
-            val choices = listOf(
-                null to t("The company's rules", "حسب قواعد الشركة"),
-                "COMPANY" to t("On the company", "على الشركة"),
-                "EMPLOYEE" to t("On the employee", "على الموظف"),
-                "PARTIAL" to t("Shared", "مدعوم جزئيًا"),
-            )
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                choices.forEach { (value, label) ->
-                    androidx.compose.material3.FilterChip(
-                        selected = subsidyOwner == value,
-                        onClick = { subsidyOwner = value },
-                        label = { Text(label, style = MaterialTheme.typography.labelMedium) },
-                    )
-                }
-            }
-            if (subsidyOwner == "PARTIAL") {
-                FormField(subsidyPercent, { subsidyPercent = it }, t("Company's share %", "نسبة الشركة %"), keyboard = KeyboardType.Number, placeholder = "50")
-            }
-            Text(
-                when (subsidyOwner) {
-                    "COMPANY" -> t("The employee pays nothing for this item.", "الموظف مش هيدفع حاجة في الصنف ده.")
-                    "EMPLOYEE" -> t("The employee pays for this item in full.", "الموظف هيدفع الصنف ده كامل.")
-                    "PARTIAL" -> t("The company pays the share above, the employee pays the rest.", "الشركة بتدفع النسبة اللي فوق، والموظف بيدفع الباقي.")
-                    else -> t("The company's subsidy policies decide, as they do for every other item.", "سياسات دعم الشركة هي اللي بتحدد، زي باقي الأصناف.")
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            ItemSubsidySection(subsidyOwner, subsidyPercent, { subsidyOwner = it }, { subsidyPercent = it })
         }
     }
 }
@@ -873,4 +844,48 @@ private fun InventoryMovementHistory(container: AppContainer, stockId: String, r
             }
         }
     }
+}
+
+
+/**
+ * Who pays for one item. It sits inside the item dialog, and the screenshot harness renders this same composable,
+ * so what the picture shows is what the screen shows.
+ */
+@Composable
+fun ItemSubsidySection(
+    subsidyOwner: String?,
+    subsidyPercent: String,
+    onOwner: (String?) -> Unit,
+    onPercent: (String) -> Unit,
+) {
+    androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 8.dp))
+    Text(t("Who pays for this item?", "مين اللي بيدفع تمن الصنف ده؟"), style = MaterialTheme.typography.titleSmall)
+    val choices = listOf(
+        null to t("The company's rules", "حسب قواعد الشركة"),
+        "COMPANY" to t("On the company", "على الشركة"),
+        "EMPLOYEE" to t("On the employee", "على الموظف"),
+        "PARTIAL" to t("Shared", "مدعوم جزئيًا"),
+    )
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        choices.forEach { (value, label) ->
+            FilterChip(
+                selected = subsidyOwner == value,
+                onClick = { onOwner(value) },
+                label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+            )
+        }
+    }
+    if (subsidyOwner == "PARTIAL") {
+        FormField(subsidyPercent, onPercent, t("Company's share %", "نسبة الشركة %"), keyboard = KeyboardType.Number, placeholder = "50")
+    }
+    Text(
+        when (subsidyOwner) {
+            "COMPANY" -> t("The employee pays nothing for this item.", "الموظف مش هيدفع حاجة في الصنف ده.")
+            "EMPLOYEE" -> t("The employee pays for this item in full.", "الموظف هيدفع الصنف ده كامل.")
+            "PARTIAL" -> t("The company pays the share above, the employee pays the rest.", "الشركة بتدفع النسبة اللي فوق، والموظف بيدفع الباقي.")
+            else -> t("The company's subsidy policies decide, as they do for every other item.", "سياسات دعم الشركة هي اللي بتحدد، زي باقي الأصناف.")
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
