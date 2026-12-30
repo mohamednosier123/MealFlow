@@ -75,6 +75,23 @@ def scroll_to(labels, tries=6):
         time.sleep(1.5)
     return None
 
+def tap_below(header_labels, target_labels, wait=3.0):
+    """Taps the target that sits under a section header: the reservations above it carry the same session name."""
+    header = scroll_to(header_labels, tries=8)
+    if not header:
+        print("MISSING (header):", header_labels, flush=True)
+        return False
+    for _ in range(4):
+        hits = [n for n in nodes() if any(w in n["text"] for w in (target_labels if isinstance(target_labels, list) else [target_labels])) and n["y"] > header["y"]]
+        if hits:
+            adb("shell", "input", "tap", str(hits[0]["x"]), str(hits[0]["y"]))
+            time.sleep(wait)
+            return True
+        adb("shell", "input", "swipe", "160", "480", "160", "260", "400")
+        time.sleep(1.5)
+    print("MISSING (below header):", target_labels, flush=True)
+    return False
+
 def tap_scroll(labels, wait=3.0):
     n = scroll_to(labels)
     if not n:
@@ -176,12 +193,10 @@ def open_buffet():
     tap_scroll(["البوفيهات", "Buffets"], wait=8)
     shot("buffets")
     # the reservations are listed first; the session itself is under "open sessions" further down
-    n = scroll_to(["الجلسات المفتوحة", "Open sessions"], tries=8)
-    if not n:
+    if not tap_below(["الجلسات المفتوحة", "Open sessions"], ["بوفيه الغدا"], wait=10):
         shot("no-open-sessions")
         print("NO OPEN SESSIONS", flush=True)
         return False
-    tap(["بوفيه الغدا"], wait=10)   # the session name is data, so it stays Arabic in both languages
     return True
 
 def pick_and_book(tag):
