@@ -66,3 +66,22 @@ fun String.localizedName(): String {
         else -> text
     }
 }
+
+
+/**
+ * A role as people read it. The server keeps the code (EMPLOYEE, COMPANY_ADMIN, ...); the screen shows the word.
+ * Unknown roles fall back to the code with its underscores turned into spaces, so nothing ever disappears.
+ */
+@androidx.compose.runtime.Composable
+fun roleLabel(code: String): String = when (code.trim().uppercase().replace(' ', '_')) {
+    "EMPLOYEE" -> t("Employee", "موظف")
+    "COMPANY_ADMIN", "ADMIN" -> t("Admin", "أدمن")
+    "FINANCE_ADMIN", "FINANCE" -> t("Finance", "مالية")
+    "VENDOR_MANAGER", "VENDOR" -> t("Vendor", "مورد")
+    "DRIVER" -> t("Driver", "سواق")
+    "OFFICE_PROVIDER", "OFFICE" -> t("Office boy", "أوفيس بوي")
+    "BUFFET_OPERATOR", "BUFFET" -> t("Buffet", "بوفيه")
+    "SERVICE_COORDINATOR", "COORDINATOR" -> t("Coordinator", "منسق")
+    "SUPER_ADMIN", "ROOT" -> t("System admin", "مدير النظام")
+    else -> code.lowercase().replace('_', ' ')
+}

@@ -57,7 +57,7 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                         Text(me?.email.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         SectionTitle(stringResource(R.string.roles_label))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            session.roles.sorted().forEach { StatusChip(it.lowercase().replace('_', ' '), MaterialTheme.colorScheme.primary) }
+                            session.roles.sorted().forEach { StatusChip(com.app.mealflow.core.ui.roleLabel(it), MaterialTheme.colorScheme.primary) }
                         }
                     }
                 }

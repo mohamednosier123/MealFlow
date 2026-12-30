@@ -23,7 +23,7 @@ jobs:
       - name: Screenshots of the walkthrough
         shell: bash
         run: |
-          for t in SubsidyShotTest WalkEmployeeTest; do
+          for t in SubsidyShotTest WalkEmployeeTest WalkAdminTest WalkAdminExtraTest; do
             ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.app.mealflow.$t" || true
           done
       - uses: actions/upload-artifact@v4
