@@ -57,6 +57,14 @@ import com.app.mealflow.core.network.userMessage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+/** Any amount as money reads on a phone: two decimals, Latin digits, and the currency in the reader's language. */
+@Composable
+fun egp(amount: String?): String {
+    val raw = amount?.trim().orEmpty()
+    if (raw.isEmpty()) return "-"
+    return com.app.mealflow.core.ui.money(raw) + " " + stringResource(R.string.currency_egp)
+}
+
 /** "74.00 EGP" or its Arabic form. The amount comes from the server as text and is shown as is. */
 @Composable
 fun MoneyDto?.label(): String = if (this == null) "-" else "${com.app.mealflow.core.ui.money(amount)} ${stringResource(R.string.currency_egp)}"

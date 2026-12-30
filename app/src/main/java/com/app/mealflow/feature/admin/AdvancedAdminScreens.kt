@@ -84,7 +84,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
         AlertDialog(onDismissRequest={selected=null}, title={Text(session.name)}, text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text(t("Session items", "أصناف الجلسة"))
-                StateContent(itemVm) { list -> list.forEach { Text("${it.name} · ${it.price} EGP · qty ${it.quantity}") } }
+                StateContent(itemVm) { list -> list.forEach { Text("${it.name} · ${egp(it.price.toString())} · " + t("qty ", "الكمية ") + it.quantity) } }
                 Text(t("Optional inventory linkage", "ربط بالمخزون (اختياري)"),style=MaterialTheme.typography.titleSmall)
                 StateContent(stockVm) { stocks ->
                     Row { RadioButton(selectedStock.isBlank(),{selectedStock=""});Text(t("No stock tracking", "مفيش تتبع مخزون"),Modifier.padding(top=12.dp)) }
@@ -120,9 +120,9 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
                 StateContent(vm) { r ->
                     Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         SectionCard { Text(t("Total orders", "إجمالي الطلبات"),style=MaterialTheme.typography.labelLarge);Text(r.orders.toString(),style=MaterialTheme.typography.headlineMedium) }
-                        SectionCard { Text(t("Gross order value", "قيمة الطلبات"));Text("${r.amount} EGP",style=MaterialTheme.typography.titleLarge) }
-                        SectionCard { Text(t("Company subsidy", "دعم الشركة"));Text("${r.companySubsidy} EGP",style=MaterialTheme.typography.titleLarge) }
-                        SectionCard { Text(t("Employee contribution", "مساهمة الموظف"));Text("${r.employeePays} EGP",style=MaterialTheme.typography.titleLarge) }
+                        SectionCard { Text(t("Gross order value", "قيمة الطلبات"));Text(egp(r.amount.toString()),style=MaterialTheme.typography.titleLarge) }
+                        SectionCard { Text(t("Company subsidy", "دعم الشركة"));Text(egp(r.companySubsidy.toString()),style=MaterialTheme.typography.titleLarge) }
+                        SectionCard { Text(t("Employee contribution", "مساهمة الموظف"));Text(egp(r.employeePays.toString()),style=MaterialTheme.typography.titleLarge) }
                     }
                 }
             }
@@ -227,7 +227,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                         SectionCard {
                             Text(reservation.sessionName,style=MaterialTheme.typography.titleMedium)
                             Text("${reservation.headCount} people · ${reservation.startsAt}")
-                            Text(tx("Charge: ", "الرسوم: ") + "${reservation.chargeAmount} EGP",style=MaterialTheme.typography.bodySmall)
+                            Text(tx("Charge: ", "الرسوم: ") + egp(reservation.chargeAmount.toString()),style=MaterialTheme.typography.bodySmall)
                             TextButton(onClick={
                                 actions.run(onSuccess={myReservationsVm.load();buffetsVm.load();toast(tx("Reservation cancelled", "تم إلغاء الحجز"))}) {
                                     container.buffets.cancelReservation(reservation.sessionId,reservation.id)
@@ -431,7 +431,7 @@ fun AdminPaymentsScreen(container: AppContainer,onBack:()->Unit) {
                     SectionCard {
                         Text(payment.employeeName,style=MaterialTheme.typography.titleMedium)
                         Text(payment.employeeEmail,style=MaterialTheme.typography.bodySmall)
-                        Text("${payment.provider} · ${payment.amount} EGP")
+                        Text("${payment.provider} · " + egp(payment.amount.toString()))
                         Text(tx("Order ", "طلب ") + "${payment.orderId.take(8)} · ${payment.status}",style=MaterialTheme.typography.bodySmall)
                         OutlinedTextField(reference,{reference=it},label={Text(t("Settlement reference", "مرجع التسوية"))},modifier=Modifier.fillMaxWidth())
                         Button(enabled=reference.isNotBlank(),onClick={

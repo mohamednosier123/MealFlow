@@ -64,7 +64,7 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
             item {
                 StateContent(sessionsVm) { sessions ->
                     val open = sessions.filter { it.status == "OPEN" }
-                    if (open.isEmpty()) EmptyView("No open buffet sessions right now.")
+                    if (open.isEmpty()) EmptyView(t("No open buffet sessions right now.", "مفيش جلسات بوفيه مفتوحة دلوقتي."))
                     else Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         open.forEach { s ->
                             SectionCard(Modifier.clickable { onOpenSession(s.id) }) {
