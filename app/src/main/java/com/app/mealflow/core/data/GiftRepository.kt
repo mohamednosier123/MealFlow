@@ -48,6 +48,9 @@ class GiftRepository(private val api: ApiService) {
     suspend fun quote(id: String, supplierVendorId: String, unitPrice: Double, promisedDate: String, note: String?): GiftCampaignDto =
         api.quoteGiftCampaign(id, GiftQuoteRequest(supplierVendorId, unitPrice, promisedDate, note?.ifBlank { null }))
 
+    /** The coordinator picks one supplier's offer; the administrator approves the price afterwards. */
+    suspend fun select(campaignId: String, quoteId: String) = api.selectGiftQuote(campaignId, quoteId)
+
     suspend fun approve(id: String, quoteId: String): GiftCampaignDto = api.approveGiftQuote(id, quoteId)
 
     suspend fun decline(id: String, quoteId: String, reason: String?): GiftCampaignDto =

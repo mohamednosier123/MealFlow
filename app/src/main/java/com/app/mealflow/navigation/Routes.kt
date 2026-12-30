@@ -38,6 +38,7 @@ object Routes {
     const val Maintenance = "office/maintenance"
     const val OfficeImport = "office/admin/import"
     const val Gifts = "gifts"
+    const val MyGifts = "gifts/mine"
     const val GiftNew = "gifts/new"
     const val GiftHandouts = "gifts/{campaignId}/handouts"
     fun giftHandouts(campaignId: String) = "gifts/$campaignId/handouts"

@@ -178,6 +178,7 @@ interface ApiService {
     @POST("api/v1/gifts/campaigns/{id}/cancel") suspend fun cancelGiftCampaign(@Path("id") id: String, @Body request: GiftReasonRequest): GiftCampaignDto
     @GET("api/v1/gifts/suppliers") suspend fun giftSuppliers(): List<GiftSupplierDto>
     @POST("api/v1/gifts/campaigns/{id}/quotes") suspend fun quoteGiftCampaign(@Path("id") id: String, @Body request: GiftQuoteRequest): GiftCampaignDto
+    @POST("api/v1/gifts/campaigns/{id}/quotes/{quoteId}/select") suspend fun selectGiftQuote(@Path("id") id: String, @Path("quoteId") quoteId: String): GiftCampaignDto
     @POST("api/v1/gifts/campaigns/{id}/quotes/{quoteId}/approve") suspend fun approveGiftQuote(@Path("id") id: String, @Path("quoteId") quoteId: String): GiftCampaignDto
     @POST("api/v1/gifts/campaigns/{id}/quotes/{quoteId}/decline") suspend fun declineGiftQuote(@Path("id") id: String, @Path("quoteId") quoteId: String, @Body request: GiftReasonRequest): GiftCampaignDto
     @POST("api/v1/gifts/campaigns/{id}/receive") suspend fun receiveGiftCampaign(@Path("id") id: String): GiftCampaignDto

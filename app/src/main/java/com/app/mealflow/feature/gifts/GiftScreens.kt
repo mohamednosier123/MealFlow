@@ -107,7 +107,10 @@ fun GiftsScreen(container: AppContainer, session: Session, onBack: () -> Unit, o
                         admin = session.isCompanyAdmin || session.isPlatformAdmin,
                         provider = session.isOfficeProvider,
                         busy = busy,
+                        coordinator = "SERVICE_COORDINATOR" in session.roles,
+                        vendorManager = session.isVendorManager,
                         onQuote = { quoting = campaign },
+                        onSelect = { quoteId -> act { container.gifts.select(campaign.id, quoteId) } },
                         onApprove = { quoteId -> act { container.gifts.approve(campaign.id, quoteId) } },
                         onDecline = { quoteId -> act { container.gifts.decline(campaign.id, quoteId, null) } },
                         onReceive = { act { container.gifts.receive(campaign.id) } },
@@ -139,7 +142,10 @@ private fun CampaignCard(
     admin: Boolean,
     provider: Boolean,
     busy: Boolean,
+    coordinator: Boolean,
+    vendorManager: Boolean,
     onQuote: () -> Unit,
+    onSelect: (String) -> Unit,
     onApprove: (String) -> Unit,
     onDecline: (String) -> Unit,
     onReceive: () -> Unit,
@@ -172,12 +178,13 @@ private fun CampaignCard(
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val open = campaign.openQuote
-                if (staff && campaign.status == "DRAFT") {
-                    OutlinedButton(onClick = onQuote, enabled = !busy) { Text(t("Bring a quote", "هات عرض سعر")) }
+                if (vendorManager && (campaign.status == "DRAFT" || campaign.status == "QUOTED")) {
+                    OutlinedButton(onClick = onQuote, enabled = !busy) { Text(t("Send my price", "ابعت سعري")) }
                 }
-                if (admin && campaign.status == "QUOTED" && open != null) {
-                    Button(onClick = { onApprove(open.id) }, enabled = !busy) { Text(t("Approve", "موافقة")) }
-                    OutlinedButton(onClick = { onDecline(open.id) }, enabled = !busy) { Text(t("Decline", "رفض")) }
+                if (admin && campaign.status == "QUOTED" && campaign.quotes.any { it.status == "SELECTED" }) {
+                    val chosen = campaign.quotes.first { it.status == "SELECTED" }
+                    Button(onClick = { onApprove(chosen.id) }, enabled = !busy) { Text(t("Approve the chosen price", "موافقة على السعر المختار")) }
+                    OutlinedButton(onClick = { onDecline(chosen.id) }, enabled = !busy) { Text(t("Decline", "رفض")) }
                 }
                 if (staff && campaign.status == "APPROVED") {
                     OutlinedButton(onClick = onReceive, enabled = !busy) { Text(t("Goods arrived", "الهدايا وصلت")) }
@@ -189,13 +196,26 @@ private fun CampaignCard(
                     TextButton(onClick = onCancel, enabled = !busy) { Text(t("Cancel", "إلغاء")) }
                 }
             }
-            if (campaign.status == "QUOTED" && campaign.openQuote != null) {
-                val q = campaign.openQuote!!
-                Text(
-                    t("${q.supplierName} quoted ${money(q.total.toString())} EGP (${money(q.unitPrice.toString())} each), delivery ${q.promisedDate}",
-                        "${q.supplierName} عرض ${money(q.total.toString())} جنيه (${money(q.unitPrice.toString())} للواحدة)، التسليم ${q.promisedDate}"),
-                    style = MaterialTheme.typography.bodySmall,
-                )
+            val offers = campaign.quotes.filter { it.status == "PROPOSED" || it.status == "SELECTED" }
+            if (offers.isNotEmpty()) {
+                Text(t("Supplier offers", "عروض الموردين"), style = MaterialTheme.typography.labelLarge)
+                offers.forEach { q ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(q.supplierName ?: t("Supplier", "مورد"), style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                t("${money(q.total.toString())} EGP, delivery ${q.promisedDate}",
+                                    "${money(q.total.toString())} جنيه، التسليم ${q.promisedDate}"),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                        if (q.status == "SELECTED") {
+                            Text(t("Chosen", "مختار"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        } else if (coordinator && campaign.status == "QUOTED") {
+                            TextButton(onClick = { onSelect(q.id) }, enabled = !busy) { Text(t("Choose", "اختار")) }
+                        }
+                    }
+                }
             }
         }
     }

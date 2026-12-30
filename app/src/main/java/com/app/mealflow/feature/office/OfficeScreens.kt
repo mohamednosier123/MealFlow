@@ -92,7 +92,8 @@ fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (Str
                     OfficeTile(Icons.Default.Storefront, t("Browse products", "تصفّح المنتجات"), t("Tea, coffee, snacks and supplies available in the office", "شاي وقهوة وسناكس ومستلزمات متاحة في المكتب")) { onNavigate("office/catalog") }
                     OfficeTile(Icons.Default.AddShoppingCart, t("Request a product", "اطلب منتج مش موجود"), t("Ask the office to buy something that is not in the list", "اطلب من المكتب يشتري حاجة مش في القايمة")) { onNavigate("office/request/new") }
                     OfficeTile(Icons.Default.History, t("My office orders", "طلباتي من المكتب"), t("Follow orders and product requests", "تابع الطلبات وطلبات المنتجات")) { onNavigate("office/orders") }
-                    // a plain employee receives a gift, he does not run the campaign: the tile only appears for the people who can open it
+                    // everyone receives gifts; only the people who run a campaign get the campaign screen
+                    OfficeTile(Icons.Default.CardGiftcard, t("My gifts", "هداياي"), t("What the company prepared for you, and whether it arrived", "اللي الشركة جهّزته لك، ووصل ولا لسه")) { onNavigate("gifts/mine") }
                     if (staff || session.isOfficeProvider || "SERVICE_COORDINATOR" in session.roles) {
                         OfficeTile(Icons.Default.CardGiftcard, t("Gifts and occasions", "الهدايا والمناسبات"), t("Ramadan, Eid, Sham El-Nessim: one campaign, one supplier, and who received theirs", "رمضان والعيد وشم النسيم: حملة واحدة ومورد واحد ومين استلم")) { onNavigate("gifts") }
                     }

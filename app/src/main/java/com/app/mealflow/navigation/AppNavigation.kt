@@ -206,6 +206,9 @@ private fun MainShell(container: AppContainer, session: Session) {
             composable(Routes.BuffetSession, arguments = listOf(navArgument("sessionId") { type = NavType.StringType })) { entry ->
                 BuffetSessionScreen(entry.arguments?.getString("sessionId").orEmpty(), container, onBack = { nav.popBackStack() }, onBooked = { nav.popBackStack() })
             }
+            composable(Routes.MyGifts) {
+                com.app.mealflow.feature.gifts.MyGiftsScreen(container, onBack = { nav.popBackStack() })
+            }
             composable(Routes.Gifts) {
                 com.app.mealflow.feature.gifts.GiftsScreen(
                     container, session,
