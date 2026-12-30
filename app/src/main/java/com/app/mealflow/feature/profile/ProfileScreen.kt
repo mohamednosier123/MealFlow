@@ -82,7 +82,7 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                                     // Fixed choices, because the menu's tags are a fixed vocabulary: free text only ever
                                     // produced typos that matched nothing, so the person thought they were protected.
                                     Text(t("What you eat", "بتاكل إيه"), style=MaterialTheme.typography.labelLarge)
-                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
                                         DIET_CHOICES.forEach { choice ->
                                             FilterChip(
                                                 selected = choice.tag in diets,
@@ -92,7 +92,7 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                                         }
                                     }
                                     Text(t("What you avoid", "بتتجنب إيه"), style=MaterialTheme.typography.labelLarge)
-                                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp), verticalArrangement=Arrangement.spacedBy(4.dp)) {
                                         ALLERGEN_CHOICES.forEach { choice ->
                                             FilterChip(
                                                 selected = choice.tag in allergens,

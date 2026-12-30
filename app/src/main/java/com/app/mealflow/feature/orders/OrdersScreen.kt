@@ -156,12 +156,20 @@ private fun OrderFilterBar(
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.filter_clear)) } },
         )
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             OrderKind.values().forEach { k ->
                 FilterChip(selected = kind == k, onClick = { onKind(k) }, label = { Text(stringResource(when (k) { OrderKind.ALL -> R.string.filter_all; OrderKind.ALONE -> R.string.filter_alone; OrderKind.SHARED -> R.string.filter_shared })) })
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             OrderPeriod.values().forEach { p ->
                 FilterChip(selected = period == p, onClick = { onPeriod(p) }, label = {
                     Text(stringResource(when (p) {
