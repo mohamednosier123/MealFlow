@@ -16,6 +16,11 @@ jobs:
       - run: chmod +x gradlew
       - name: Build the app
         run: ./gradlew --no-daemon :app:assembleDebug -PapiBaseUrl=https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
       - name: Boot an emulator and walk the buffet
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -23,6 +28,7 @@ jobs:
           target: default
           arch: x86_64
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
