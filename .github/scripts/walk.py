@@ -134,6 +134,14 @@ def set_field(labels, value, masked=False):
         print("RETRY FIELD", labels, "->", shown[:160], flush=True)
     return False
 
+def logcat(tag):
+    """The phone's own account of a crash, kept next to the screenshots so a failure can be read, not guessed."""
+    for name, args in (("crash", ["-b", "crash", "-d"]), ("logcat", ["-d", "-t", "600"])):
+        out = adb("logcat", *args).stdout
+        with open(f"{OUT}/zz-{tag}-{name}.txt", "w") as f:
+            f.write(out)
+    print("logcat saved", tag, flush=True)
+
 def screen_texts():
     return [n["text"] for n in nodes()]
 
@@ -187,6 +195,7 @@ def main():
     ensure_app()
     if not wait_for(["البوفيهات", "Buffets"], seconds=45):
         shot("login-failed")
+        logcat("login")
         print("LOGIN FAILED:", screen_texts(), flush=True)
         return
     shot("after-login")
@@ -196,6 +205,7 @@ def main():
     switch_to_english()
     open_buffet()
     pick_and_book("en")
+    logcat("end")
     print("DONE", flush=True)
 
 main()
