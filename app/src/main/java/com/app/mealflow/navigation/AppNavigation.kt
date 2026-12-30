@@ -329,6 +329,9 @@ private fun NavHostController.openTarget(type: String?, id: String?, session: Se
         "GROUP_ORDER" -> navigate(Routes.group(id.orEmpty()))
         "GROUP_CHAT" -> navigate(Routes.groupChat(id.orEmpty()))
         "ORDER" -> navigate(Routes.order(id.orEmpty()))
+        // A buffet reminder or a vendor's "the buffet is open" message lands on the buffet itself.
+        "BUFFET" -> navigate(Routes.Buffets)
+        "BUFFET_SESSION" -> navigate(Routes.buffetSession(id.orEmpty()))
         "VENDOR_ORDERS", "VENDOR_ORDER", "VENDOR_GROUP" -> if (session.isStaff) navigate(Routes.AdminOrders)
     }
 }

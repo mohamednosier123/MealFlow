@@ -8,6 +8,7 @@ Nothing here calls the API directly: whatever the screens show is what the app a
 import os, re, subprocess, time, xml.etree.ElementTree as ET
 
 OUT = "/tmp/walk"
+SESSION_ID = "11111111-2222-4333-8444-555555555555"
 os.makedirs(OUT, exist_ok=True)
 STEP = [0]
 
@@ -206,21 +207,11 @@ def open_buffet():
     tap_scroll(["البوفيهات", "Buffets"], wait=8)
     shot("buffets")
     # the reservations are listed first; the session itself is under "open sessions" further down
-    header = scroll_to(["الجلسات المفتوحة", "Open sessions"], tries=8)
-    if not header:
-        shot("no-open-sessions")
-        print("NO OPEN SESSIONS", flush=True)
-        return False
-    cards = [n for n in nodes() if "بوفيه الغدا" in n["text"]]
-    if not cards:
-        shot("no-session-card")
-        print("NO SESSION CARD", flush=True)
-        return False
-    adb("shell", "input", "tap", str(cards[-1]["x"]), str(cards[-1]["y"]))
+    # the session itself is opened the way the app opens it from a reminder: by its own target, so a list that
+    # moved on (more bookings, a longer menu) cannot send the walk somewhere else
+    adb("shell", "am", "start", "-n", "com.app.mealflow/.MainActivity",
+        "--es", "target_type", "BUFFET_SESSION", "--es", "target_id", SESSION_ID)
     time.sleep(10)
-    if not find(["اختار اللي تحبه", "Pick what you want"]):
-        adb("shell", "input", "tap", str(cards[-1]["x"]), str(cards[-1]["y"]))
-        time.sleep(8)
     return find(["اختار اللي تحبه", "Pick what you want"]) is not None
 
 def pick_and_book(tag):
