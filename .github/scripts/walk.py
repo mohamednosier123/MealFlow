@@ -65,6 +65,25 @@ def wait_for(labels, seconds=40):
         time.sleep(2)
     return None
 
+def scroll_to(labels, tries=6):
+    """Some entries sit below the fold on a small screen; scroll the page until the label is on it."""
+    for _ in range(tries):
+        n = find(labels)
+        if n:
+            return n
+        adb("shell", "input", "swipe", "160", "480", "160", "200", "400")
+        time.sleep(1.5)
+    return None
+
+def tap_scroll(labels, wait=3.0):
+    n = scroll_to(labels)
+    if not n:
+        print("MISSING (after scroll):", labels, flush=True)
+        return False
+    adb("shell", "input", "tap", str(n["x"]), str(n["y"]))
+    time.sleep(wait)
+    return True
+
 def tap(labels, index=0, wait=2.0):
     n = wait_for(labels, seconds=25)
     if not n:
@@ -154,7 +173,7 @@ def sign_in():
     tap(["تسجيل الدخول", "Sign in"], wait=18)
 
 def open_buffet():
-    tap(["البوفيهات", "Buffets"], wait=8)
+    tap_scroll(["البوفيهات", "Buffets"], wait=8)
     shot("buffets")
     tap(["بوفيه الغدا"], wait=8)   # the session name is data, so it stays Arabic in both languages
 
@@ -193,7 +212,7 @@ def main():
     print("LAUNCH SCREEN:", screen_texts(), flush=True)
     sign_in()
     ensure_app()
-    if not wait_for(["البوفيهات", "Buffets"], seconds=45):
+    if not scroll_to(["البوفيهات", "Buffets"], tries=10):
         shot("login-failed")
         logcat("login")
         print("LOGIN FAILED:", screen_texts(), flush=True)
