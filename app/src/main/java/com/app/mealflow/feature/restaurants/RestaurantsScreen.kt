@@ -95,7 +95,13 @@ private fun VendorCard(v: VendorDto, fromCache: Boolean = false, onClick: () -> 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(v.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             StatusChip(
-                stringResource(if (v.type == "COFFEE_SHOP") R.string.type_coffee else R.string.type_restaurant),
+                when (v.type) {
+                    "COFFEE_SHOP" -> stringResource(R.string.type_coffee)
+                    "MAINTENANCE" -> t("Service", "خدمة")
+                    "GIFT_SHOP" -> t("Gifts", "هدايا")
+                    "BUFFET" -> t("Buffet", "بوفيه")
+                    else -> stringResource(R.string.type_restaurant)
+                },
                 if (v.type == "COFFEE_SHOP") MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary,
             )
         }
