@@ -2,7 +2,8 @@ name: emulator-shots
 on:
   push:
     branches: [mealflow-improvements]
-    paths: ['app/src/main/java/com/app/mealflow/**', '.github/workflows/emulator-shots.yml']
+    paths: ['app/src/main/java/com/app/mealflow/**', '.github/workflows/emulator-shots.yml', '.github/scripts/**']
+  workflow_dispatch:
 jobs:
   shots:
     runs-on: ubuntu-latest
