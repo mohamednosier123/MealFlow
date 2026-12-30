@@ -210,7 +210,7 @@ def open_buffet():
     # the session itself is opened the way the app opens it from a reminder: by its own target, so a list that
     # moved on (more bookings, a longer menu) cannot send the walk somewhere else
     adb("shell", "am", "start", "-n", "com.app.mealflow/.MainActivity",
-        "--es", "target_type", "BUFFET_SESSION", "--es", "target_id", SESSION_ID)
+        "--es", "targetType", "BUFFET_SESSION", "--es", "targetId", SESSION_ID)
     time.sleep(10)
     return find(["اختار اللي تحبه", "Pick what you want"]) is not None
 
