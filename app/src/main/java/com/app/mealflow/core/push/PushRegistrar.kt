@@ -21,19 +21,26 @@ class PushRegistrar(private val api: ApiService, private val scope: CoroutineSco
     fun register(context: Context) {
         val token = try {
             FirebaseMessaging.getInstance().token
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.i(TAG, "Firebase is not configured: push messages are off, in-app notifications still work")
             return
         }
         token.addOnCompleteListener { task ->
-            val value = task.result
-            if (task.isSuccessful && value != null) send(value)
+            // Reading result on a failed task throws, and a phone without Google Play services would lose the whole
+            // app at sign-in because of a notification token it never needed. A missing token is not an error here.
+            val value = try {
+                if (task.isSuccessful) task.result else null
+            } catch (e: Throwable) {
+                Log.i(TAG, "No push token on this phone: ${e.message}")
+                null
+            }
+            if (value != null) send(value)
         }
     }
 
     /** Used by the messaging service when Firebase issues a new token. */
     fun send(token: String) {
-        val language = AppCompatDelegate.getApplicationLocales().toLanguageTags().ifBlank { Locale.getDefault().language }.take(2)
+        val language = if (com.app.mealflow.core.ui.AppLanguage.arabic) "ar" else "en"
         scope.launch(Dispatchers.IO) {
             try {
                 api.registerDevice(DeviceRequest(token, "android", if (language == "ar") "ar" else "en"))
