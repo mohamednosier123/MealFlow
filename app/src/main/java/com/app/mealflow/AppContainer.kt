@@ -48,6 +48,12 @@ data class DeepLink(val type: String, val id: String)
 class AppContainer(context: Context) {
 
     val sessionStore = SessionStore(context.applicationContext)
+
+    /** Photos come back as paths; the image loader needs the server they belong to before it can fetch one. */
+    init {
+        com.app.mealflow.core.ui.ImageBase.base =
+            runBlocking { sessionStore.serverUrl.first() }.orEmpty().ifBlank { BuildConfig.API_BASE_URL }
+    }
     val catalogCache = CatalogCache(context.applicationContext)
 
     private companion object { const val SLOW_CALL_MS = 15_000L }

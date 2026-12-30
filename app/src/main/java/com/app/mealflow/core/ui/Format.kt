@@ -12,16 +12,27 @@ import java.time.format.FormatStyle
  */
 private val LATIN = java.util.Locale.forLanguageTag("en")
 
-/** A fixed date-time pattern rather than a localized one: the same shape in both languages. */
-private val formatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", LATIN)
+/**
+ * A fixed date-time pattern rather than a localized one: the same shape in both languages, and the month name in the
+ * language the app is running in. Digits stay Latin either way, so an Arabic screen reads "4 يناير 2027, 14:05".
+ */
+private val ARABIC = java.util.Locale.forLanguageTag("ar-EG")
+
+private fun pattern(format: String): DateTimeFormatter {
+    val locale = if (languageIsArabic()) ARABIC else LATIN
+    return DateTimeFormatter.ofPattern(format, locale).withDecimalStyle(java.time.format.DecimalStyle.of(LATIN))
+}
 
 /** ISO instant from the server, shown in the device time zone with Latin digits. */
 fun formatInstant(iso: String): String = try {
     // isolated, so an Arabic line cannot reorder the day, the month and the hour around it
-    bidi(formatter.withZone(ZoneId.systemDefault()).format(Instant.parse(iso)))
+    bidi(pattern("d MMM yyyy, HH:mm").withZone(ZoneId.systemDefault()).format(Instant.parse(iso)))
 } catch (e: Exception) {
     bidi(iso.take(16).replace('T', ' '))
 }
+
+/** A day on its own, for dates without a time: "4 يناير 2027". */
+fun formatDay(date: java.time.LocalDate): String = bidi(pattern("d MMMM yyyy").format(date))
 
 /** A whole number with Latin digits, whatever the interface language is. */
 fun latin(value: Long): String = String.format(LATIN, "%d", value)

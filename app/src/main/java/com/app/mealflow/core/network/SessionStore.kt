@@ -56,6 +56,8 @@ class SessionStore(private val context: Context) {
 
     suspend fun setServerUrl(url: String?) {
         context.dataStore.edit { if (url.isNullOrBlank()) it.remove(serverKey) else it[serverKey] = url }
+        // photos are shown from the server the person signed in to, so the image loader follows the same address
+        com.app.mealflow.core.ui.ImageBase.base = url.orEmpty()
     }
 
     suspend fun save(token: String, roles: List<String>, refreshToken: String? = null) {

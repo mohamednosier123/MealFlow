@@ -5,9 +5,15 @@ import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
 @HiltAndroidApp
-class MealFlowApp : Application() {
+class MealFlowApp : Application(), coil.ImageLoaderFactory {
     /** Created once by Hilt (see AppModule). Screens that still take the container receive this same instance. */
     @Inject lateinit var container: AppContainer
+
+    /**
+     * One image loader for the whole app. Its only job beyond the default is to turn the server's image paths
+     * ("/api/v1/images/…") into full addresses, so a photo the API names actually loads wherever it is shown.
+     */
+    override fun newImageLoader(): coil.ImageLoader = com.app.mealflow.core.ui.imageLoader(this)
 
     override fun onCreate() {
         super.onCreate()   // Hilt injects the container here

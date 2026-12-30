@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import com.app.mealflow.AppContainer
 import com.app.mealflow.core.network.GiftMineDto
 import com.app.mealflow.core.ui.EmptyView
+import com.app.mealflow.core.ui.absoluteImageUrl
+import com.app.mealflow.core.ui.formatDay
 import com.app.mealflow.core.ui.ScreenScaffold
 import com.app.mealflow.core.ui.Spacing
 import com.app.mealflow.core.ui.StateContent
@@ -42,8 +44,6 @@ import com.app.mealflow.core.ui.bidi
 import com.app.mealflow.core.ui.rememberLoader
 import com.app.mealflow.core.ui.t
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * The gifts the company prepared for this person. It is meant to feel like opening something: the photo of the gift
@@ -85,34 +85,18 @@ private fun GiftCard(gift: GiftMineDto) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Box(Modifier.fillMaxWidth().height(190.dp)) {
-            val photo = gift.imageUrl?.takeIf { it.isNotBlank() }
+            val photo = absoluteImageUrl(gift.imageUrl)
             if (photo != null) {
-                coil.compose.AsyncImage(
+                coil.compose.SubcomposeAsyncImage(
                     model = photo,
                     contentDescription = gift.itemName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    loading = { GiftPhotoFallback(gift.itemName, pulsing = true) },
+                    error = { GiftPhotoFallback(gift.itemName, pulsing = false) },
                 )
             } else {
-                // no photo on the campaign: a soft gift-toned panel rather than an empty grey box
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
-                                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.28f),
-                            )
-                        )
-                    ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Default.CardGiftcard,
-                        contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
-                    )
-                }
+                GiftPhotoFallback(gift.itemName, pulsing = false)
             }
             // the occasion sits on the photo, like a tag on the wrapping
             Box(
@@ -165,8 +149,35 @@ private fun GiftCard(gift: GiftMineDto) {
     }
 }
 
+/**
+ * What the card shows while the photo is loading, and whenever there is no photo to show. It keeps the shape and the
+ * colour of the card instead of a blank block, and it is never taller than the photo it stands in for.
+ */
 @Composable
-private fun GiftEmptyState(modifier: Modifier = Modifier) {
+private fun GiftPhotoFallback(name: String, pulsing: Boolean) {
+    val alpha = if (pulsing) 0.14f else 0.22f
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.linearGradient(
+                listOf(
+                    MaterialTheme.colorScheme.primary.copy(alpha = alpha),
+                    MaterialTheme.colorScheme.tertiary.copy(alpha = alpha + 0.10f),
+                )
+            )
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icons.Default.CardGiftcard,
+            contentDescription = name,
+            modifier = Modifier.size(56.dp),
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+        )
+    }
+}
+
+@Composable
+internal fun GiftEmptyState(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.Center,
@@ -206,26 +217,33 @@ private fun GiftEmptyState(modifier: Modifier = Modifier) {
     }
 }
 
+private val arabicLetters = Regex("[\\u0600-\\u06FF]")
+
+/**
+ * The occasion as the reader's language has it. The campaign may carry its own wording, but an Arabic screen never
+ * shows an English badge next to an Arabic title, so a label that is not Arabic is replaced by the occasion's name.
+ */
 @Composable
 private fun occasionText(gift: GiftMineDto): String {
-    gift.occasionLabel?.takeIf { it.isNotBlank() }?.let { return it }
-    return when (gift.occasion) {
+    val known = when (gift.occasion) {
         "RAMADAN" -> t("Ramadan", "رمضان")
         "EID" -> t("Eid", "العيد")
         "SHAM_EL_NESSIM" -> t("Sham El-Nessim", "شم النسيم")
         "BIRTHDAY" -> t("Birthday", "عيد ميلاد")
         else -> t("A gift", "هدية")
     }
+    val label = gift.occasionLabel?.takeIf { it.isNotBlank() } ?: return known
+    val labelIsArabic = arabicLetters.containsMatchIn(label)
+    val readerIsArabic = t("en", "ar") == "ar"
+    return if (readerIsArabic && !labelIsArabic) known else label
 }
 
-private val giftDayFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("en"))
-
-/** The delivery day, with Latin digits and isolated so an Arabic line cannot reorder it. */
+/** The delivery day in the reader's language ("4 يناير 2027"), isolated so an Arabic line cannot reorder it. */
 private fun dayText(gift: GiftMineDto): String {
-    val raw = gift.handedOutAt?.take(10) ?: gift.deliveryDate.take(10)
+    val raw = (gift.handedOutAt?.take(10) ?: gift.deliveryDate).take(10)
     return try {
-        bidi(giftDayFormat.format(LocalDate.parse(raw)))
+        formatDay(LocalDate.parse(raw))
     } catch (e: Exception) {
-        raw
+        bidi(raw)
     }
 }

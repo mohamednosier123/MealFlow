@@ -68,7 +68,13 @@ abstract class WalkBase {
         println("SEED $role ${s.roles}")
     }
 
+    /** The same image loader the app installs, so a photo that loads here loads on a phone. */
+    private fun installImageLoader() {
+        coil.Coil.setImageLoader(com.app.mealflow.core.ui.imageLoader(context()))
+    }
+
     protected fun render(name: String, waitMs: Long = 6000, onReady: (() -> Unit)? = null, content: @Composable () -> Unit) {
+        installImageLoader()
         val container = AppContainer(context())
         runBlocking { container.sessionStore.session.first() }
         Thread.sleep(400)

@@ -14,7 +14,7 @@ import java.util.Locale
  * brand name stays Latin on the same Arabic screen. That is why this picks by language and falls back to the other name
  * only when one is missing, instead of forcing everything into a single language.
  */
-private fun languageIsArabic(): Boolean {
+internal fun languageIsArabic(): Boolean {
     val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags().ifBlank { Locale.getDefault().language }
     return tag.startsWith("ar")
 }
