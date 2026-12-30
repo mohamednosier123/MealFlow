@@ -205,8 +205,6 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
 fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
     val pollsVm=rememberLoader("team-polls") { container.reporting.polls() }
     val recurringVm=rememberLoader("recurring-orders") { container.reporting.recurring() }
-    val buffetsVm=rememberLoader("employee-buffets") { container.buffets.list() }
-    val myReservationsVm=rememberLoader("my-buffet-reservations") { container.buffets.myReservations() }
     val vendorsVm=rememberLoader("automation-vendors") { container.catalog.vendors() }
     val vendors by vendorsVm.state.collectAsStateWithLifecycle()
     val actions=rememberActions()
@@ -218,47 +216,6 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
         TextButton(onClick={createRecurring=true}){Text(t("Schedule", "جدولة"))}
     }) { padding ->
         Column(Modifier.padding(padding)) {
-            Text(t("My buffet reservations", "حجوزاتي في البوفيه"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
-            StateContent(myReservationsVm) { reservations ->
-                val current=reservations.filter { it.status=="CONFIRMED" }
-                if(current.isEmpty()) Text(t("No active buffet reservations", "مفيش حجوزات نشطة"),modifier=Modifier.padding(horizontal=16.dp))
-                else Column(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    current.forEach { reservation ->
-                        SectionCard {
-                            Text(reservation.sessionName,style=MaterialTheme.typography.titleMedium)
-                            Text(com.app.mealflow.core.ui.latin(reservation.headCount) + " " + t("people", "فرد") + " · " + com.app.mealflow.core.ui.formatInstant(reservation.startsAt))
-                            Text(tx("Charge: ", "الرسوم: ") + egp(reservation.chargeAmount.toString()),style=MaterialTheme.typography.bodySmall)
-                            TextButton(onClick={
-                                actions.run(onSuccess={myReservationsVm.load();buffetsVm.load();toast(tx("Reservation cancelled", "تم إلغاء الحجز"))}) {
-                                    container.buffets.cancelReservation(reservation.sessionId,reservation.id)
-                                }
-                            }){Text(t("Cancel reservation", "إلغاء الحجز"))}
-                        }
-                    }
-                }
-            }
-            Text(t("Available buffets", "البوفيهات المتاحة"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
-            StateContent(buffetsVm) { sessions ->
-                val openSessions=sessions.filter { it.status=="OPEN" }
-                if(openSessions.isEmpty()) Text(t("No open buffet sessions", "مفيش جلسات بوفيه مفتوحة"),modifier=Modifier.padding(horizontal=16.dp))
-                else LazyColumn(contentPadding=PaddingValues(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=260.dp)) {
-                    items(openSessions,key={it.id}) { buffet ->
-                        var people by rememberSaveable(buffet.id) { mutableStateOf("1") }
-                        SectionCard {
-                            Text(buffet.name,style=MaterialTheme.typography.titleMedium)
-                            Text(tx("Capacity: ", "السعة: ") + com.app.mealflow.core.ui.latin(buffet.capacity) + " · " + com.app.mealflow.core.ui.formatInstant(buffet.startsAt),style=MaterialTheme.typography.bodySmall)
-                            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
-                                OutlinedTextField(people,{people=it.filter(Char::isDigit)},label={Text(t("People", "عدد الأفراد"))},modifier=Modifier.weight(1f))
-                                TextButton(enabled=people.toIntOrNull()?.let{it>0}==true,onClick={
-                                    actions.run(onSuccess={buffetsVm.load();myReservationsVm.load();toast(tx("Buffet reserved", "تم حجز البوفيه"))}) {
-                                        container.buffets.reserve(buffet.id,people.toInt())
-                                    }
-                                }) { Text(t("Reserve", "احجز")) }
-                            }
-                        }
-                    }
-                }
-            }
             Text(t("Team food polls", "تصويتات الأكل"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
             StateContent(pollsVm) { polls ->
                 if(polls.isEmpty()) EmptyView(stringResource(R.string.admin_empty_polls))

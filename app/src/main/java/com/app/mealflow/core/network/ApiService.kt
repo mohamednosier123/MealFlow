@@ -148,6 +148,7 @@ interface ApiService {
     @POST("api/v1/buffets") suspend fun createBuffet(@Body request: CreateBuffetRequest): BuffetSessionDto
     @GET("api/v1/buffets/{id}/items") suspend fun buffetItems(@Path("id") id: String): List<BuffetItemDto>
     @POST("api/v1/buffets/{id}/items") suspend fun addBuffetItem(@Path("id") id: String, @Body request: CreateBuffetItemRequest): BuffetItemDto
+    @POST("api/v1/buffets/{id}/quote") suspend fun quoteBuffet(@Path("id") id: String, @Body request: BuffetQuoteRequest): BuffetPriceDto
     @POST("api/v1/buffets/{id}/reserve") suspend fun reserveBuffet(@Path("id") id: String, @Body request: BuffetReservationRequest): BuffetReservationDto
     @POST("api/v1/orders/{orderId}/delivery/assign") suspend fun assignDelivery(@Path("orderId") orderId: String, @Body request: AssignDeliveryRequest): DeliveryTrackingDto
     @GET("api/v1/orders/{orderId}/tracking") suspend fun deliveryTracking(@Path("orderId") orderId: String): DeliveryTrackingDto

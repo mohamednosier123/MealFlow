@@ -22,6 +22,9 @@ import com.app.mealflow.core.ui.Dimens
 import com.app.mealflow.core.ui.Spacing
 import com.app.mealflow.core.ui.t
 import com.app.mealflow.core.ui.money
+import com.app.mealflow.core.network.BuffetLineRequest
+import com.app.mealflow.core.network.BuffetPriceDto
+import com.app.mealflow.core.network.friendly
 
 /**
  * Employee side of buffet booking. The backend has supported sessions, items, reservations and cancellation since the buffet
@@ -81,28 +84,53 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
     }
 }
 
-/** One session: what is on the buffet, how many people, and the booking button. The server prices the charge. */
+/**
+ * One session: the person picks the dishes and the quantities, and the server prices the choice before they confirm.
+ * The price on screen is the server's own calculation, not an estimate made in the app.
+ */
 @Composable
 fun BuffetSessionScreen(sessionId: String, container: AppContainer, onBack: () -> Unit, onBooked: () -> Unit) {
     val itemsVm = rememberLoader("buffet-items-$sessionId") { container.buffets.items(sessionId) }
     val actions = rememberActions()
     val toast = toastOf()
-    var people by rememberSaveable { mutableStateOf(2) }
+    var people by rememberSaveable { mutableStateOf(1) }
+    val chosen = remember { mutableStateMapOf<String, Int>() }
+    var price by remember { mutableStateOf<BuffetPriceDto?>(null) }
+    var priceError by remember { mutableStateOf<String?>(null) }
+
+    val lines = chosen.filter { it.value > 0 }.map { BuffetLineRequest(it.key, it.value) }
+    LaunchedEffect(lines.map { it.buffetItemId to it.quantity }.toList(), people) {
+        priceError = null
+        if (lines.isEmpty()) { price = null; return@LaunchedEffect }
+        try {
+            price = container.buffets.quote(sessionId, people, lines)
+        } catch (e: Exception) {
+            price = null
+            priceError = e.friendly()
+        }
+    }
 
     ScreenScaffold(title = t("Buffet", "البوفيه"), onBack = onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             StateContent(itemsVm) { items ->
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    item { Text(t("Pick what you want", "اختار اللي تحبه"), style = MaterialTheme.typography.titleMedium) }
                     items(items, key = { it.id }) { item ->
+                        val count = chosen[item.id] ?: 0
                         SectionCard {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(item.name, style = MaterialTheme.typography.titleMedium)
                                     item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                    Text(t("${money(item.price.toString())} EGP · left ${item.quantity}", "${money(item.price.toString())} ج.م · متبقي ${item.quantity}"),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Text(money(item.price.toString()) + " ج.م", style = MaterialTheme.typography.titleSmall)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    OutlinedButton(onClick = { chosen[item.id] = maxOf(0, count - 1) }, enabled = count > 0) { Text("−") }
+                                    Text(com.app.mealflow.core.ui.latin(count), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.titleMedium)
+                                    OutlinedButton(onClick = { if (count < item.quantity) chosen[item.id] = count + 1 }, enabled = count < item.quantity) { Text("+") }
+                                }
                             }
-                            Text(t("left ${item.quantity}", "متبقي ${item.quantity}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -112,18 +140,42 @@ fun BuffetSessionScreen(sessionId: String, container: AppContainer, onBack: () -
                     Text(t("People", "عدد الأفراد"), style = MaterialTheme.typography.titleMedium)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         OutlinedButton(onClick = { if (people > 1) people-- }) { Text("−") }
-                        Text("$people", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)
+                        Text(com.app.mealflow.core.ui.latin(people), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)
                         OutlinedButton(onClick = { people++ }) { Text("+") }
                     }
                 }
+                if (lines.isEmpty()) {
+                    Text(t("Choose at least one dish to see the price.", "اختار صنف واحد على الأقل علشان يظهر السعر."),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                priceError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+                price?.let { p ->
+                    HorizontalDivider()
+                    PriceRow(t("Items", "الأصناف"), p.itemsTotal)
+                    PriceRow(t("Company pays", "الشركة بتدعم"), p.companySubsidy)
+                    PriceRow(t("You pay", "تدفع أنت"), p.employeePays, strong = true)
+                }
                 Button(
+                    enabled = price != null && lines.isNotEmpty(),
                     onClick = {
-                        actions.run(onSuccess = { toast(tx("Booked", "تم الحجز")); onBooked() }) { container.buffets.reserve(sessionId, people) }
+                        actions.run(onSuccess = { toast(tx("Booked", "تم الحجز")); onBooked() }) {
+                            container.buffets.reserve(sessionId, people, lines)
+                        }
                     },
                     modifier = Modifier.fillMaxWidth().height(Dimens.minTouch),
-                ) { Text(t("Book for $people", "احجز لـ $people")) }
+                ) { Text(t("Confirm", "أكد الحجز")) }
             }
         }
+    }
+}
+
+@Composable
+private fun PriceRow(label: String, amount: Double, strong: Boolean = false) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = if (strong) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium)
+        Text(money(amount.toString()) + " " + t("EGP", "ج.م"),
+            style = if (strong) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+            fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal)
     }
 }
 

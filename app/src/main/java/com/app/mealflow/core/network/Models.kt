@@ -375,8 +375,12 @@ data class StockDto(
 )
 @Serializable data class CreateBuffetItemRequest(val name: String, val description: String? = null, val price: Double, val quantity: Int,
     val stockItemId: String? = null,val perPersonQuantity: Double? = null)
-@Serializable data class BuffetReservationRequest(val headCount: Int, val idempotencyKey: String)
-@Serializable data class BuffetReservationDto(val id: String, val sessionId: String, val headCount: Int, val status: String, val createdAt: String, val chargeAmount: Double = 0.0)
+@Serializable data class BuffetLineRequest(val buffetItemId: String, val quantity: Int)
+@Serializable data class BuffetReservationRequest(val headCount: Int, val idempotencyKey: String, val lines: List<BuffetLineRequest>? = null)
+@Serializable data class BuffetQuoteRequest(val headCount: Int, val lines: List<BuffetLineRequest>? = null)
+@Serializable data class BuffetPriceDto(val itemsTotal: Double = 0.0, val companySubsidy: Double = 0.0, val employeePays: Double = 0.0)
+@Serializable data class BuffetReservationDto(val id: String, val sessionId: String, val headCount: Int, val status: String, val createdAt: String,
+    val chargeAmount: Double = 0.0, val companySubsidy: Double = 0.0, val employeePays: Double = 0.0)
 @Serializable data class OrderReportSummaryDto(val orders: Long, val amount: String, val companySubsidy: String, val employeePays: String)
 @Serializable data class TeamPollDto(val id: String, val vendorId: String, val title: String, val options: List<String>, val closesAt: String, val status: String)
 @Serializable data class CreateTeamPollRequest(val vendorId: String, val title: String, val options: List<String>, val closesAt: String)
