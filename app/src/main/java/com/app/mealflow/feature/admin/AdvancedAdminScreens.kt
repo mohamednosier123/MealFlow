@@ -226,7 +226,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                     current.forEach { reservation ->
                         SectionCard {
                             Text(reservation.sessionName,style=MaterialTheme.typography.titleMedium)
-                            Text("${reservation.headCount} people · ${reservation.startsAt}")
+                            Text(com.app.mealflow.core.ui.latin(reservation.headCount) + " " + t("people", "فرد") + " · " + com.app.mealflow.core.ui.formatInstant(reservation.startsAt))
                             Text(tx("Charge: ", "الرسوم: ") + egp(reservation.chargeAmount.toString()),style=MaterialTheme.typography.bodySmall)
                             TextButton(onClick={
                                 actions.run(onSuccess={myReservationsVm.load();buffetsVm.load();toast(tx("Reservation cancelled", "تم إلغاء الحجز"))}) {
@@ -246,7 +246,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                         var people by rememberSaveable(buffet.id) { mutableStateOf("1") }
                         SectionCard {
                             Text(buffet.name,style=MaterialTheme.typography.titleMedium)
-                            Text(tx("Capacity: ", "السعة: ") + "${buffet.capacity} · ${buffet.startsAt}",style=MaterialTheme.typography.bodySmall)
+                            Text(tx("Capacity: ", "السعة: ") + com.app.mealflow.core.ui.latin(buffet.capacity) + " · " + com.app.mealflow.core.ui.formatInstant(buffet.startsAt),style=MaterialTheme.typography.bodySmall)
                             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                                 OutlinedTextField(people,{people=it.filter(Char::isDigit)},label={Text(t("People", "عدد الأفراد"))},modifier=Modifier.weight(1f))
                                 TextButton(enabled=people.toIntOrNull()?.let{it>0}==true,onClick={
@@ -266,11 +266,19 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                     items(polls,key={it.id}) { poll ->
                         SectionCard {
                             Text(poll.title,style=MaterialTheme.typography.titleMedium)
-                            Text("${poll.status} · closes ${poll.closesAt}",style=MaterialTheme.typography.bodySmall)
-                            poll.options.forEach { option ->
-                                TextButton(onClick={
-                                    actions.run(onSuccess={toast(tx("Vote saved", "تم حفظ التصويت"))}) { container.reporting.vote(poll.id,option) }
-                                }) { Text(tx("Vote: ", "تصويت: ") + option) }
+                            Text(statusLabel(poll.status) + " · " + tx("closes ", "يقفل ") + com.app.mealflow.core.ui.formatInstant(poll.closesAt),style=MaterialTheme.typography.bodySmall)
+                            val open = poll.status.equals("OPEN", ignoreCase = true)
+                            if (!open) {
+                                // a closed poll shows its result, never a button that cannot work
+                                Text(tx("Closed", "مقفول"), style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.error)
+                                poll.options.forEach { option -> Text("· " + option, style = MaterialTheme.typography.bodySmall) }
+                            } else {
+                                poll.options.forEach { option ->
+                                    TextButton(onClick={
+                                        actions.run(onSuccess={toast(tx("Vote saved", "تم حفظ التصويت"))}) { container.reporting.vote(poll.id,option) }
+                                    }) { Text(tx("Vote: ", "تصويت: ") + option) }
+                                }
                             }
                         }
                     }
@@ -283,7 +291,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                     items(schedules,key={it.id}) { schedule ->
                         SectionCard {
                             Text("${schedule.scheduleKind} · ${schedule.localTime}",style=MaterialTheme.typography.titleMedium)
-                            Text(tx("Next run: ", "التشغيل الجاي: ") + (schedule.nextRunAt ?: tx("Not scheduled", "غير مجدول")),style=MaterialTheme.typography.bodySmall)
+                            Text(tx("Next run: ", "التشغيل الجاي: ") + (schedule.nextRunAt?.let { com.app.mealflow.core.ui.formatInstant(it) } ?: tx("Not scheduled", "غير مجدول")),style=MaterialTheme.typography.bodySmall)
                             Text(tx("Status: ", "الحالة: ") + (if (schedule.active) tx("Active", "شغال") else tx("Paused", "موقوف")))
                             if(schedule.active) TextButton(onClick={
                                 actions.run(onSuccess={recurringVm.load();toast(tx("Schedule paused", "تم إيقاف الجدول"))}) { container.reporting.deactivateRecurring(schedule.id) }
