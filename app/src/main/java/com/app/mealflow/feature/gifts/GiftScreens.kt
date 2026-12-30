@@ -486,11 +486,18 @@ private fun statusLabel(status: String): String = when (status) {
 
 /** The message the server sent, without the HTTP noise. The server writes these in English with a code in front. */
 internal fun Throwable.friendly(): String {
-    val text = message ?: "Something went wrong. Try again."
-    val marker = text.indexOf(": ")
-    return when {
-        text.length > 200 -> text.take(200)
-        marker in 1..80 -> text.substring(marker + 2)
-        else -> text
+    // a failure has to say what failed: the server's own words when it answered, otherwise the kind of failure
+    val raw = message?.takeIf { it.isNotBlank() }
+    if (raw == null) {
+        return when (this) {
+            is java.net.UnknownHostException, is java.net.ConnectException ->
+                "مش قادر أوصل للسيرفر. اتأكد من الإنترنت ومن عنوان السيرفر في شاشة الدخول."
+            is java.net.SocketTimeoutException -> "السيرفر مش بيرد. جرّب تاني بعد لحظة."
+            is java.io.IOException -> "انقطعت الاتصال بالسيرفر. جرّب تاني."
+            else -> this::class.java.simpleName + " (بدون تفاصيل)"
+        }
     }
+    val marker = raw.indexOf(": ")
+    val cleaned = if (marker in 1..80) raw.substring(marker + 2) else raw
+    return if (cleaned.length > 200) cleaned.take(200) else cleaned
 }

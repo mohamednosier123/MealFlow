@@ -46,6 +46,7 @@ fun ProfileScreen(container: AppContainer, session: Session) {
     val actions = rememberActions()
     val prefsVm = rememberLoader("notification-preferences") { container.notifications.preferences() }
     val foodPrefsVm = rememberLoader("food-preferences") { container.nutrition.preferences() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val current = AppCompatDelegate.getApplicationLocales().toLanguageTags().ifBlank { Locale.getDefault().language }.take(2)
 
     ScreenScaffold(title = stringResource(R.string.profile_title)) { padding ->
@@ -65,8 +66,8 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                     SectionCard {
                         Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = current == "en", onClick = { setLanguage("en") }, label = { Text(stringResource(R.string.language_en)) })
-                            FilterChip(selected = current == "ar", onClick = { setLanguage("ar") }, label = { Text(stringResource(R.string.language_ar)) })
+                            FilterChip(selected = current == "en", onClick = { setLanguage("en", ctx) }, label = { Text(stringResource(R.string.language_en)) })
+                            FilterChip(selected = current == "ar", onClick = { setLanguage("ar", ctx) }, label = { Text(stringResource(R.string.language_ar)) })
                         }
                     }
                 }
@@ -183,8 +184,11 @@ fun ProfileScreen(container: AppContainer, session: Session) {
 }
 
 /** Switches the whole app between English (LTR) and Arabic (RTL); Android recreates the screen. */
-private fun setLanguage(tag: String) {
+private fun setLanguage(tag: String, context: android.content.Context) {
     AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+    // the person made a choice: the app keeps it and stops applying the Arabic default
+    context.getSharedPreferences("mealflow", android.content.Context.MODE_PRIVATE)
+        .edit().putBoolean("language_chosen", true).apply()
 }
 
 /** One fixed choice: the tag the menu uses, and what to call it on screen. */

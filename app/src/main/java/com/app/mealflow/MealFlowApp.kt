@@ -23,9 +23,8 @@ class MealFlowApp : Application(), coil.ImageLoaderFactory {
     }
 
     /**
-     * The very first time the app opens it is Arabic, even on an English phone: the people who order here read Arabic.
-     * It happens once. After that the app keeps whatever language the person picked in Profile -> Language, and we never
-     * override it again.
+     * Arabic is the app's default on any phone, not only on an Arabic one: the people who order here read Arabic.
+     * The moment somebody picks a language in Profile -> Language, that choice is theirs and this stops touching it.
      */
     private fun openInArabicTheFirstTimeOnly() {
         val prefs = getSharedPreferences("mealflow", MODE_PRIVATE)
@@ -33,6 +32,5 @@ class MealFlowApp : Application(), coil.ImageLoaderFactory {
         androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
             androidx.core.os.LocaleListCompat.forLanguageTags("ar"),
         )
-        prefs.edit().putBoolean("language_chosen", true).apply()
     }
 }
