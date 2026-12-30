@@ -58,6 +58,19 @@ abstract class WalkBase {
         val token = (obj["token"] as kotlinx.serialization.json.JsonPrimitive).content
         val roles = (obj["roles"] as? kotlinx.serialization.json.JsonArray)
             ?.map { (it as kotlinx.serialization.json.JsonPrimitive).content }.orEmpty()
+        // keep the session for the next test in this run: signing in again for every screen would hit the server's
+        // login rate limit and fail the later screens for no reason
+        runCatching {
+            val existing = if (file.exists()) {
+                (json.parseToJsonElement(file.readText()) as? kotlinx.serialization.json.JsonObject)?.toMutableMap()
+            } else null
+            val map = existing ?: mutableMapOf()
+            map[role] = kotlinx.serialization.json.JsonObject(mapOf(
+                "token" to kotlinx.serialization.json.JsonPrimitive(token),
+                "roles" to kotlinx.serialization.json.JsonArray(roles.map { kotlinx.serialization.json.JsonPrimitive(it) }),
+            ))
+            file.writeText(kotlinx.serialization.json.JsonObject(map).toString())
+        }
         return Session(token, roles.toSet())
     }
 
