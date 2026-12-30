@@ -93,7 +93,9 @@ def tap_below(header_labels, target_labels, wait=3.0):
         print("MISSING (header):", header_labels, flush=True)
         return False
     for _ in range(4):
+        # the open-sessions card is the last one carrying the session name, the reservations above it come first
         hits = [n for n in nodes() if any(w in n["text"] for w in (target_labels if isinstance(target_labels, list) else [target_labels])) and n["y"] > header["y"]]
+        hits = hits or [n for n in nodes() if any(w in n["text"] for w in (target_labels if isinstance(target_labels, list) else [target_labels]))]
         if hits:
             adb("shell", "input", "tap", str(hits[0]["x"]), str(hits[0]["y"]))
             time.sleep(wait)
@@ -204,11 +206,22 @@ def open_buffet():
     tap_scroll(["البوفيهات", "Buffets"], wait=8)
     shot("buffets")
     # the reservations are listed first; the session itself is under "open sessions" further down
-    if not tap_below(["الجلسات المفتوحة", "Open sessions"], ["بوفيه الغدا"], wait=10):
+    header = scroll_to(["الجلسات المفتوحة", "Open sessions"], tries=8)
+    if not header:
         shot("no-open-sessions")
         print("NO OPEN SESSIONS", flush=True)
         return False
-    return True
+    cards = [n for n in nodes() if "بوفيه الغدا" in n["text"]]
+    if not cards:
+        shot("no-session-card")
+        print("NO SESSION CARD", flush=True)
+        return False
+    adb("shell", "input", "tap", str(cards[-1]["x"]), str(cards[-1]["y"]))
+    time.sleep(10)
+    if not find(["اختار اللي تحبه", "Pick what you want"]):
+        adb("shell", "input", "tap", str(cards[-1]["x"]), str(cards[-1]["y"]))
+        time.sleep(8)
+    return find(["اختار اللي تحبه", "Pick what you want"]) is not None
 
 def pick_and_book(tag):
     for _ in range(3):

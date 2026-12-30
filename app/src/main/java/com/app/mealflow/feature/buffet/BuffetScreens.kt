@@ -49,8 +49,8 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
                         reservations.forEach { r ->
                             SectionCard {
                                 Text(r.sessionName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Text(t("${r.headCount} people · ${statusLabel(r.status)}", "${peopleLabel(r.headCount)} · ${statusLabel(r.status)}"), style = MaterialTheme.typography.bodyMedium)
-                                Text(t("Charge ${r.chargeAmount} EGP", "الرسوم ${money(r.chargeAmount.toString())} ج.م"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(t("${peopleCount(r.headCount)} · ${statusLabel(r.status)}", "${peopleLabel(r.headCount)} · ${statusLabel(r.status)}"), style = MaterialTheme.typography.bodyMedium)
+                                Text(t("Charge ${money(r.chargeAmount.toString())} EGP", "الرسوم ${money(r.chargeAmount.toString())} ج.م"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (r.status == "CONFIRMED") {
                                     TextButton(onClick = {
                                         actions.run(onSuccess = { toast(tx("Booking cancelled", "تم إلغاء الحجز")); mineVm.load() }) {
@@ -178,6 +178,9 @@ private fun PriceRow(label: String, amount: Double, strong: Boolean = false) {
             fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal)
     }
 }
+
+/** English counts one person and two people differently; the number stays a digit. */
+private fun peopleCount(count: Int): String = if (count == 1) "1 person" else "${com.app.mealflow.core.ui.latin(count)} people"
 
 /** Arabic counts one person, two people and three people differently; the number stays a digit. */
 private fun peopleLabel(count: Int): String = when (count) {
