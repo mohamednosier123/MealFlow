@@ -48,12 +48,20 @@ abstract class WalkBase {
             if (token.isNotBlank()) return Session(token, roles.toSet())
         }
         val body = """{"email":"$role@demo.local","password":"ChangeMe-123!"}"""
-        val conn = java.net.URL(SERVER + "api/v1/auth/login").openConnection() as java.net.HttpURLConnection
-        conn.requestMethod = "POST"
-        conn.doOutput = true
-        conn.setRequestProperty("Content-Type", "application/json")
-        conn.outputStream.use { it.write(body.toByteArray()) }
-        val text = conn.inputStream.use { it.readBytes().decodeToString() }
+        var text = ""
+        for (attempt in 1..4) {
+            val conn = java.net.URL(SERVER + "api/v1/auth/login").openConnection() as java.net.HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.outputStream.use { it.write(body.toByteArray()) }
+            text = runCatching { conn.inputStream.use { it.readBytes().decodeToString() } }
+                .getOrElse { conn.errorStream?.use { e -> e.readBytes().decodeToString() } ?: "" }
+            if (text.contains("\"token\"")) break
+            // the demo server limits sign-ins per address; wait and try once more instead of failing the screen
+            Thread.sleep(12_000)
+        }
+        check(text.contains("\"token\"")) { "Could not sign in as $role: $text" }
         val obj = json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject
         val token = (obj["token"] as kotlinx.serialization.json.JsonPrimitive).content
         val roles = (obj["roles"] as? kotlinx.serialization.json.JsonArray)
