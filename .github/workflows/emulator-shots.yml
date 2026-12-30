@@ -1,0 +1,51 @@
+name: emulator-shots
+on:
+  push:
+    branches: [mealflow-improvements]
+    paths: ['app/src/main/java/com/app/mealflow/**', '.github/workflows/emulator-shots.yml']
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - name: Build the app
+        run: ./gradlew --no-daemon :app:assembleDebug -PapiBaseUrl=https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/
+      - name: Boot an emulator and photograph the app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          disable-animations: true
+          script: |
+            mkdir -p /tmp/walk
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            adb shell am start -n com.app.mealflow/.MainActivity
+            sleep 30
+            adb exec-out screencap -p > /tmp/walk/01-launch.png
+            # sign in as the demo employee: tap the email field, type, tap password, type, submit
+            adb shell input tap 540 780
+            sleep 2
+            adb shell input text "employee@demo.local"
+            adb shell input keyevent 4
+            adb shell input tap 540 900
+            sleep 2
+            adb shell input text "ChangeMe-123!"
+            adb shell input keyevent 4
+            adb exec-out screencap -p > /tmp/walk/02-filled.png
+            adb shell input tap 540 1030
+            sleep 25
+            adb exec-out screencap -p > /tmp/walk/03-after-login.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-shots
+          path: /tmp/walk/*.png
+          if-no-files-found: warn
