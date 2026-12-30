@@ -1,27 +1,28 @@
 #!/usr/bin/env python3
-"""Drives the installed debug APK on the CI emulator and photographs each step.
+"""Walks the installed debug APK on the CI emulator and photographs every step.
 
-The walk is text-driven: every element is found in the phone's own UI dump, so a layout change moves the tap with it.
-Nothing here talks to the server directly; whatever the screens show is what the app really asked for and got.
+Every element is located in the phone's own UI dump, so a layout change moves the tap with it. The app opens in Arabic
+on a fresh install, so each label has an Arabic and an English wording and the walk takes whichever is on screen.
+Nothing here calls the API directly: whatever the screens show is what the app asked the server for and got back.
 """
-import os, re, subprocess, sys, time, xml.etree.ElementTree as ET
+import os, re, subprocess, time, xml.etree.ElementTree as ET
 
 OUT = "/tmp/walk"
 os.makedirs(OUT, exist_ok=True)
 STEP = [0]
 
-def adb(*args, **kw):
-    return subprocess.run(["adb", *args], capture_output=True, text=True, **kw)
+def adb(*args):
+    return subprocess.run(["adb", *args], capture_output=True, text=True)
 
 def shot(name):
     STEP[0] += 1
     path = f"{OUT}/{STEP[0]:02d}-{name}.png"
     with open(path, "wb") as f:
         f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
-    print("shot", path)
+    print("shot", path, flush=True)
 
 def dump():
-    for _ in range(6):
+    for _ in range(8):
         adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
         raw = adb("shell", "cat", "/sdcard/ui.xml").stdout
         if raw.strip().startswith("<?xml"):
@@ -29,90 +30,110 @@ def dump():
         time.sleep(1)
     return ""
 
-def nodes(raw):
+def nodes():
+    raw = dump()
     try:
         root = ET.fromstring(raw)
     except ET.ParseError:
         return []
     out = []
     for n in root.iter("node"):
-        text = (n.get("text") or "") + "|" + (n.get("content-desc") or "")
-        b = n.get("bounds") or ""
-        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
-        if m and text.strip("|"):
+        label = "|".join(x for x in (n.get("text"), n.get("content-desc")) if x)
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.get("bounds") or "")
+        if label and m:
             x1, y1, x2, y2 = map(int, m.groups())
-            out.append({"text": text.strip("|"), "x": (x1 + x2) // 2, "y": (y1 + y2) // 2})
+            out.append({"text": label, "x": (x1 + x2) // 2, "y": (y1 + y2) // 2})
     return out
 
-def find(needle, contains=True, index=0):
-    found = []
-    for n in nodes(dump()):
-        t = n["text"]
-        if (needle in t) if contains else (t == needle):
-            found.append(n)
-    return found[index] if len(found) > index else None
+def find(labels, index=0, exact=False):
+    if isinstance(labels, str):
+        labels = [labels]
+    hits = []
+    for n in nodes():
+        for want in labels:
+            if (n["text"] == want) if exact else (want in n["text"]):
+                hits.append(n)
+                break
+    return hits[index] if len(hits) > index else None
 
-def tap(needle, contains=True, index=0, wait=2.0):
-    n = find(needle, contains, index)
+def wait_for(labels, seconds=40):
+    end = time.time() + seconds
+    while time.time() < end:
+        n = find(labels)
+        if n:
+            return n
+        time.sleep(2)
+    return None
+
+def tap(labels, index=0, wait=2.0):
+    n = wait_for(labels, seconds=25)
     if not n:
-        print("MISSING:", needle)
+        print("MISSING:", labels, flush=True)
         return False
     adb("shell", "input", "tap", str(n["x"]), str(n["y"]))
     time.sleep(wait)
     return True
 
 def type_text(value):
-    adb("shell", "input", "text", value.replace(" ", "%s").replace("!", "\\!").replace("@", "\\@"))
+    escaped = value.replace(" ", "%s").replace("@", "\\@").replace("!", "\\!")
+    adb("shell", "input", "text", escaped)
     time.sleep(1)
 
-def texts():
-    return [n["text"] for n in nodes(dump())]
+def screen_texts():
+    return [n["text"] for n in nodes()]
 
 def sign_in():
-    tap("البريد الإلكتروني"); type_text("employee@demo.local")
-    tap("كلمة المرور"); type_text("ChangeMe-123!")
+    tap(["البريد الإلكتروني", "Email"], wait=2)
+    type_text("employee@demo.local")
+    tap(["كلمة المرور", "Password"], wait=2)
+    type_text("ChangeMe-123!")
     adb("shell", "input", "keyevent", "4")
     time.sleep(1)
-    tap("تسجيل الدخول", wait=20)
+    tap(["تسجيل الدخول", "Sign in"], wait=20)
 
-def open_buffet(ar=True):
-    tap("البوفيهات" if ar else "Buffets", wait=6)
-    shot("buffets" if ar else "buffets-en")
-    tap("بوفيه الغدا", wait=8)   # the session name is data, so it stays Arabic in both languages
+def open_buffet():
+    tap(["البوفيهات", "Buffets"], wait=8)
+    shot("buffets")
+    tap(["بوفيه الغدا"], wait=8)   # the session name is data, so it stays Arabic in both languages
 
-def pick_and_book(ar=True):
-    plus = find("+")
-    for i in range(3):
-        plus = find("+")
+def pick_and_book(tag):
+    for _ in range(3):
+        plus = find("+", exact=True)
         if not plus:
             break
         adb("shell", "input", "tap", str(plus["x"]), str(plus["y"]))
         time.sleep(1.5)
-    time.sleep(4)
-    shot("price-ar" if ar else "price-en")
-    print("PRICE SCREEN TEXTS:", texts())
-    tap("أكد الحجز" if ar else "Confirm", wait=15)
-    shot("after-confirm-ar" if ar else "after-confirm-en")
-    adb("shell", "input", "keyevent", "4"); time.sleep(2)
-    adb("shell", "input", "keyevent", "4"); time.sleep(3)
+    time.sleep(5)
+    shot(f"price-{tag}")
+    print("PRICE SCREEN:", screen_texts(), flush=True)
+    tap(["أكد الحجز", "Confirm"], wait=18)
+    shot(f"after-confirm-{tag}")
+    print("AFTER CONFIRM:", screen_texts(), flush=True)
+
+def go_home():
+    for _ in range(3):
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(2)
 
 def switch_to_english():
-    tap("حسابي", wait=6)
-    tap("اللغة", wait=4)
-    tap("English", wait=6)
+    tap(["حسابي", "Profile"], wait=6)
+    tap(["اللغة", "Language"], wait=4)
+    tap(["English"], wait=8)
     shot("profile-english")
 
 def main():
     adb("shell", "am", "start", "-n", "com.app.mealflow/.MainActivity")
-    time.sleep(25)
+    time.sleep(20)
     shot("launch")
+    print("LAUNCH SCREEN:", screen_texts(), flush=True)
     sign_in()
     shot("after-login")
-    open_buffet(True)
-    pick_and_book(True)
+    open_buffet()
+    pick_and_book("ar")
+    go_home()
     switch_to_english()
-    open_buffet(False)
-    pick_and_book(False)
-    print("DONE")
+    open_buffet()
+    pick_and_book("en")
+    print("DONE", flush=True)
 
 main()

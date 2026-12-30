@@ -14,9 +14,15 @@ import java.util.Locale
  * brand name stays Latin on the same Arabic screen. That is why this picks by language and falls back to the other name
  * only when one is missing, instead of forcing everything into a single language.
  */
-internal fun languageIsArabic(): Boolean {
-    val tag = AppCompatDelegate.getApplicationLocales().toLanguageTags().ifBlank { Locale.getDefault().language }
-    return tag.startsWith("ar")
+internal fun languageIsArabic(): Boolean = AppLanguage.arabic
+
+/**
+ * The app's language, decided once when the process starts and changed only when the person picks one.
+ * It is a plain flag rather than a read of the Android locale: on the very first launch the phone's own locale is
+ * English on most phones here, and the first screen (sign-in) was still coming up in English because of it.
+ */
+object AppLanguage {
+    @Volatile var arabic: Boolean = true
 }
 
 /** Both wordings next to each other on the line that uses them, for screens that are not in the resource files yet. */

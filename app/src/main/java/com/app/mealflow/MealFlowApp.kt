@@ -28,7 +28,13 @@ class MealFlowApp : Application(), coil.ImageLoaderFactory {
      */
     private fun openInArabicTheFirstTimeOnly() {
         val prefs = getSharedPreferences("mealflow", MODE_PRIVATE)
-        if (prefs.getBoolean("language_chosen", false)) return
+        if (prefs.getBoolean("language_chosen", false)) {
+            val tag = prefs.getString("language_tag", null)
+                ?: androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags()
+            com.app.mealflow.core.ui.AppLanguage.arabic = tag.startsWith("ar")
+            return
+        }
+        com.app.mealflow.core.ui.AppLanguage.arabic = true
         androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
             androidx.core.os.LocaleListCompat.forLanguageTags("ar"),
         )

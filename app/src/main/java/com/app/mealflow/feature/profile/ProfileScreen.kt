@@ -185,7 +185,10 @@ fun ProfileScreen(container: AppContainer, session: Session) {
 
 /** Switches the whole app between English (LTR) and Arabic (RTL); Android recreates the screen. */
 private fun setLanguage(tag: String, context: android.content.Context) {
+    com.app.mealflow.core.ui.AppLanguage.arabic = tag.startsWith("ar")
     AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+    context.getSharedPreferences("mealflow", android.content.Context.MODE_PRIVATE)
+        .edit().putString("language_tag", tag).apply()
     // the person made a choice: the app keeps it and stops applying the Arabic default
     context.getSharedPreferences("mealflow", android.content.Context.MODE_PRIVATE)
         .edit().putBoolean("language_chosen", true).apply()

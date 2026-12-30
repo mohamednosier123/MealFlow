@@ -23,6 +23,16 @@ class MainActivity : AppCompatActivity() {
 
     private val askNotificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    /** The very first screen a person sees must already be in the app's language, before any screen is built. */
+    override fun attachBaseContext(newBase: android.content.Context) {
+        val chosen = newBase.getSharedPreferences("mealflow", android.content.Context.MODE_PRIVATE)
+            .getBoolean("language_chosen", false)
+        if (chosen) { super.attachBaseContext(newBase); return }
+        val config = android.content.res.Configuration(newBase.resources.configuration)
+        config.setLocale(java.util.Locale("ar"))
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
