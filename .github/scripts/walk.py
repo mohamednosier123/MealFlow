@@ -214,12 +214,13 @@ def pick_and_book(tag):
     print("AFTER CONFIRM:", screen_texts(), flush=True)
 
 def go_home():
-    """Back to the bottom navigation, never out of the app."""
-    for _ in range(3):
-        if find(["البوفيهات", "Buffets", "حسابي", "Profile"]):
-            return
+    """Back to the bottom navigation, never out of the app: the nav bar is what proves we are on a tab root."""
+    for _ in range(4):
+        if find(["الرئيسية", "Home"], exact=True):
+            return True
         adb("shell", "input", "keyevent", "4")
         time.sleep(2)
+    return find(["الرئيسية", "Home"], exact=True) is not None
 
 def switch_to_english():
     tap(["حسابي", "Profile"], wait=6)
