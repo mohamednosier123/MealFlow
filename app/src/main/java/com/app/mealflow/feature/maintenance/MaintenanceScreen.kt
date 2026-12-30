@@ -42,6 +42,7 @@ import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.Spacing
 import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.StatusChip
+import com.app.mealflow.core.ui.bidi
 import com.app.mealflow.core.ui.defaultDateTime
 import com.app.mealflow.core.ui.displayName
 import com.app.mealflow.feature.office.egp
@@ -110,8 +111,11 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                         if (m.events.isNotEmpty()) {
                             Text(t("History", "السجل"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                             m.events.takeLast(6).forEach { e ->
+                                // the note is the server's English wording, so it is shown only where it is the person's own
+                                // words (why a vendor declined or an administrator rejected); everything else is our own label
+                                val own = e.note?.takeIf { e.to == "DECLINED" || e.to == "REJECTED" }
                                 Text(
-                                    formatInstant(e.at) + " · " + statusLabel(e.to) + (e.note?.let { n -> " · " + n } ?: ""),
+                                    bidi(formatInstant(e.at) + " · " + statusLabel(e.to) + (own?.let { n -> " · " + n } ?: "")),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }

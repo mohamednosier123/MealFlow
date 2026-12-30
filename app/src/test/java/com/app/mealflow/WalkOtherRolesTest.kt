@@ -49,5 +49,10 @@ class WalkDriverTest : WalkBase() {
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
 class WalkOfficeTest : WalkBase() {
     @Test fun home() { seed("office"); render("office-home") { OfficeHomeScreen(AppContainer(context()), session("office"), {}, {}) } }
+
+    /** The same hub as a plain employee and as the coordinator: the gifts card must appear only for the second. */
+    @Test fun homeAsEmployee() { seed("employee"); render("office-home-employee") { OfficeHomeScreen(AppContainer(context()), session("employee"), {}, {}) } }
+
+    @Test fun homeAsCoordinator() { seed("coordinator"); render("office-home-coordinator") { OfficeHomeScreen(AppContainer(context()), session("coordinator"), {}, {}) } }
     @Test fun provider() { seed("office"); render("office-provider") { OfficeProviderScreen(AppContainer(context()), {}) } }
 }
