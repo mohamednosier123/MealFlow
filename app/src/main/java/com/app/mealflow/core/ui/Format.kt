@@ -17,9 +17,10 @@ private val formatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", LATIN)
 
 /** ISO instant from the server, shown in the device time zone with Latin digits. */
 fun formatInstant(iso: String): String = try {
-    formatter.withZone(ZoneId.systemDefault()).format(Instant.parse(iso))
+    // isolated, so an Arabic line cannot reorder the day, the month and the hour around it
+    bidi(formatter.withZone(ZoneId.systemDefault()).format(Instant.parse(iso)))
 } catch (e: Exception) {
-    iso.take(16).replace('T', ' ')
+    bidi(iso.take(16).replace('T', ' '))
 }
 
 /** A whole number with Latin digits, whatever the interface language is. */
