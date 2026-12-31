@@ -251,7 +251,9 @@ fun DishRow(
                         maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(price, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                // Price weight and size are deliberately above body text: at 12sp the Arabic-Indic five (٥) is a
+                // hollow ring that reads like a zero, and a price misread by a hundred is the worst kind of bug.
+                Text(price, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     color = if (soldOut) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
             }
             Spacer(Modifier.width(12.dp))
@@ -272,8 +274,8 @@ fun BillRow(label: String, value: String, emphasized: Boolean = false, modifier:
         )
         Text(
             value,
-            style = if (emphasized) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-            fontWeight = if (emphasized) FontWeight.Bold else FontWeight.SemiBold,
+            style = if (emphasized) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
         )
     }

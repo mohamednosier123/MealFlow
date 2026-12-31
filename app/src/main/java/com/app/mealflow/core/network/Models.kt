@@ -154,6 +154,19 @@ data class OrderDto(
     val employeePays: MoneyDto,
     val note: String? = null,
     val createdAt: String,
+    /** When the person asked to receive it. Null means "as soon as possible". */
+    val scheduledFor: String? = null,
+    /** The restaurant's preparation time in minutes, as it stood when the order was placed. */
+    val prepMinutes: Int? = null,
+    /**
+     * The last moment this order can be cancelled or edited: pickup time minus preparation time. The server owns this
+     * because only it knows the clock the kitchen works to; the app falls back to computing it from the two fields
+     * above when the server has not sent it.
+     */
+    val cancellationCutoffAt: String? = null,
+    /** The server's own answer. Null means "work it out from the cutoff". */
+    val canCancel: Boolean? = null,
+    val canEdit: Boolean? = null,
 )
 
 @Serializable

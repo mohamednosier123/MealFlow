@@ -94,8 +94,8 @@ private fun EntryRow(e: LedgerEntryDto) {
             Text(formatInstant(e.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(
-            com.app.mealflow.core.ui.bidi(e.amount.label()), style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold, maxLines = 1,
+            com.app.mealflow.core.ui.bidi(e.amount.label()), style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold, maxLines = 1,
             color = if (credit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 10.dp),
         )

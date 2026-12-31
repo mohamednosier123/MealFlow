@@ -147,12 +147,27 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                     }
                 }
                 order.note?.let { note -> item { SectionCard { Text(note, style = MaterialTheme.typography.bodyMedium) } } }
-                if (order.status == "SUBMITTED") {
+                // Cancelling stays open until the cutoff (pickup minus preparation) even if the kitchen started
+                // early, and the person is told the exact moment rather than finding a dead button.
+                if (OrderTiming.isOpen(order)) {
                     item {
-                        OutlinedButton(
-                            onClick = { actions.run(onSuccess = { toast(cancelledText); vm.load() }) { container.orders.cancel(order.id) } },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text(stringResource(R.string.cancel_order)) }
+                        val cutoff = OrderTiming.cutoff(order)
+                        val open = OrderTiming.canCancel(order)
+                        SectionCard {
+                            Text(
+                                when {
+                                    !open -> t("The cancellation time for this order has passed.", "وقت إلغاء الطلب ده عدّى.")
+                                    cutoff != null -> t("You can cancel or change it until ", "تقدر تلغي أو تعدّل لحد ") + formatInstant(cutoff.toString())
+                                    else -> t("You can cancel or change it until the kitchen starts preparing.", "تقدر تلغي أو تعدّل لحد ما المطبخ يبدأ التحضير.")
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (open) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                            )
+                            if (open) OutlinedButton(
+                                onClick = { actions.run(onSuccess = { toast(cancelledText); vm.load() }) { container.orders.cancel(order.id) } },
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            ) { Text(stringResource(R.string.cancel_order)) }
+                        }
                     }
                 }
             }
