@@ -487,7 +487,7 @@ fun OfficeAccountScreen(container: AppContainer, onBack: () -> Unit) {
                 item {
                     StateContentInline(statement) { s ->
                         SectionCard {
-                            Text(s.start + " → " + s.end, style = MaterialTheme.typography.titleSmall)
+                            Text(officeDay(s.start) + " → " + officeDay(s.end), style = MaterialTheme.typography.titleSmall)
                             LabeledRow(t("Opening balance", "الرصيد الافتتاحي"), egp(s.openingBalance))
                             LabeledRow(t("Purchases", "المشتريات"), egp(s.charges))
                             LabeledRow(t("Payments", "المدفوعات"), egp(s.payments))
@@ -530,4 +530,11 @@ fun <T> StateContentInline(vm: com.app.mealflow.core.ui.LoadViewModel<T>, conten
         }
         is com.app.mealflow.core.ui.UiState.Success -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { content(st.data) }
     }
+}
+
+/** A period the server sends as yyyy-mm-dd, said the way a person reads it. */
+private fun officeDay(iso: String): String = try {
+    com.app.mealflow.core.ui.formatDay(java.time.LocalDate.parse(iso.take(10)))
+} catch (e: Exception) {
+    iso.take(10)
 }
