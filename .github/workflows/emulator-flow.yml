@@ -1,4 +1,5 @@
-# The whole order journey on a real emulator: employee orders, vendor accepts, driver delivers, finance sees it.
+# The whole order journey on a real emulator: employee orders, vendor accepts, driver delivers, finance settles.
+# One job per language: the Arabic pass and the English pass each get the full timeout instead of sharing one.
 name: emulator-flow
 on:
   workflow_dispatch:
@@ -9,6 +10,10 @@ jobs:
   flow:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [ar, en]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -24,7 +29,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Walk the order journey
+      - name: Walk the order journey in ${{ matrix.lang }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -35,13 +40,10 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
-            WALK_LANG=ar python3 .github/scripts/walk_flow.py || true
-            adb shell pm clear com.app.mealflow || true
-            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
-            WALK_LANG=en python3 .github/scripts/walk_flow.py || true
+            WALK_LANG=${{ matrix.lang }} python3 .github/scripts/walk_flow.py || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: flow-shots
+          name: flow-shots-${{ matrix.lang }}
           path: /tmp/walk/flow-*/*
           if-no-files-found: warn
