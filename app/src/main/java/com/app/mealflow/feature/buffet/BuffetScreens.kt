@@ -50,13 +50,27 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
                             SectionCard {
                                 Text(localized(r.sessionName, r.sessionNameEn, r.sessionName), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Text(t("${peopleCount(r.headCount)} · ${statusLabel(r.status)}", "${peopleLabel(r.headCount)} · ${statusLabel(r.status)}"), style = MaterialTheme.typography.bodyMedium)
+                                // When to turn up, not just what was booked.
+                                Text("${formatInstant(r.startsAt)} – ${formatInstant(r.endsAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(t("Charge ${money(r.chargeAmount.toString())} EGP", "الرسوم ${money(r.chargeAmount.toString())} ج.م"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (r.status == "CONFIRMED") {
-                                    TextButton(onClick = {
-                                        actions.run(onSuccess = { toast(tx("Booking cancelled", "تم إلغاء الحجز")); mineVm.load() }) {
-                                            container.buffets.cancelReservation(r.sessionId, r.id)
-                                        }
-                                    }) { Text(t("Cancel booking", "إلغاء الحجز")) }
+                                    var confirmCancel by remember(r.id) { mutableStateOf(false) }
+                                    TextButton(onClick = { confirmCancel = true }) { Text(t("Cancel booking", "إلغاء الحجز")) }
+                                    if (confirmCancel) {
+                                        AlertDialog(
+                                            onDismissRequest = { confirmCancel = false },
+                                            title = { Text(t("Cancel this booking?", "تلغي الحجز ده؟")) },
+                                            text = { Text(t("The seat goes back to the buffet. You can book again while it is open.",
+                                                             "المكان هيرجع للبوفيه. تقدر تحجز تاني طول ما الجلسة مفتوحة.")) },
+                                            confirmButton = { TextButton(onClick = {
+                                                confirmCancel = false
+                                                actions.run(onSuccess = { toast(tx("Booking cancelled", "تم إلغاء الحجز")); mineVm.load() }) {
+                                                    container.buffets.cancelReservation(r.sessionId, r.id)
+                                                }
+                                            }) { Text(t("Yes, cancel", "أيوة، الغِ الحجز")) } },
+                                            dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text(t("Keep it", "سيبه")) } },
+                                        )
+                                    }
                                 }
                             }
                         }
