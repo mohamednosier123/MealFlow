@@ -145,10 +145,20 @@ def app_in_front():
 
 def ensure_app():
     if app_in_front():
+        dismiss_system_dialogs()
         return True
     adb("shell", "am", "start", "-n", "com.app.mealflow/.MainActivity")
     time.sleep(8)
+    dismiss_system_dialogs()
     return app_in_front()
+
+def dismiss_system_dialogs():
+    """The phone's own permission sheet sits over the app on a fresh install; clear it before touching the app."""
+    for label in ("ALLOW", "Allow", "السماح", "أوافق", "DON’T ALLOW", "DON'T ALLOW", "Don’t allow", "Not now", "ليس الآن"):
+        if find([label], exact=True):
+            tap([label], wait=2)
+            return True
+    return False
 
 def clear_field():
     adb("shell", "input", "keyevent", "123")   # move to the end of the text
@@ -247,6 +257,7 @@ def switch_to_english():
 def main():
     adb("shell", "am", "start", "-n", "com.app.mealflow/.MainActivity")
     time.sleep(20)
+    dismiss_system_dialogs()
     shot("launch")
     print("LAUNCH SCREEN:", screen_texts(), flush=True)
     sign_in()
