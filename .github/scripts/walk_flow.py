@@ -334,7 +334,9 @@ def main():
         tap_nav(["الإدارة", "Admin"], wait=6)
         step("vendor-assign-door", ["تعيين التوصيلات", "Assign deliveries"], wait=8)
         print("ASSIGN SCREEN:", screen_texts(), flush=True)
-        step("vendor-assign-driver", ["تعيين", "Assign", "السواق"], wait=10, exact=True)
+        step("vendor-assign-driver", ["إسناد سواق", "تعيين", "Assign"], wait=8, exact=True)
+        print("ASSIGN PICKER:", screen_texts(), flush=True)
+        step("vendor-pick-driver", ["سواق تجريبي", "Demo Driver"], wait=8)
         print("AFTER ASSIGN:", screen_texts(), flush=True)
 
     # 4. the driver sees it and delivers it
@@ -355,6 +357,24 @@ def main():
         print("AFTER START:", screen_texts(), flush=True)
         step("driver-done", ["تم التسليم", "سلّمت", "Delivered", "إنهاء"], wait=10, exact=True)
         print("AFTER DELIVER:", screen_texts(), flush=True)
+
+    # 5. finance sees the money side of the same order
+    adb("shell", "pm", "clear", "com.app.mealflow")
+    adb("shell", "pm", "grant", "com.app.mealflow", "android.permission.POST_NOTIFICATIONS")
+    adb("shell", "am", "start", "-n", "com.app.mealflow/.MainActivity")
+    time.sleep(18)
+    dismiss_system_dialogs()
+    set_field(["البريد الإلكتروني", "Email"], "finance@demo.local")
+    set_field(["كلمة المرور", "Password"], "ChangeMe-123!", masked=True)
+    tap(["تسجيل الدخول", "Sign in"], wait=16)
+    if wait_for(["الرئيسية", "Home"], seconds=40):
+        step("finance-work", ["شغلي النهاردة", "My work today"])
+        step("finance-settlements", ["تسويات المدفوعات", "Payment settlements"], wait=8)
+        print("FINANCE SETTLEMENTS:", screen_texts(), flush=True)
+        adb("shell", "input", "keyevent", "4")
+        time.sleep(3)
+        step("finance-reports", ["التقارير والتحليلات", "Reports & analytics"], wait=8)
+        print("FINANCE REPORTS:", screen_texts(), flush=True)
     logcat("vendor")
     print("DONE", flush=True)
 
