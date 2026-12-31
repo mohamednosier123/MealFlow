@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Release builds: no plain http at all, so a password or a token can never leave the phone unencrypted.
+     Debug builds override this with src/debug/res/xml/network_security_config.xml, which allows http to a test machine. -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="false" />
 </network-security-config>
