@@ -6,6 +6,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
@@ -65,6 +66,7 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
 
     ScreenScaffold(title = stringResource(R.string.order_details), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { order ->
+            var editing by remember(order.id) { mutableStateOf(false) }
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     SectionCard {
@@ -167,9 +169,26 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                                 onClick = { actions.run(onSuccess = { toast(cancelledText); vm.load() }) { container.orders.cancel(order.id) } },
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                             ) { Text(stringResource(R.string.cancel_order)) }
+                            // Editing follows the same cutoff as cancelling, and the server has the last word.
+                            if (OrderTiming.canEdit(order)) {
+                                OutlinedButton(onClick = { editing = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                                    Text(t("Change the order", "عدّل الطلب"))
+                                }
+                            }
                         }
                     }
                 }
+            }
+            if (editing) {
+                OrderEditDialog(
+                    order = order,
+                    onDismiss = { editing = false },
+                    onSave = { lines ->
+                        actions.run(onSuccess = { editing = false; vm.load() }) {
+                            container.orders.updateLines(order.id, lines, order.note)
+                        }
+                    },
+                )
             }
         }
     }

@@ -87,6 +87,9 @@ data class MenuItemDto(
 
 @Serializable data class OrderLineRequest(val itemId: String, val quantity: Int, val optionIds: List<String> = emptyList())
 
+/** The whole new line list of an order being changed. Quantities and removals only; the server re-prices it. */
+@Serializable data class UpdateOrderLinesRequest(val lines: List<OrderLineRequest>, val note: String? = null)
+
 @Serializable data class OptionDto(val id: String, val name: String, val priceDelta: MoneyDto, val available: Boolean = true)
 
 @Serializable data class OptionGroupDto(val id: String, val name: String, val multi: Boolean = false, val required: Boolean = false,

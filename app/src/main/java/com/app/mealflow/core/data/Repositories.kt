@@ -109,6 +109,13 @@ class OrderRepository(private val api: ApiService) {
     suspend fun order(id: String) = api.order(id)
     suspend fun cancel(id: String) = api.cancelMine(id)
 
+    /**
+     * Changes an order's lines before its cutoff. The server re-prices it and refuses once the cutoff has passed,
+     * which is why the screen asks this repository rather than deciding on its own.
+     */
+    suspend fun updateLines(id: String, lines: List<OrderLineRequest>, note: String? = null) =
+        api.updateOrderLines(id, UpdateOrderLinesRequest(lines, note))
+
     /** Turns the order into a shared one (same items) so colleagues can add theirs. */
     suspend fun share(id: String) = api.shareOrder(id)
     suspend fun all(status: String?) = api.allOrders(status, 0, 50)
