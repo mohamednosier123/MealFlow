@@ -140,10 +140,17 @@ fun AssistantScreen(container: AppContainer, onOpenOrder: (String) -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.TextButton(onClick = voice.cycleMode) { Text(voice.modeLabel(), style = MaterialTheme.typography.labelMedium) }
-                Text(stringResource(R.string.assistant_speak_replies), style = MaterialTheme.typography.bodySmall)
-                Switch(checked = speakReplies, onCheckedChange = { speakReplies = it })
+            // Two settings, each on its own line with its own label: side by side they overlapped and the
+            // label of the voice mode was unreadable on a phone.
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.assistant_voice_mode), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.TextButton(onClick = voice.cycleMode) { Text(voice.modeLabel(), style = MaterialTheme.typography.labelMedium) }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.assistant_speak_replies), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Switch(checked = speakReplies, onCheckedChange = { speakReplies = it })
+                }
             }
             LazyColumn(Modifier.weight(1f), state = listState, contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(items, key = { it.id }) { item ->

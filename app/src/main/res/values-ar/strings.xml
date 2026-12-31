@@ -439,7 +439,7 @@
     <string name="subsidy_note_percent">سياسة «%1$s»: الشركة تدفع %2$s٪ من الأصناف، %3$s</string>
     <string name="subsidy_note_delivery">سياسة «%1$s»: الشركة تدفع %2$s٪ من التوصيل، %3$s</string>
     <string name="subsidy_note_fixed">سياسة «%1$s»: الشركة تدفع %2$s ثابت، %3$s</string>
-    <string name="subsidy_note_limit">اتخفض إلى %1$s حسب البدل المتبقي</string>
+    <string name="subsidy_note_limit">اتخصمت لـ %1$s حسب البدل المتبقي</string>
     <string name="delivery_where">يوصلك فين؟</string>
     <string name="delivery_note_hint">الدور أو المكتب أو المكان (اختياري)</string>
     <string name="use_my_location">استخدم موقعي</string>
@@ -454,4 +454,5 @@
     <string name="assistant_example_1">آكل إيه النهاردة؟</string>
     <string name="assistant_example_2">اطلب لي قهوة</string>
     <string name="assistant_example_3">فاضل من بدلي كام؟</string>
+    <string name="assistant_voice_mode">إدخال الصوت</string>
 </resources>

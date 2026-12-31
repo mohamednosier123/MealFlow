@@ -463,4 +463,5 @@
     <string name="assistant_example_1">What can I eat today?</string>
     <string name="assistant_example_2">Order me a coffee</string>
     <string name="assistant_example_3">How much of my allowance is left?</string>
+    <string name="assistant_voice_mode">Voice input</string>
 </resources>
