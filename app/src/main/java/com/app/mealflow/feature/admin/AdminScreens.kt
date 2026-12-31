@@ -183,7 +183,7 @@ fun AdminEmployeesScreen(container: AppContainer, onBack: () -> Unit, onOpenEmpl
                     SectionCard(Modifier.clickable { onOpenEmployee(e.id) }) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(e.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(numberText(e.fullName), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Text(e.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (!e.active) StatusChip(stringResource(R.string.inactive), MaterialTheme.colorScheme.error)
@@ -301,7 +301,7 @@ fun AdminEmployeeDetailScreen(container: AppContainer, employeeId: String, onBac
         LazyColumn(Modifier.padding(padding), contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 SectionCard {
-                    Text(employee?.fullName.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(numberText(employee?.fullName.orEmpty()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(employee?.email.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (!departmentName.isNullOrBlank()) Text(stringResource(R.string.admin_department) + ": " + departmentName, style = MaterialTheme.typography.bodyMedium)
                     if (employee?.active == false) StatusChip(stringResource(R.string.inactive), MaterialTheme.colorScheme.error)
@@ -310,14 +310,35 @@ fun AdminEmployeeDetailScreen(container: AppContainer, employeeId: String, onBac
             item {
                 StateContent(wallet) { w ->
                     SectionCard {
+                        // The balance is the whole account, so the card shows the sum it comes from: spending minus what
+                        // was paid. Without that, the number looks like it should equal the orders listed further down.
                         com.app.mealflow.core.ui.LabeledRow(stringResource(R.string.outstanding), w.outstanding.label(), emphasized = true)
+                        com.app.mealflow.core.ui.LabeledRow(t("Total spent", "إجمالي المصروف"), w.totalSpending.label())
+                        com.app.mealflow.core.ui.LabeledRow(t("Paid", "مدفوع"), w.amountPaid.label())
+                        com.app.mealflow.core.ui.LabeledRow(stringResource(R.string.company_subsidy), w.companyContributions.label())
                         w.remainingMonthlyAllowance?.let { com.app.mealflow.core.ui.LabeledRow(stringResource(R.string.allowance_month_left), it.label()) }
                         w.remainingDailyAllowance?.let { com.app.mealflow.core.ui.LabeledRow(stringResource(R.string.allowance_day_left), it.label()) }
-                        com.app.mealflow.core.ui.LabeledRow(stringResource(R.string.company_subsidy), w.companyContributions.label())
+                        Text(
+                            t("The balance covers everything on the account, not only the orders below.", "المستحق بيشمل كل حركات الحساب، مش الطلبات اللي تحت بس."),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
                     }
                 }
             }
-            item { SectionTitle(stringResource(R.string.admin_employee_orders)) }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle(stringResource(R.string.admin_employee_orders))
+                    val orderState by orders.state.collectAsStateWithLifecycle()
+                    val list = (orderState as? UiState.Success)?.data.orEmpty()
+                    if (list.isNotEmpty()) {
+                        Text(
+                            t("Total ", "مجموع ") + com.app.mealflow.core.ui.egp(list.sumOf { it.employeePays.amount.toDoubleOrNull() ?: 0.0 }.toString()),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             item {
                 StateContent(orders) { list ->
                     if (list.isEmpty()) EmptyView(stringResource(R.string.no_orders), Modifier.padding(24.dp))
@@ -356,7 +377,7 @@ fun AdminDepartmentDetailScreen(container: AppContainer, departmentId: String, o
                 if (mine.isEmpty()) item { EmptyView(stringResource(R.string.admin_empty_departments), Modifier.padding(24.dp)) }
                 items(mine, key = { it.id }) { e ->
                     SectionCard(Modifier.clickable { onOpenEmployee(e.id) }) {
-                        Text(e.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(numberText(e.fullName), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(e.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
