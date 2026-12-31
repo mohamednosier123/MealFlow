@@ -27,6 +27,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -625,6 +626,7 @@ fun AdminOrdersScreen(container: AppContainer, onBack: () -> Unit) {
     }
     LaunchedEffect(filter) { while (true) { delay(15_000); vm.load() } }
     val actions = rememberActions()
+    var cancelTarget by remember { mutableStateOf<com.app.mealflow.core.network.OrderDto?>(null) }
 
     ScreenScaffold(title = stringResource(R.string.admin_orders), onBack = onBack) { padding ->
         Column(Modifier.padding(padding)) {
@@ -674,6 +676,11 @@ fun AdminOrdersScreen(container: AppContainer, onBack: () -> Unit) {
                                 nextActions(o.status).forEach { (action, label) ->
                                     Button(onClick = { actions.run(onSuccess = vm::load) { container.orders.action(o.id, action) } }) { Text(stringResource(label)) }
                                 }
+                                // The restaurant can close an order it has already started preparing; it is not the
+                                // employee's cancel and it does not delete the order, it records who closed it and why.
+                                if (VENDOR_CANCEL_READY && o.status in setOf("SUBMITTED", "ACCEPTED", "PREPARING")) {
+                                    OutlinedButton(onClick = { cancelTarget = o }) { Text(t("Cancel the order", "إلغاء الطلب")) }
+                                }
                             }
                         }
                     }
@@ -681,7 +688,42 @@ fun AdminOrdersScreen(container: AppContainer, onBack: () -> Unit) {
             }
         }
     }
+    cancelTarget?.let { order ->
+        var reason by remember(order.id) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { cancelTarget = null },
+            title = { Text(t("Cancel this order", "إلغاء الطلب ده")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        t("The reason is recorded with the order, and the allowance, the deferred amount and the cash are unwound. The order stays in the reports as cancelled.",
+                          "السبب بيتسجل مع الطلب، والبدل والآجل والكاش بيترجعوا. الطلب بيفضل في التقارير كملغي."),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedTextField(reason, { reason = it }, label = { Text(t("Reason", "السبب")) }, singleLine = false)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = reason.isNotBlank(),
+                    onClick = {
+                        actions.run(onSuccess = { cancelTarget = null; vm.load() }) {
+                            container.orders.vendorCancel(order.id, reason.trim())
+                        }
+                    },
+                ) { Text(t("Cancel the order", "إلغاء الطلب")) }
+            },
+            dismissButton = { TextButton(onClick = { cancelTarget = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
+
+/**
+ * A restaurant cancelling an order it has already started preparing. The app side is finished and calls
+ * POST /api/v1/orders/{id}/vendor-cancel with a required reason; the switch stays false until that endpoint is live, so
+ * nobody is shown a button that fails. Flipping it to true is the only change needed once the server ships it.
+ */
+private const val VENDOR_CANCEL_READY = false
 
 private fun nextActions(status: String): List<Pair<String, Int>> = when (status) {
     "SUBMITTED" -> listOf("accept" to R.string.accept, "reject" to R.string.reject)
