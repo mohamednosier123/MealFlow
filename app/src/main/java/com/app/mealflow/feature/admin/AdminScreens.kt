@@ -634,7 +634,8 @@ fun AdminOrdersScreen(container: AppContainer, onBack: () -> Unit) {
                             }
                         }
                     }
-                    items(orders, key = { it.id }) { o ->
+                    // Live work first: a kitchen should not scroll past finished orders to find the one to cook.
+                    items(orders.sortedBy { it.status in setOf("DELIVERED", "REJECTED", "CANCELLED") }, key = { it.id }) { o ->
                         SectionCard {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text(o.employeeName.ifBlank { o.vendorName }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

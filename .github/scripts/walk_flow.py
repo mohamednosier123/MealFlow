@@ -309,7 +309,7 @@ def main():
     ensure_language()
     # 1. pick a restaurant and a dish
     step("food-tab", ["الأكل", "Food"])
-    step("restaurant", ["بشندي"])
+    step("restaurant", ["بشندي", "Beshendy"])
     step("add-dish", ["إضافة", "Add"], wait=5, exact=True)
     step("open-cart", ["طلبك", "Your order"], wait=6, exact=True)
     # 2. the cart asks for the address and the time; the price and the confirm button are below them
