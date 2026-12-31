@@ -75,6 +75,10 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
     var note by rememberSaveable { mutableStateOf("") }
     // Where it goes: a note for the driver, a pin the person chose, and when they want it.
     var deliveryNote by rememberSaveable { mutableStateOf("") }
+    var deliveryBuilding by rememberSaveable { mutableStateOf("") }
+    var deliveryFloor by rememberSaveable { mutableStateOf("") }
+    var deliveryLandmark by rememberSaveable { mutableStateOf("") }
+    var deliveryAskFor by rememberSaveable { mutableStateOf("") }
     var pinLat by rememberSaveable { mutableStateOf<Double?>(null) }
     var pinLon by rememberSaveable { mutableStateOf<Double?>(null) }
     var scheduledFor by rememberSaveable { mutableStateOf<String?>(null) }
@@ -89,6 +93,15 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
     // The same key for the same cart makes a retry safe: the server returns the first order instead of charging twice.
     val idempotencyKey = remember(signature) { UUID.randomUUID().toString() }
 
+    // Everything the driver needs, in one line on the order: the building, the floor, something to look for, who to ask
+    // for, and any free note. The server keeps it with the delivery and the driver reads it.
+    val deliveryDetails = listOfNotNull(
+        deliveryBuilding.takeIf { it.isNotBlank() }?.let { t("Building", "المبنى") + ": " + it },
+        deliveryFloor.takeIf { it.isNotBlank() }?.let { t("Floor", "الدور") + ": " + it },
+        deliveryLandmark.takeIf { it.isNotBlank() }?.let { t("Landmark", "علامة مميزة") + ": " + it },
+        deliveryAskFor.takeIf { it.isNotBlank() }?.let { t("Ask for", "يسأل على") + ": " + it },
+        deliveryNote.takeIf { it.isNotBlank() },
+    ).joinToString(" · ")
     ScreenScaffold(title = stringResource(R.string.cart_title), onBack = onBack) { padding ->
         if (cart.lines.isEmpty() || cart.vendor == null) {
             Column(Modifier.padding(padding)) {
@@ -110,6 +123,10 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
                 item { FormField(note, { note = it }, stringResource(R.string.note_hint), singleLine = false) }
                 item { DeliveryBlock(
                     note = deliveryNote, onNote = { deliveryNote = it },
+                    building = deliveryBuilding, onBuilding = { deliveryBuilding = it },
+                    floor = deliveryFloor, onFloor = { deliveryFloor = it },
+                    landmark = deliveryLandmark, onLandmark = { deliveryLandmark = it },
+                    askFor = deliveryAskFor, onAskFor = { deliveryAskFor = it },
                     lat = pinLat, lon = pinLon, onPin = { la, lo -> pinLat = la; pinLon = lo },
                     scheduledFor = scheduledFor, onScheduled = { scheduledFor = it },
                 ) }
@@ -161,7 +178,7 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
                             placing = true
                             actions.run(onSuccess = { placing = false }) {
                                 try {
-                                    val order = container.orders.place(cart, note, idempotencyKey, deliveryNote, pinLat, pinLon, scheduledFor)
+                                    val order = container.orders.place(cart, note, idempotencyKey, deliveryDetails.ifBlank { null }, pinLat, pinLon, scheduledFor)
                                     // The order exists first; the payment request is attached to it straight away so the
                                     // person never has to go back to the order to say how they will pay. If this fails the
                                     // order still stands and the order screen can still take the payment. On account nothing
@@ -178,13 +195,13 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
                                     toast(placedText)
                                     onPlaced(order.id)
                                 } catch (e: java.io.IOException) {
-                                    container.offlineOrders.enqueue(container.orders.offlineRequest(cart, note, deliveryNote, pinLat, pinLon, scheduledFor), idempotencyKey)
+                                    container.offlineOrders.enqueue(container.orders.offlineRequest(cart, note, deliveryDetails.ifBlank { null }, pinLat, pinLon, scheduledFor), idempotencyKey)
                                     container.cart.clear()
                                     com.app.mealflow.core.data.OfflineOrderQueue.schedule(context = context)
                                     toast(tx("Order saved and will sync when internet is available", "الأوردر اتحفظ وهيتزامن أول ما النت يرجع"))
                                 } catch (e: retrofit2.HttpException) {
                                     if (e.code() == 408 || e.code() == 429 || e.code() >= 500) {
-                                        container.offlineOrders.enqueue(container.orders.offlineRequest(cart, note, deliveryNote, pinLat, pinLon, scheduledFor), idempotencyKey)
+                                        container.offlineOrders.enqueue(container.orders.offlineRequest(cart, note, deliveryDetails.ifBlank { null }, pinLat, pinLon, scheduledFor), idempotencyKey)
                                         container.cart.clear()
                                         com.app.mealflow.core.data.OfflineOrderQueue.schedule(context = context)
                                         toast(tx("Order saved and will sync when the service is available", "الأوردر اتحفظ وهيتزامن أول ما الخدمة ترجع"))
@@ -272,6 +289,14 @@ private fun QuoteCard(q: OrderQuoteDto) {
 private fun DeliveryBlock(
     note: String,
     onNote: (String) -> Unit,
+    building: String,
+    onBuilding: (String) -> Unit,
+    floor: String,
+    onFloor: (String) -> Unit,
+    landmark: String,
+    onLandmark: (String) -> Unit,
+    askFor: String,
+    onAskFor: (String) -> Unit,
     lat: Double?,
     lon: Double?,
     onPin: (Double, Double) -> Unit,
@@ -280,8 +305,15 @@ private fun DeliveryBlock(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var denied by rememberSaveable { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     SectionCard {
         Text(stringResource(R.string.delivery_where), style = MaterialTheme.typography.titleSmall)
+        // The driver has to find one door in a city: the building, the floor and something to look for, plus the name
+        // to ask for at the gate. All of it rides on the order, so it arrives with the delivery.
+        FormField(building, onBuilding, stringResource(R.string.delivery_building))
+        FormField(floor, onFloor, stringResource(R.string.delivery_floor))
+        FormField(landmark, onLandmark, stringResource(R.string.delivery_landmark))
+        FormField(askFor, onAskFor, stringResource(R.string.delivery_ask_for))
         FormField(note, onNote, stringResource(R.string.delivery_note_hint))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             androidx.compose.material3.OutlinedButton(onClick = {
@@ -290,8 +322,10 @@ private fun DeliveryBlock(
                     .getOrNull() ?: runCatching { lm.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER) }.getOrNull()
                 if (fix != null) onPin(fix.latitude, fix.longitude) else denied = true
             }) { Text(stringResource(R.string.use_my_location)) }
+            androidx.compose.material3.OutlinedButton(onClick = { picking = true }) { Text(stringResource(R.string.delivery_pick_map)) }
             if (lat != null && lon != null) Text(stringResource(R.string.pin_set), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
+        if (picking) LocationPickerDialog(lat, lon, onPick = { la, lo -> onPin(la, lo); picking = false }, onDismiss = { picking = false })
         if (denied) Text(stringResource(R.string.no_location_fix), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         Text(stringResource(R.string.delivery_when), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         // Booking is for today only: the chips are the next few clock times that still fall on today's date. When the

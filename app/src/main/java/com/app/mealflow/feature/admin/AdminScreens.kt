@@ -104,9 +104,7 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
     val tiles = buildList {
         if (session.isCompanyAdmin) {
             add(R.string.admin_employees to Routes.AdminEmployees)
-            add(R.string.admin_delivery_location to Routes.AdminDeliveryLocation)
             add(R.string.admin_departments to Routes.AdminDepartments)
-            add(R.string.admin_policies to Routes.AdminPolicies)
             add(R.string.admin_allowance to Routes.AdminAllowance)
             add(R.string.admin_reports to Routes.AdminReports)
             add(R.string.admin_audit to Routes.AdminAudit)
@@ -264,82 +262,70 @@ fun AdminDepartmentsScreen(container: AppContainer, onBack: () -> Unit) {
     }
 }
 
-// ------------------------------------------------------------------ policies and allowance
+// ------------------------------------------------------------------ company allowance
 
-@Composable
-fun AdminPoliciesScreen(container: AppContainer, onBack: () -> Unit) {
-    val vm = rememberLoader("admin-policies") { container.admin.policies() }
-    var showAdd by remember { mutableStateOf(false) }
-    val actions = rememberActions()
-    val toast = toastOf()
-    val savedText = stringResource(R.string.saved)
-
-    ScreenScaffold(title = stringResource(R.string.admin_policies), onBack = onBack, actions = { AddAction { showAdd = true } }) { padding ->
-        StateContent(vm, Modifier.padding(padding)) { list ->
-            LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(list, key = { it.id }) { p ->
-                    SectionCard {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(p.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            if (!p.active) StatusChip(stringResource(R.string.inactive), MaterialTheme.colorScheme.error)
-                        }
-                        val kind = stringResource(when (p.kind) {
-                            "PERCENTAGE" -> R.string.policy_kind_percentage
-                            "FIXED_AMOUNT" -> R.string.policy_kind_fixed
-                            else -> R.string.policy_kind_delivery
-                        })
-                        Text("$kind: ${p.value.toString().removeSuffix(".0")}${if (p.kind == "FIXED_AMOUNT") "" else "%"}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (p.active) {
-                            TextButton(onClick = { actions.run(onSuccess = vm::load) { container.admin.deactivatePolicy(p.id) } }) { Text(stringResource(R.string.deactivate)) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    if (showAdd) {
-        var name by rememberSaveable { mutableStateOf("") }
-        var kind by rememberSaveable { mutableStateOf("PERCENTAGE") }
-        var value by rememberSaveable { mutableStateOf("") }
-        FormDialog(stringResource(R.string.admin_policies), stringResource(R.string.create), name.isNotBlank() && (value.toDoubleOrNull() ?: 0.0) > 0.0, { showAdd = false }, {
-            actions.run(onSuccess = { showAdd = false; toast(savedText); vm.load() }) { container.admin.createPolicy(CreatePolicyRequest(name.trim(), "COMPANY", kind, value.toDouble())) }
-        }) {
-            FormField(name, { name = it }, stringResource(R.string.policy_name))
-            FilterChip(selected = kind == "PERCENTAGE", onClick = { kind = "PERCENTAGE" }, label = { Text(stringResource(R.string.policy_kind_percentage)) })
-            FilterChip(selected = kind == "FIXED_AMOUNT", onClick = { kind = "FIXED_AMOUNT" }, label = { Text(stringResource(R.string.policy_kind_fixed)) })
-            FilterChip(selected = kind == "DELIVERY_FEE_PERCENTAGE", onClick = { kind = "DELIVERY_FEE_PERCENTAGE" }, label = { Text(stringResource(R.string.policy_kind_delivery)) })
-            FormField(value, { value = it }, stringResource(R.string.policy_value), keyboard = KeyboardType.Decimal)
-        }
-    }
-}
-
+/**
+ * One screen for what the company contributes: the share of the food, the share of the delivery, and the caps. It used
+ * to be two screens ("subsidy policies" and "company allowance") that described the same money twice, which is where the
+ * confusion came from. The percentages are policies on the server, so changing one replaces the old policy.
+ */
 @Composable
 fun AdminAllowanceScreen(container: AppContainer, onBack: () -> Unit) {
-    var monthly by rememberSaveable { mutableStateOf("") }
-    var daily by rememberSaveable { mutableStateOf("") }
-    var perOrder by rememberSaveable { mutableStateOf("") }
+    val vm = rememberLoader("admin-allowance") { container.admin.policies() }
     val actions = rememberActions()
     val toast = toastOf()
     val savedText = stringResource(R.string.saved)
 
     ScreenScaffold(title = stringResource(R.string.admin_allowance), onBack = onBack) { padding ->
-        Column(Modifier.padding(padding)) {
-            FormColumn {
-                Text(stringResource(R.string.allowance_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                FormField(monthly, { monthly = it }, stringResource(R.string.allowance_monthly), keyboard = KeyboardType.Decimal)
-                FormField(daily, { daily = it }, stringResource(R.string.allowance_daily), keyboard = KeyboardType.Decimal)
-                FormField(perOrder, { perOrder = it }, stringResource(R.string.allowance_per_order), keyboard = KeyboardType.Decimal)
-                Button(
-                    onClick = {
-                        actions.run(onSuccess = { toast(savedText) }) {
-                            container.admin.setCompanyAllowance(AllowanceRequest(monthly.toDoubleOrNull(), daily.toDoubleOrNull(), perOrder.toDoubleOrNull()))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(stringResource(R.string.save)) }
+        StateContent(vm, Modifier.padding(padding)) { policies ->
+            val food = policies.firstOrNull { it.active && it.kind == "PERCENTAGE" }
+            val delivery = policies.firstOrNull { it.active && it.kind == "DELIVERY_FEE_PERCENTAGE" }
+            var foodPct by rememberSaveable(food?.id) { mutableStateOf(plainPercent(food?.value)) }
+            var deliveryPct by rememberSaveable(delivery?.id) { mutableStateOf(plainPercent(delivery?.value)) }
+            var daily by rememberSaveable { mutableStateOf("") }
+            var monthly by rememberSaveable { mutableStateOf("") }
+            var perOrder by rememberSaveable { mutableStateOf("") }
+            Column(Modifier.padding(padding)) {
+                FormColumn {
+                    Text(stringResource(R.string.allowance_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FormField(foodPct, { foodPct = it }, t("Food percentage", "نسبة الأكل"), keyboard = KeyboardType.Decimal, placeholder = "20")
+                    FormField(deliveryPct, { deliveryPct = it }, t("Delivery percentage", "نسبة التوصيل"), keyboard = KeyboardType.Decimal, placeholder = "50")
+                    FormField(daily, { daily = it }, t("Daily cap", "السقف اليومي"), keyboard = KeyboardType.Decimal)
+                    FormField(monthly, { monthly = it }, t("Monthly cap", "السقف الشهري"), keyboard = KeyboardType.Decimal)
+                    FormField(perOrder, { perOrder = it }, stringResource(R.string.allowance_per_order), keyboard = KeyboardType.Decimal)
+                    Button(
+                        onClick = {
+                            actions.run(onSuccess = { toast(savedText); vm.load() }) {
+                                // The server has no update for a policy: a new one goes in first, then the old one is
+                                // switched off, so there is never a moment with no policy at all.
+                                val newFood = foodPct.toDoubleOrNull()
+                                if (newFood != null && newFood != food?.value) {
+                                    container.admin.createPolicy(CreatePolicyRequest(food?.name ?: "Company pays ${plainPercent(newFood)}% of meals", "COMPANY", "PERCENTAGE", newFood))
+                                    food?.let { container.admin.deactivatePolicy(it.id) }
+                                }
+                                val newDelivery = deliveryPct.toDoubleOrNull()
+                                if (newDelivery != null && newDelivery != delivery?.value) {
+                                    container.admin.createPolicy(CreatePolicyRequest(delivery?.name ?: "Company pays ${plainPercent(newDelivery)}% of delivery", "COMPANY", "DELIVERY_FEE_PERCENTAGE", newDelivery))
+                                    delivery?.let { container.admin.deactivatePolicy(it.id) }
+                                }
+                                container.admin.setCompanyAllowance(
+                                    AllowanceRequest(monthly.toDoubleOrNull(), daily.toDoubleOrNull(), perOrder.toDoubleOrNull()),
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.save)) }
+                }
             }
         }
     }
+}
+
+/** 20.0 reads as 20 in a field a person types into. */
+private fun plainPercent(value: Double?): String = when {
+    value == null -> ""
+    value % 1.0 == 0.0 -> value.toInt().toString()
+    else -> value.toString()
 }
 
 // ------------------------------------------------------------------ vendors and menus
@@ -962,7 +948,7 @@ fun ItemSubsidySection(
             "COMPANY" -> t("The employee pays nothing for this item.", "الموظف مش هيدفع حاجة في الصنف ده.")
             "EMPLOYEE" -> t("The employee pays for this item in full.", "الموظف هيدفع الصنف ده كامل.")
             "PARTIAL" -> t("The company pays the share above, the employee pays the rest.", "الشركة بتدفع النسبة اللي فوق، والموظف بيدفع الباقي.")
-            else -> t("The company's subsidy policies decide, as they do for every other item.", "سياسات دعم الشركة هي اللي بتحدد، زي باقي الأصناف.")
+            else -> t("The company allowance decides, as it does for every other item.", "بدل الشركة هو اللي بيحدد، زي باقي الأصناف.")
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -58,7 +58,6 @@ object Routes {
 
     const val AdminEmployees = "admin/employees"
     const val AdminDepartments = "admin/departments"
-    const val AdminPolicies = "admin/policies"
     const val AdminAllowance = "admin/allowance"
     const val AdminCatalog = "admin/catalog"
     const val AdminMenu = "admin/menu/{vendorId}"
@@ -69,7 +68,6 @@ object Routes {
     const val AdminBuffets = "admin/buffets"
     const val AdminDeliveries = "admin/deliveries"
     const val AdminPayments = "admin/payments"
-    const val AdminDeliveryLocation = "admin/delivery-location"
     const val AdminVendorSettlements = "admin/vendor-settlements"
     const val AdminAudit = "admin/audit"
     const val AdminReports = "admin/reports"
