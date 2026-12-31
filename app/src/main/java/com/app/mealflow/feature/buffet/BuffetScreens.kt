@@ -72,7 +72,7 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
                         open.forEach { s ->
                             SectionCard(Modifier.clickable { onOpenSession(s.id) }) {
                                 Text(localized(s.name, s.nameEn, s.name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                s.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                                localized(s.description, s.descriptionEn, s.description)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                                 Text("${formatInstant(s.startsAt)} – ${formatInstant(s.endsAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(t("capacity ${s.capacity}", "السعة ${s.capacity}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
@@ -121,7 +121,7 @@ fun BuffetSessionScreen(sessionId: String, container: AppContainer, onBack: () -
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(localized(item.name, item.nameEn, item.name), style = MaterialTheme.typography.titleMedium)
-                                    item.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                    localized(item.description, item.descriptionEn, item.description)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                                     Text(t("${money(item.price.toString())} EGP · left ${item.quantity}", "${money(item.price.toString())} ج.م · متبقي ${item.quantity}"),
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }

@@ -363,6 +363,7 @@ data class StockDto(
 
 @Serializable data class BuffetSessionDto(
     val id: String, val vendorId: String, val name: String, val nameEn: String? = null, val description: String? = null,
+    val descriptionEn: String? = null,
     val startsAt: String, val endsAt: String, val capacity: Int, val status: String
 )
 @Serializable data class CreateBuffetRequest(
@@ -371,6 +372,7 @@ data class StockDto(
 )
 @Serializable data class BuffetItemDto(
     val id: String, val sessionId: String, val name: String, val nameEn: String? = null, val description: String? = null,
+    val descriptionEn: String? = null,
     val price: Double, val quantity: Int, val active: Boolean,val stockItemId: String? = null,val perPersonQuantity: Double? = null
 )
 @Serializable data class CreateBuffetItemRequest(val name: String, val description: String? = null, val price: Double, val quantity: Int,
