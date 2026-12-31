@@ -465,4 +465,17 @@
     <string name="assistant_example_2">Order me a coffee</string>
     <string name="assistant_example_3">How much of my allowance is left?</string>
     <string name="assistant_voice_mode">Voice input</string>
+    <string name="state_error_body">No connection to the server. Try again.</string>
+    <string name="item_sold_out">Sold out</string>
+    <string name="try_again">Try again</string>
+    <string name="open_now">Open</string>
+    <string name="closed_now">Closed</string>
+    <string name="restaurants_empty_title">No restaurants available right now</string>
+    <string name="restaurants_empty_body">Your office restaurants are not taking orders at this time. Try again in a bit, or call the admin.</string>
+    <string name="restaurants_error_title">We cannot get the restaurants</string>
+    <string name="search_restaurant_hint">Search for a restaurant...</string>
+    <string name="menu_closed_title">Restaurant is closed right now</string>
+    <string name="menu_closed_body">You can look at the menu, but you cannot order.</string>
+    <string name="order_again">Order again</string>
+    <string name="price_egp">%1$s EGP</string>
 </resources>

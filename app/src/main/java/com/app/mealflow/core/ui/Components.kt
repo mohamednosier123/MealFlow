@@ -1,5 +1,6 @@
 package com.app.mealflow.core.ui
 
+import androidx.compose.foundation.background
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
@@ -83,6 +86,7 @@ fun ScreenScaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
+            Column(Modifier.background(MaterialTheme.colorScheme.background)) {
             TopAppBar(
                 scrollBehavior = scroll,
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
@@ -100,6 +104,8 @@ fun ScreenScaffold(
                 },
                 actions = { actions() },
             )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
         },
         bottomBar = bottomBar,
         // The scaffold's padding (under the top bar, above the bottom bar) is applied here once for every screen. Screens receive zero padding,
@@ -113,7 +119,7 @@ fun ScreenScaffold(
 fun <T> StateContent(vm: LoadViewModel<T>, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     when (val s = state) {
-        UiState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        UiState.Loading -> SkeletonList(3, modifier)
         is UiState.Error -> ErrorView(s.error.userMessage(LocalContext.current), onRetry = vm::load, modifier = modifier)
         is UiState.Success -> content(s.data)
     }
@@ -128,20 +134,25 @@ val LocalSessionEscape = androidx.compose.runtime.staticCompositionLocalOf<(() -
 @Composable
 fun ErrorView(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val escape = LocalSessionEscape.current
-    Column(modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        StatePanel(
+            icon = Icons.Default.CloudOff,
+            title = message,
+            body = stringResource(R.string.state_error_body),
+            actionText = stringResource(R.string.retry),
+            onAction = onRetry,
+            tone = MaterialTheme.colorScheme.error,
+        )
         if (escape != null) {
-            androidx.compose.material3.TextButton(onClick = escape) { Text(stringResource(R.string.err_logout_change_server)) }
+            androidx.compose.material3.TextButton(onClick = escape, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.err_logout_change_server)) }
         }
     }
 }
 
 @Composable
-fun EmptyView(message: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+fun EmptyView(message: String, modifier: Modifier = Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Outlined.Inbox) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        StatePanel(icon = icon, title = message)
     }
 }
 

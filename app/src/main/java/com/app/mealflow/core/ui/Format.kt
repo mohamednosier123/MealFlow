@@ -13,6 +13,19 @@ import java.time.format.FormatStyle
 private val LATIN = java.util.Locale.forLanguageTag("en")
 
 /**
+ * The approved design prints Egyptian Arabic-Indic digits (٦٠ ج.م, ٢:٣٠), so on an Arabic screen every number the
+ * app prints goes through here. One switch: flip ARABIC_INDIC to false and the whole app prints Latin digits again.
+ */
+private const val ARABIC_INDIC = true
+
+private fun digits(text: String): String {
+    if (!ARABIC_INDIC || !languageIsArabic()) return text
+    val out = StringBuilder(text.length)
+    for (c in text) out.append(if (c in '0'..'9') ('\u0660' + (c - '0')) else c)
+    return out.toString()
+}
+
+/**
  * A fixed date-time pattern rather than a localized one: the same shape in both languages, and the month name in the
  * language the app is running in. Digits stay Latin either way, so an Arabic screen reads "4 يناير 2027, 14:05".
  */
@@ -26,23 +39,29 @@ private fun pattern(format: String): DateTimeFormatter {
 /** ISO instant from the server, shown in the device time zone with Latin digits. */
 fun formatInstant(iso: String): String = try {
     // isolated, so an Arabic line cannot reorder the day, the month and the hour around it
-    bidi(pattern("d MMM yyyy, HH:mm").withZone(ZoneId.systemDefault()).format(Instant.parse(iso)))
+    bidi(digits(pattern("d MMM yyyy, HH:mm").withZone(ZoneId.systemDefault()).format(Instant.parse(iso))))
 } catch (e: Exception) {
-    bidi(iso.take(16).replace('T', ' '))
+    bidi(digits(iso.take(16).replace('T', ' ')))
 }
 
 /** A day on its own, for dates without a time: "4 يناير 2027". */
-fun formatDay(date: java.time.LocalDate): String = bidi(pattern("d MMMM yyyy").format(date))
+fun formatDay(date: java.time.LocalDate): String = bidi(digits(pattern("d MMMM yyyy").format(date)))
 
 /** A whole number with Latin digits, whatever the interface language is. */
-fun latin(value: Long): String = String.format(LATIN, "%d", value)
-fun latin(value: Int): String = String.format(LATIN, "%d", value)
+fun latin(value: Long): String = digits(String.format(LATIN, "%d", value))
+fun latin(value: Int): String = digits(String.format(LATIN, "%d", value))
 
 /** Money as people read it: two decimals, Latin digits. The server sends four; nobody wants to see them. */
-fun money(amount: String): String = try {
+fun money(amount: String): String = digits(try {
     java.math.BigDecimal(amount.trim()).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
 } catch (e: Exception) {
     amount
+})
+
+/** Money the way the design prints it: no trailing zeros, so 60.00 reads ٦٠ and 95.50 stays ٩٥٫٥٠. */
+fun moneyShort(amount: String): String {
+    val full = money(amount)
+    return if (full.endsWith(".00")) full.dropLast(3) else full
 }
 
 /** Marks a mixed string so the bidi algorithm keeps its pieces in the order they were written. */
@@ -50,9 +69,12 @@ fun bidi(text: String): String = "\u2068" + text + "\u2069"
 
 private val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 
+/** A clock time today, in the reader's digits: "١:٣٠ م". Used by the delivery-time chips. */
+fun clockOf(instant: Instant): String = digits(DateTimeFormatter.ofPattern("h:mm a", if (languageIsArabic()) ARABIC else LATIN).withZone(ZoneId.systemDefault()).format(instant))
+
 /** Just the time of day, for chat bubbles. */
-fun formatTime(iso: String): String = try {
+fun formatTime(iso: String): String = digits(try {
     timeFormatter.withZone(ZoneId.systemDefault()).format(Instant.parse(iso))
 } catch (e: Exception) {
     iso.take(16).takeLast(5)
-}
+})

@@ -456,4 +456,17 @@
     <string name="assistant_example_2">اطلب لي قهوة</string>
     <string name="assistant_example_3">فاضل من بدلي كام؟</string>
     <string name="assistant_voice_mode">إدخال الصوت</string>
+    <string name="state_error_body">النت فصل في النص، مفيش حاجة اتضاعت. جرّب تاني.</string>
+    <string name="item_sold_out">خلص</string>
+    <string name="try_again">جرّب تاني</string>
+    <string name="open_now">مفتوح</string>
+    <string name="closed_now">مقفول</string>
+    <string name="restaurants_empty_title">مفيش مطاعم متاحة دلوقتي</string>
+    <string name="restaurants_empty_body">مطاعم مكتبك مش فاتحة للطلب في الوقت ده. جرّب تاني بعد شوية، أو كلّم الأدمن.</string>
+    <string name="restaurants_error_title">مش عارفين نجيب المطاعم</string>
+    <string name="search_restaurant_hint">دور على مطعم...</string>
+    <string name="menu_closed_title">المطعم مقفول دلوقتي</string>
+    <string name="menu_closed_body">تقدر تبص على المنيو، بس مش هتقدر تطلب.</string>
+    <string name="order_again">اطلب تاني</string>
+    <string name="price_egp">%1$s ج.م</string>
 </resources>
