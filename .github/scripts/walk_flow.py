@@ -329,6 +329,8 @@ def main():
         step("vendor-prepare", ["قيد التحضير", "ابدأ التحضير", "Start preparing", "تحضير"], wait=10, exact=True)
         print("VENDOR AFTER PREPARE:", screen_texts(), flush=True)
         # hand the order to a driver, then follow it there
+        adb("shell", "input", "keyevent", "4")   # the incoming orders list is a pushed screen; go back to the hub
+        time.sleep(3)
         tap_nav(["الإدارة", "Admin"], wait=6)
         step("vendor-assign-door", ["تعيين التوصيلات", "Assign deliveries"], wait=8)
         print("ASSIGN SCREEN:", screen_texts(), flush=True)
