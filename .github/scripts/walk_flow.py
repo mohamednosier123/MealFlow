@@ -338,8 +338,11 @@ def main():
         print("VENDOR ORDER DETAIL:", screen_texts(), flush=True)
         step("vendor-accept", ["قبول", "اقبل", "Accept"], wait=10, exact=True)
         print("VENDOR AFTER ACCEPT:", screen_texts(), flush=True)
-        step("vendor-prepare", ["قيد التحضير", "ابدأ التحضير", "Start preparing", "تحضير"], wait=10, exact=True)
+        # The action buttons, not the status chips: "بدء التحضير" moves the order, "قيد التحضير" is only a filter.
+        step("vendor-prepare", ["بدء التحضير", "Start preparing"], wait=10, exact=True)
         print("VENDOR AFTER PREPARE:", screen_texts(), flush=True)
+        step("vendor-ready", ["جاهز", "Ready", "Mark ready"], wait=10, exact=True)
+        print("VENDOR AFTER READY:", screen_texts(), flush=True)
         # hand the order to a driver, then follow it there
         adb("shell", "input", "keyevent", "4")   # the incoming orders list is a pushed screen; go back to the hub
         time.sleep(3)

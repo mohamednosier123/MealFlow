@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      # One at a time: both passes use the same demo company, so parallel runs steal each other's orders.
+      max-parallel: 1
       matrix:
         lang: [ar, en]
     steps:
