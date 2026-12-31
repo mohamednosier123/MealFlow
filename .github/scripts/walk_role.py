@@ -275,7 +275,7 @@ def tabs():
     """The bottom tab bar, left to right: whatever this role is allowed to see."""
     found = {}
     for n in nodes():
-        if n["y"] < 520:
+        if n["y"] < 600:   # the tab bar is the bottom strip; anything higher is page content
             continue
         t = n["text"].strip()
         if t and t not in found:
@@ -283,6 +283,7 @@ def tabs():
     return [found[k] for k in sorted(found, key=lambda k: found[k]["x"])]
 
 def walk_tabs(tag):
+    tap_nav(["الرئيسية", "Home"], wait=5)
     shot(f"{tag}-home")
     print(f"{tag.upper()} HOME:", screen_texts()[:12], flush=True)
     names = [t["text"] for t in tabs()]
