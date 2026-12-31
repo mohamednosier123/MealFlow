@@ -109,6 +109,9 @@ internal fun StatementRow(row: OrderStatementRowDto) {
     // The company's allowance arrives as its own line in the same list, so it reads as part of the statement and not as
     // an order the employee placed.
     if (row.type == "COMPANY_SUBSIDY_EXPENSE" || row.type == "ALLOWANCE_APPLIED") { SubsidyExpenseRow(row); return }
+    // A line the server labels with a type is not an order, even when this build has never seen that type: it gets its
+    // own card with a translated frame, so it can never show up as an order of zero pounds.
+    if (!row.type.isNullOrBlank()) { TypedLineRow(row); return }
     Surface(
         Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -131,7 +134,7 @@ internal fun StatementRow(row: OrderStatementRowDto) {
             BillRow(t("You paid", "دفعت"), stringResource(R.string.price_egp, moneyShort(row.employeePays.amount)), emphasized = true)
             row.paymentMethod?.takeIf { it.isNotBlank() }?.let { method ->
                 Text(
-                    t("Paid by ", "طريقة الدفع ") + com.app.mealflow.core.ui.paymentMethodLabel(method) +
+                    t("Payment: ", "طريقة الدفع: ") + com.app.mealflow.core.ui.paymentMethodLabel(method) +
                         " · " + com.app.mealflow.core.ui.paymentStateLabel(row.paymentStatus),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth(),
@@ -158,6 +161,37 @@ private fun SubsidyExpenseRow(row: OrderStatementRowDto) {
                 )
                 Text(
                     stringResource(R.string.price_egp, moneyShort(row.companySubsidy.amount)),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 10.dp),
+                )
+            }
+            val under = listOf(row.vendorName, if (row.createdAt.isNotBlank()) formatInstant(row.createdAt) else "")
+                .filter { it.isNotBlank() }.joinToString(" · ")
+            if (under.isNotBlank()) {
+                Text(under, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/** A statement line that carries a type this build has no wording for: named as words, never as a zero-value order. */
+@Composable
+private fun TypedLineRow(row: OrderStatementRowDto) {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    com.app.mealflow.core.ui.unknownCodeLabel(row.type), Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End,
+                )
+                val shown = if (row.companySubsidy.amount.toDoubleOrNull()?.let { it != 0.0 } == true) row.companySubsidy else row.employeePays
+                Text(
+                    stringResource(R.string.price_egp, moneyShort(shown.amount)),
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(start = 10.dp),
                 )
