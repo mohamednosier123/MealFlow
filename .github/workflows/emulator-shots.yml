@@ -34,6 +34,8 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
             python3 .github/scripts/walk.py
+            adb shell pm clear com.app.mealflow || true
+            python3 .github/scripts/walk_admin.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
