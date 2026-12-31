@@ -120,7 +120,7 @@ fun <T> StateContent(vm: LoadViewModel<T>, modifier: Modifier = Modifier, conten
     val state by vm.state.collectAsStateWithLifecycle()
     when (val s = state) {
         UiState.Loading -> SkeletonList(3, modifier)
-        is UiState.Error -> ErrorView(s.error.userMessage(LocalContext.current), onRetry = vm::load, modifier = modifier)
+        is UiState.Error -> ErrorView(s.error.userMessage(LocalContext.current), onRetry = vm::load, modifier = modifier, network = s.error.isNetworkProblem())
         is UiState.Success -> content(s.data)
     }
 }
@@ -131,14 +131,28 @@ fun <T> StateContent(vm: LoadViewModel<T>, modifier: Modifier = Modifier, conten
  */
 val LocalSessionEscape = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit)?> { null }
 
+/**
+ * True only when the phone really could not reach the server. A 500 or a 503 is the server answering, and telling
+ * somebody "your connection dropped" then sends them to fix the wrong thing.
+ */
+fun Throwable.isNetworkProblem(): Boolean {
+    var cause: Throwable? = this
+    while (cause != null) {
+        if (cause is java.io.IOException) return true
+        cause = cause.cause
+    }
+    return false
+}
+
 @Composable
-fun ErrorView(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun ErrorView(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier, network: Boolean = false) {
     val escape = LocalSessionEscape.current
     Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
         StatePanel(
             icon = Icons.Default.CloudOff,
             title = message,
-            body = stringResource(R.string.state_error_body),
+            // The connection line belongs under a connection problem only: everywhere else it is a guess printed as fact.
+            body = if (network) stringResource(R.string.state_error_body) else null,
             actionText = stringResource(R.string.retry),
             onAction = onRetry,
             tone = MaterialTheme.colorScheme.error,
