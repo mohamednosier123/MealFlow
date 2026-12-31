@@ -20,6 +20,17 @@ class WalkEmployeeTest : WalkBase() {
 
     @Test fun restaurants() { seed("employee"); render("employee-restaurants", waitMs = 25000) { RestaurantsScreen(AppContainer(context()), {}, {}) } }
 
+    /** Home opens on the order that is still on its way, not on the menu. */
+    @Test fun home() {
+        seed("employee")
+        render("employee-home", waitMs = 22000) {
+            com.app.mealflow.feature.home.HomeScreen(
+                AppContainer(context()), session("employee"), {}, {}, {},
+                onOpenOrder = {}, onOpenNotifications = {},
+            )
+        }
+    }
+
     @Test fun orders() { seed("employee"); render("employee-orders") { OrdersScreen(AppContainer(context()), {}, {}, {}) } }
 
     @Test fun wallet() { seed("employee"); render("employee-wallet") { WalletScreen(AppContainer(context()), {}) } }

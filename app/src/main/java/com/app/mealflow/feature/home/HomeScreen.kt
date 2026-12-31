@@ -45,6 +45,9 @@ import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.label
 import com.app.mealflow.core.ui.rememberLoader
 import com.app.mealflow.feature.orders.OrderRow
+import com.app.mealflow.feature.orders.statusLabel
+import com.app.mealflow.core.network.OrderDto
+import com.app.mealflow.core.ui.formatInstant
 import com.app.mealflow.core.ui.t
 
 @Composable
@@ -100,6 +103,9 @@ fun HomeScreen(
                     val allowance = data.wallet?.monthlyAllowance?.amount?.toDoubleOrNull() ?: 0.0
                     val canOrder = !worksHere || allowance > 0.0
                     if (data.wallet != null && canOrder) data.wallet.let { w -> item { WalletSummary(w, onOpenWallet) } }
+                    // An order still on its way is the first thing on this screen, above everything else: the person
+                    // came to see where their food is, not to browse the menu again.
+                    openOrder(data.recentOrders)?.let { order -> item { OpenOrderCard(order, onOpenOrder) } }
                     if (canOrder) {
                         // One obvious action, then the three side doors as a smaller row: a first-timer should not have
                         // to choose between four buttons that all look equally like the way in.
@@ -181,6 +187,29 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+/** The order that has not finished yet: closed ones live in the list below, not on the front of the screen. */
+private fun openOrder(orders: List<OrderDto>): OrderDto? = orders.firstOrNull {
+    it.status.trim().uppercase() !in setOf("DELIVERED", "COMPLETED", "CANCELLED", "REJECTED", "FAILED")
+}
+
+/**
+ * Where my food is: the state it is in, when it is meant to arrive, and one way to follow it. The state is the title,
+ * so the card never needs a new word for something the app already names.
+ */
+@Composable
+private fun OpenOrderCard(order: OrderDto, onOpenOrder: (String) -> Unit) {
+    HeroCard {
+        Text(statusLabel(order.status), style = MaterialTheme.typography.titleMedium)
+        Text(order.vendorName.localizedName(), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            order.scheduledFor?.let { t("Arrives ", "الوصول ") + formatInstant(it) }
+                ?: t("As soon as it is ready", "أول ما يبقى جاهز"),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Button(onClick = { onOpenOrder(order.id) }, modifier = Modifier.fillMaxWidth()) { Text(t("Follow", "تابع")) }
     }
 }
 
