@@ -270,10 +270,39 @@ fun FormField(
     singleLine: Boolean = true,
     placeholder: String? = null,
 ) {
+    // A number field reads its digits the way the screen's language writes them, while the value it holds stays Latin
+    // so every parse below it keeps working. One place, so no field can print Latin digits next to an Arabic price.
+    val numeric = keyboard == KeyboardType.Decimal || keyboard == KeyboardType.Number
     OutlinedTextField(
-        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = singleLine, shape = MaterialTheme.shapes.small,
+        value = if (numeric) numberText(value) else value,
+        onValueChange = { typed -> if (numeric) onChange(toLatinDigits(typed)) else onChange(typed) },
+        label = { Text(label) }, singleLine = singleLine, shape = MaterialTheme.shapes.small,
         placeholder = placeholder?.let { { Text(it) } },
         keyboardOptions = KeyboardOptions(keyboardType = keyboard), modifier = modifier.fillMaxWidth(),
+    )
+}
+
+/**
+ * A number field for the screens that build their own text field instead of using [FormField]: it shows the digits the
+ * screen writes and hands back Latin digits only, so a price, a quantity or a capacity is always parseable.
+ */
+@Composable
+fun NumberField(
+    value: String,
+    onChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    decimals: Boolean = true,
+) {
+    OutlinedTextField(
+        value = numberText(value),
+        onValueChange = { typed ->
+            val latin = toLatinDigits(typed)
+            onChange(latin.filter { c -> c.isDigit() || (decimals && c == '.') })
+        },
+        label = { Text(label) }, singleLine = true, shape = MaterialTheme.shapes.small,
+        keyboardOptions = KeyboardOptions(keyboardType = if (decimals) KeyboardType.Decimal else KeyboardType.Number),
+        modifier = modifier.fillMaxWidth(),
     )
 }
 

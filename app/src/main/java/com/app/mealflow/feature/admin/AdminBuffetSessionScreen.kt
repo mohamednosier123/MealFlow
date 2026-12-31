@@ -38,6 +38,7 @@ import com.app.mealflow.core.ui.toastOf
 import com.app.mealflow.core.ui.tx
 import com.app.mealflow.core.network.CreateBuffetItemRequest
 import com.app.mealflow.core.ui.UiState
+import com.app.mealflow.core.ui.NumberField
 
 /**
  * One buffet session, as the admin works on it: what is on it, how many portions, where the stock comes from, and the
@@ -105,8 +106,8 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
             item {
                 SectionCard {
                     OutlinedTextField(itemName, { itemName = it }, label = { Text(t("Dish name", "اسم الصنف")) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(itemPrice, { itemPrice = it }, label = { Text(t("Price EGP", "السعر بالجنيه")) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(quantity, { quantity = it }, label = { Text(t("Portions", "الكمية")) }, modifier = Modifier.fillMaxWidth())
+                    NumberField(itemPrice, { itemPrice = it }, t("Price EGP", "السعر بالجنيه"))
+                    NumberField(quantity, { quantity = it }, t("Portions", "الكمية"), decimals = false)
                 }
             }
             item { SectionTitle(t("Stock link (optional)", "ربط بالمخزون (اختياري)")) }
@@ -124,7 +125,7 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                             }
                         }
                         if (selectedStock.isNotBlank()) {
-                            OutlinedTextField(perPerson, { perPerson = it }, label = { Text(t("Stock quantity per attendee", "كمية المخزون للفرد")) }, modifier = Modifier.fillMaxWidth())
+                            NumberField(perPerson, { perPerson = it }, t("Stock quantity per attendee", "كمية المخزون للفرد"))
                         }
                     }
                 }

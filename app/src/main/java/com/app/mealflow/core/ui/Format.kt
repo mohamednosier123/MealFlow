@@ -93,6 +93,23 @@ fun formatTime(iso: String): String = digits(try {
 /** A number typed or sent as text, printed the way every other number on the screen is printed. */
 fun numberText(text: String): String = digits(text, decimalMark = true)
 
+/**
+ * Reads what a person typed back to Latin digits. A field on the Arabic screen shows ٢٥٫٠٠, and the code behind it
+ * still needs 25.00 to send. Without this the number silently becomes null and the save button never lights up.
+ */
+fun toLatinDigits(text: String): String {
+    if (text.isEmpty()) return text
+    val out = StringBuilder(text.length)
+    for (c in text) out.append(
+        when (c) {
+            in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+            '\u066B', '\u060C' -> '.'
+            else -> c
+        },
+    )
+    return out.toString()
+}
+
 /** Reads a number a person typed, whether the phone's keyboard gave Latin digits or Arabic-Indic ones. */
 fun parseNumber(text: String): Double? {
     val latinText = buildString {

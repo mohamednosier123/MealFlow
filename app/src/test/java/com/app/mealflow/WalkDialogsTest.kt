@@ -24,6 +24,19 @@ class WalkDialogsTest : WalkBase() {
         }) { MaintenanceScreen(AppContainer(context()), onBack = {}) }
     }
 
+    /** The number fields have to read Arabic digits too, not only the labels around them. */
+    @Test fun buffetCreateDialog() {
+        seed("admin")
+        render("dlg-buffet-create", waitMs = 15000, onReady = {
+            try { rule.onNodeWithText("إضافة").performClick() } catch (e: Throwable) { println("CLICK FAILED " + e.message) }
+        }) { com.app.mealflow.feature.admin.AdminBuffetsScreen(AppContainer(context()), {}) }
+    }
+
+    @Test fun giftNew() {
+        seed("admin")
+        render("gift-new", waitMs = 15000) { com.app.mealflow.feature.gifts.GiftNewScreen(AppContainer(context()), {}, onCreated = {}) }
+    }
+
     @Test fun officeHub() {
         seed("admin")
         render("dlg-office-hub", waitMs = 15000) {

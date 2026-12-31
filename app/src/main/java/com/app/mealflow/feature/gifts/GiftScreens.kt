@@ -269,13 +269,7 @@ private fun QuoteDialog(
                         label = { Text(supplier.name) },
                     )
                 }
-                OutlinedTextField(
-                    value = price,
-                    onValueChange = { price = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text(t("Price each (EGP)", "سعر الواحدة (جنيه)")) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                )
+                com.app.mealflow.core.ui.NumberField(price, { price = it }, t("Price each (EGP)", "سعر الواحدة (جنيه)"))
                 OutlinedTextField(
                     value = promised,
                     onValueChange = { promised = it },
@@ -411,21 +405,9 @@ fun GiftNewScreen(container: AppContainer, onBack: () -> Unit, onCreated: () -> 
         }
         OutlinedTextField(value = itemName, onValueChange = { itemName = it }, label = { Text(t("The gift", "الهدية")) }, singleLine = true)
         OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text(t("Description (optional)", "وصف (اختياري)")) })
-        OutlinedTextField(
-            value = perRecipient,
-            onValueChange = { perRecipient = it.filter { c -> c.isDigit() } },
-            label = { Text(t("How many each person gets", "كل شخص ياخد كام")) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-        )
+        com.app.mealflow.core.ui.NumberField(perRecipient, { perRecipient = it }, t("How many each person gets", "كل شخص ياخد كام"), decimals = false)
         OutlinedTextField(value = deliveryDate, onValueChange = { deliveryDate = it }, label = { Text(t("Delivery date (YYYY-MM-DD)", "ميعاد التسليم (سنة-شهر-يوم)")) }, singleLine = true)
-        OutlinedTextField(
-            value = leadDays,
-            onValueChange = { leadDays = it.filter { c -> c.isDigit() } },
-            label = { Text(t("Remind me this many days before", "فكرني قبل الميعاد بكام يوم")) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-        )
+        com.app.mealflow.core.ui.NumberField(leadDays, { leadDays = it }, t("Remind me this many days before", "فكرني قبل الميعاد بكام يوم"), decimals = false)
         Text(
             t("The whole company receives it. The office boy brings a supplier's price next, and you approve it.",
                 "كل الشركة هتستلم. الأوفيس بوي هيجيب عرض سعر من المورد وانت توافق عليه."),

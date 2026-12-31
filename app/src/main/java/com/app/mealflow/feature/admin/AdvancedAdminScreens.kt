@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.app.mealflow.R
 import com.app.mealflow.core.ui.formatInstant
 import com.app.mealflow.core.ui.t
+import com.app.mealflow.core.ui.NumberField
 
 @Composable
 fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit, onOpenSession: (String) -> Unit = {}) {
@@ -67,7 +68,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit, onOpenSessio
                 OutlinedTextField(description,{description=it},label={Text(t("Description", "الوصف"))})
                 com.app.mealflow.core.ui.DateTimeField(start,{start=it},"Start")
                 com.app.mealflow.core.ui.DateTimeField(end,{end=it},"End")
-                OutlinedTextField(capacity,{capacity=it},label={Text(t("Capacity", "السعة"))})
+                NumberField(capacity,{capacity=it},t("Capacity", "السعة"),decimals=false)
             }}, confirmButton={TextButton(enabled=vendorId.isNotBlank()&&name.isNotBlank()&&capacity.toIntOrNull()!=null,onClick={
                 actions.run(onSuccess={create=false;vm.load();toast(tx("Buffet created", "تم إنشاء البوفيه"))}) {
                     container.buffets.create(CreateBuffetRequest(vendorId,name,description.takeIf{it.isNotBlank()},start,end,capacity.toInt()))
@@ -97,10 +98,10 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit, onOpenSessio
                         }
                     }
                 }
-                if(selectedStock.isNotBlank()) OutlinedTextField(perPerson,{perPerson=it},label={Text(t("Stock quantity per attendee", "كمية المخزون للفرد"))})
+                if(selectedStock.isNotBlank()) NumberField(perPerson,{perPerson=it},t("Stock quantity per attendee", "كمية المخزون للفرد"))
                 OutlinedTextField(itemName,{itemName=it},label={Text(t("New item name", "اسم الصنف الجديد"))})
-                OutlinedTextField(itemPrice,{itemPrice=it},label={Text(t("Price EGP", "السعر بالجنيه"))})
-                OutlinedTextField(quantity,{quantity=it},label={Text(t("Quantity", "الكمية"))})
+                NumberField(itemPrice,{itemPrice=it},t("Price EGP", "السعر بالجنيه"))
+                NumberField(quantity,{quantity=it},t("Quantity", "الكمية"),decimals=false)
                 // Handing the meals over is its own job, so it gets its own door rather than living inside "add item".
                 com.app.mealflow.core.ui.SecondaryPill(t("Hand over meals", "تسليم الوجبات"), onClick = { deliveryFor = true })
             }

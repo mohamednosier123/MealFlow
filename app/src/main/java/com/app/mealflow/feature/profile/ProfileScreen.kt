@@ -102,7 +102,7 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                                             )
                                         }
                                     }
-                                    OutlinedTextField(target,{target=it.filter(Char::isDigit)},label={Text(t("Daily calorie target (optional)", "هدف السعرات اليومي (اختياري)"))},modifier=Modifier.fillMaxWidth())
+                                    com.app.mealflow.core.ui.NumberField(target,{target=it},t("Daily calorie target (optional)", "هدف السعرات اليومي (اختياري)"),decimals=false)
                                     Button(onClick={
                                         actions.run(onSuccess={foodPrefsVm.load()}) {
                                             container.nutrition.updatePreferences(FoodPreferencesRequest(
