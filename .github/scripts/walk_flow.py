@@ -298,11 +298,13 @@ def main():
     step("restaurant", ["بشندي"])
     step("add-dish", ["إضافة", "Add"], wait=5, exact=True)
     step("open-cart", ["طلبك", "Your order"], wait=6, exact=True)
-    # 2. see the price, then confirm
+    # 2. the cart asks for the address and the time; the price and the confirm button are below them
+    for _ in range(3):
+        adb("shell", "input", "swipe", "160", "480", "160", "180", "350")
+        time.sleep(1.5)
     print("CART:", screen_texts(), flush=True)
-    step("checkout", ["إتمام الطلب", "Checkout", "متابعة", "Continue", "الدفع"], wait=8, exact=True)
-    print("CHECKOUT:", screen_texts(), flush=True)
-    step("confirm", ["تأكيد الطلب", "تأكيد", "Confirm order", "Confirm", "اطلب الآن"], wait=18, exact=True)
+    shot("cart-price")
+    step("confirm", ["تأكيد الطلب", "اطلب الآن", "إرسال الطلب", "تأكيد", "Confirm order", "Place order"], wait=20, exact=True)
     print("AFTER CONFIRM:", screen_texts(), flush=True)
     shot("order-placed")
     tap_nav(["الطلبات", "Orders"], wait=6)
