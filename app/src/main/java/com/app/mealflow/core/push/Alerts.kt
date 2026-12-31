@@ -31,7 +31,7 @@ object Alerts {
             putExtra(EXTRA_TARGET_ID, targetId)
         }
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification).setColor(0xFF1F5B47.toInt())
             .setContentTitle(title).setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(context, code, open, immutable()))
@@ -58,7 +58,7 @@ object Alerts {
 
     /** A plain alert (for example "the action did not go through"). */
     fun simple(context: Context, id: Int, title: String) {
-        post(context, id, NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle(title).setAutoCancel(true).build())
+        post(context, id, NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_notification).setColor(0xFF1F5B47.toInt()).setContentTitle(title).setAutoCancel(true).build())
     }
 
     fun cancel(context: Context, id: Int) = NotificationManagerCompat.from(context).cancel(id)

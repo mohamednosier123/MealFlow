@@ -37,6 +37,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- A tap on a notification message opens the screen it is about. The server sets this action as the
+                 notification's click_action and sends targetType / targetId in the data block. -->
+            <intent-filter>
+                <action android:name="com.app.mealflow.OPEN_TARGET" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <service
@@ -58,6 +64,12 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="mealflow_orders" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_tint" />
 
         <!-- Stores the chosen language so it is applied on every Android version -->
         <service

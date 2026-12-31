@@ -34,6 +34,10 @@ class MealFlowMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
+        // A message that carries a notification is drawn by Android itself, with the app's own notification icon and
+        // sound. Drawing it here as well is what put two identical alerts on the phone, so this only handles data-only
+        // messages (the ones that need the accept / reject / reply buttons).
+        if (message.notification != null) return
         val data = message.data
         val title = data["title"] ?: message.notification?.title ?: return
         val body = data["body"] ?: message.notification?.body.orEmpty()

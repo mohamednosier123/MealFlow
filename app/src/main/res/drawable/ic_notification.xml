@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The status-bar mark for a notification: the cloche as a flat silhouette on nothing, because Android tints every
+     small icon to one colour and throws the rest away. A coloured logo here shows up as a grey square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- the knob on top -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,1.9a1.5,1.5 0,1 0,0 3a1.5,1.5 0,1 0,0 -3z" />
+    <!-- the dome -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4.8,13a7.2,7.2 0,0 1,14.4 0z" />
+    <!-- the tray it stands on -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4.4,13.6h15.2a1.4,1.4 0,0 1,0 2.8H4.4a1.4,1.4 0,0 1,0 -2.8z" />
+</vector>
