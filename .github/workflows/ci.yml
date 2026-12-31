@@ -54,3 +54,13 @@ jobs:
         with:
           name: mealflow-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      # The build people actually share: shrunk, signed with the debug key, small enough to send in a message.
+      - name: Build the release APK
+        shell: bash
+        run: ./gradlew --no-daemon :app:assembleRelease -PapiBaseUrl=${{ vars.API_BASE_URL || 'https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/' }} || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mealflow-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: warn
