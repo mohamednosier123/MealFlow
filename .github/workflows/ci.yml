@@ -57,7 +57,8 @@ jobs:
       # The build people actually share: shrunk, signed with the debug key, small enough to send in a message.
       - name: Build the release APK
         shell: bash
-        run: ./gradlew --no-daemon :app:assembleRelease -PapiBaseUrl=${{ vars.API_BASE_URL || 'https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/' }} || true
+        # R8 needs more heap than the 2 GB laptop setting in gradle.properties allows; the runner has 7 GB.
+        run: ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" :app:assembleRelease -PapiBaseUrl=${{ vars.API_BASE_URL || 'https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/' }} || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
