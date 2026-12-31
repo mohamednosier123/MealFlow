@@ -296,6 +296,9 @@ private fun MainShell(container: AppContainer, session: Session) {
             composable(Routes.AdminEmployees) { AdminEmployeesScreen(container, onBack = { nav.popBackStack() }, onOpenEmployee = { nav.navigate(Routes.adminEmployee(it)) }) }
             composable(Routes.AdminDepartments) { AdminDepartmentsScreen(container, onBack = { nav.popBackStack() }, onOpenDepartment = { nav.navigate(Routes.adminDepartment(it)) }) }
             composable(Routes.AdminAllowance) { AdminAllowanceScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.AdminBuffetSession, arguments = listOf(navArgument("sessionId") { type = NavType.StringType })) { entry ->
+                com.app.mealflow.feature.admin.AdminBuffetSessionScreen(container, entry.arguments?.getString("sessionId").orEmpty(), onBack = { nav.popBackStack() })
+            }
             composable(Routes.AdminEmployeeDetail, arguments = listOf(navArgument("employeeId") { type = NavType.StringType })) { entry ->
                 AdminEmployeeDetailScreen(container, entry.arguments?.getString("employeeId").orEmpty(), onBack = { nav.popBackStack() })
             }
@@ -317,7 +320,7 @@ private fun MainShell(container: AppContainer, session: Session) {
             composable(Routes.CateringEvent) { entry ->
                 com.app.mealflow.feature.catering.CateringEventScreen(entry.arguments?.getString("eventId").orEmpty(), container, onBack = { nav.popBackStack() })
             }
-            composable(Routes.AdminBuffets) { AdminBuffetsScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.AdminBuffets) { AdminBuffetsScreen(container, onBack = { nav.popBackStack() }, onOpenSession = { nav.navigate(Routes.adminBuffetSession(it)) }) }
             composable(Routes.AdminDeliveries) { AdminDeliveriesScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminVendorSettlements) { AdminVendorSettlementsScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminPayments) { AdminPaymentsScreen(container, onBack = { nav.popBackStack() }) }

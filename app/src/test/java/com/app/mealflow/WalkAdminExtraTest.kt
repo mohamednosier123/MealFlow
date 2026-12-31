@@ -22,6 +22,18 @@ class WalkAdminExtraTest : WalkBase() {
 
     @Test fun departments() { seed("admin"); render("admin-departments") { AdminDepartmentsScreen(AppContainer(context()), {}) } }
 
+    /** A buffet session as the admin works on it: a page that scrolls, not a dialog. */
+    @Test fun buffetSession() {
+        seed("admin")
+        val id = kotlinx.coroutines.runBlocking {
+            val c = AppContainer(context())
+            c.sessionStore.session.first()
+            Thread.sleep(800)
+            c.buffets.list().first().id
+        }
+        render("admin-buffet-session", waitMs = 20000) { com.app.mealflow.feature.admin.AdminBuffetSessionScreen(AppContainer(context()), id, {}) }
+    }
+
     /** A department's own page: the people in it, counted and listed. */
     @Test fun departmentDetail() {
         seed("admin")

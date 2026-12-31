@@ -60,6 +60,8 @@ object Routes {
     const val AdminDepartments = "admin/departments"
     const val AdminAllowance = "admin/allowance"
     const val AdminEmployeeDetail = "admin/employee/{employeeId}"
+    const val AdminBuffetSession = "admin/buffet/{sessionId}"
+    fun adminBuffetSession(id: String) = "admin/buffet/$id"
     const val AdminDepartmentDetail = "admin/department/{departmentId}"
     fun adminEmployee(id: String) = "admin/employee/$id"
     fun adminDepartment(id: String) = "admin/department/$id"

@@ -29,7 +29,7 @@ import com.app.mealflow.core.ui.formatInstant
 import com.app.mealflow.core.ui.t
 
 @Composable
-fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
+fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit, onOpenSession: (String) -> Unit = {}) {
     val vm = rememberLoader("buffets") { container.buffets.list() }
     var selected by remember { mutableStateOf<BuffetSessionDto?>(null) }
     var create by remember { mutableStateOf(false) }
@@ -42,7 +42,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
             if (buffets.isEmpty()) EmptyView(stringResource(R.string.admin_empty_buffets))
             else LazyColumn(contentPadding=PaddingValues(16.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 items(buffets, key={it.id}) { item ->
-                    SectionCard(Modifier.clickable { selected=item }) {
+                    SectionCard(Modifier.clickable { onOpenSession(item.id) }) {
                         Text(item.name, style=MaterialTheme.typography.titleMedium)
                         Text("${sessionStatusLabel(item.status)} · ${t("capacity", "السعة")} ${item.capacity}")
                         Text("${formatInstant(item.startsAt)} – ${formatInstant(item.endsAt)}", style=MaterialTheme.typography.bodySmall)
@@ -578,7 +578,7 @@ private fun <T> InlineState(vm: LoadViewModel<T>, content: @Composable (T) -> Un
 
 /** Buffet session states come from the server in English; show them in the reader's language. */
 @androidx.compose.runtime.Composable
-private fun sessionStatusLabel(status: String): String = when (status.uppercase()) {
+internal fun sessionStatusLabel(status: String): String = when (status.uppercase()) {
     "OPEN" -> t("open", "مفتوح")
     "CLOSED" -> t("closed", "مقفول")
     "CANCELLED", "CANCELED" -> t("cancelled", "ملغي")

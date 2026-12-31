@@ -1,0 +1,155 @@
+package com.app.mealflow.feature.admin
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.mealflow.AppContainer
+import com.app.mealflow.core.ui.EmptyView
+import com.app.mealflow.core.ui.ScreenScaffold
+import com.app.mealflow.core.ui.SectionCard
+import com.app.mealflow.core.ui.SecondaryPill
+import com.app.mealflow.core.ui.SectionTitle
+import com.app.mealflow.core.ui.StateContent
+import com.app.mealflow.core.ui.egp
+import com.app.mealflow.core.ui.formatInstant
+import com.app.mealflow.core.ui.rememberActions
+import com.app.mealflow.core.ui.rememberLoader
+import com.app.mealflow.core.ui.t
+import com.app.mealflow.core.ui.toastOf
+import com.app.mealflow.core.ui.tx
+import com.app.mealflow.core.network.CreateBuffetItemRequest
+import com.app.mealflow.core.ui.UiState
+
+/**
+ * One buffet session, as the admin works on it: what is on it, how many portions, where the stock comes from, and the
+ * handover. It is a page and it scrolls, because this is a list of items plus a form, and a dialog that cannot scroll
+ * hides half of it behind the screen edge.
+ */
+@Composable
+fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack: () -> Unit) {
+    val sessions = rememberLoader("admin-buffet-$sessionId") { container.buffets.list() }
+    val itemsVm = rememberLoader("admin-buffet-items-$sessionId") { container.buffets.items(sessionId) }
+    val sessionState by sessions.state.collectAsStateWithLifecycle()
+    val session = (sessionState as? UiState.Success)?.data?.firstOrNull { it.id == sessionId }
+    // the vendor arrives with the session, so the stock list follows it instead of loading once with nothing
+    val stockVm = rememberLoader("admin-buffet-stock-${session?.vendorId}") {
+        session?.vendorId?.let { container.inventory.list(it) }.orEmpty()
+    }
+    val actions = rememberActions()
+    val toast = toastOf()
+
+    var itemName by rememberSaveable(sessionId) { mutableStateOf("") }
+    var itemPrice by rememberSaveable(sessionId) { mutableStateOf("") }
+    var quantity by rememberSaveable(sessionId) { mutableStateOf("20") }
+    var selectedStock by rememberSaveable(sessionId) { mutableStateOf("") }
+    var perPerson by rememberSaveable(sessionId) { mutableStateOf("1") }
+    var delivery by remember(sessionId) { mutableStateOf(false) }
+
+    ScreenScaffold(title = session?.name ?: t("Buffet", "البوفيه"), onBack = onBack) { padding ->
+        LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                SectionCard {
+                    Text(t("What you do here", "بتعمل إيه هنا"), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        t(
+                            "Add the dishes on this session and how many portions of each, link a dish to stock so the kitchen draws it down, and hand the meals over when people come.",
+                            "بتضيف أصناف الجلسة وكمياتها، وتربط الصنف بالمخزون عشان يتخصم منه، وتسلم الوجبات لما الناس تيجي.",
+                        ),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            session?.let { s ->
+                item {
+                    SectionCard {
+                        Text(sessionStatusLabel(s.status), style = MaterialTheme.typography.titleSmall)
+                        Text(t("Capacity ", "السعة ") + com.app.mealflow.core.ui.latin(s.capacity), style = MaterialTheme.typography.bodySmall)
+                        Text(formatInstant(s.startsAt) + " – " + formatInstant(s.endsAt), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            item { SectionTitle(t("Dishes on this session", "أصناف الجلسة")) }
+            item {
+                StateContent(itemsVm) { list ->
+                    if (list.isEmpty()) EmptyView(t("No dishes yet.", "مفيش أصناف لسه."))
+                    else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        list.forEach { item ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(item.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                Text(egp(item.price.toString()) + " · " + t("qty ", "الكمية ") + com.app.mealflow.core.ui.latin(item.quantity), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+            item { SectionTitle(t("Add a dish", "إضافة صنف")) }
+            item {
+                SectionCard {
+                    OutlinedTextField(itemName, { itemName = it }, label = { Text(t("Dish name", "اسم الصنف")) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(itemPrice, { itemPrice = it }, label = { Text(t("Price EGP", "السعر بالجنيه")) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(quantity, { quantity = it }, label = { Text(t("Portions", "الكمية")) }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+            item { SectionTitle(t("Stock link (optional)", "ربط بالمخزون (اختياري)")) }
+            item {
+                StateContent(stockVm) { stocks ->
+                    SectionCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selectedStock.isBlank(), { selectedStock = "" })
+                            Text(t("No stock tracking", "مفيش تتبع مخزون"))
+                        }
+                        stocks.forEach { stock ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selectedStock == stock.id, { selectedStock = stock.id })
+                                Text(stock.name + " · " + t("available ", "متاح ") + com.app.mealflow.core.ui.latin(stock.available.toInt()) + " " + stock.unit, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        if (selectedStock.isNotBlank()) {
+                            OutlinedTextField(perPerson, { perPerson = it }, label = { Text(t("Stock quantity per attendee", "كمية المخزون للفرد")) }, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
+            item {
+                Button(
+                    onClick = {
+                        actions.run(onSuccess = { itemName = ""; itemsVm.load(); toast(tx("Dish added", "تمت إضافة الصنف")) }) {
+                            container.buffets.addItem(
+                                sessionId,
+                                CreateBuffetItemRequest(
+                                    itemName, price = itemPrice.toDouble(), quantity = quantity.toInt(),
+                                    stockItemId = selectedStock.takeIf { it.isNotBlank() },
+                                    perPersonQuantity = if (selectedStock.isNotBlank()) perPerson.toDoubleOrNull() else null,
+                                ),
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(t("Add the dish", "إضافة الصنف")) }
+            }
+            item {
+                SecondaryPill(t("Hand over meals", "تسليم الوجبات"), onClick = { delivery = true }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+    if (delivery) com.app.mealflow.feature.buffet.BuffetDeliveryDialog(sessionId, session?.name.orEmpty(), container, onDismiss = { delivery = false })
+}
