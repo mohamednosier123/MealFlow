@@ -494,6 +494,31 @@ data class StockDto(
     val deliveredAt: String? = null, val deliveredBy: String? = null, val status: String = "",
 )
 
+/** One line of an employee's statement: what the order cost, what the company paid and what he paid himself. */
+@Serializable data class OrderStatementRowDto(
+    val orderId: String,
+    val vendorName: String = "",
+    val createdAt: String = "",
+    val status: String = "",
+    val itemsTotal: MoneyDto,
+    val deliveryFee: MoneyDto,
+    val companySubsidy: MoneyDto,
+    val employeePays: MoneyDto,
+    val paymentMethod: String? = null,
+    val paymentStatus: String? = null,
+    /** Cancelled, rejected and unfinished orders stay in the statement with their state; nothing is hidden. */
+    val cancelledReason: String? = null,
+)
+
+@Serializable data class OrderStatementDto(
+    val from: String? = null,
+    val to: String? = null,
+    val rows: List<OrderStatementRowDto> = emptyList(),
+    val ordersTotal: MoneyDto? = null,
+    val companyTotal: MoneyDto? = null,
+    val employeeTotal: MoneyDto? = null,
+)
+
 @Serializable data class OrderRatingDto(val id: String, val orderId: String, val foodStars: Int,
     val deliveryStars: Int? = null, val comment: String? = null, val createdAt: String? = null)
 

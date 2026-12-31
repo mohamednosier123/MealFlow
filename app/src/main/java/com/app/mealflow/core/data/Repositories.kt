@@ -113,6 +113,9 @@ class OrderRepository(private val api: ApiService) {
      * Changes an order's lines before its cutoff. The server re-prices it and refuses once the cutoff has passed,
      * which is why the screen asks this repository rather than deciding on its own.
      */
+    /** The employee's own statement for restaurant orders: every order, what the company covered and what he paid. */
+    suspend fun statement(from: String?, to: String?) = api.ordersStatement(from, to)
+
     suspend fun updateLines(id: String, lines: List<OrderLineRequest>, note: String? = null) =
         api.updateOrderLines(id, UpdateOrderLinesRequest(lines, note))
 

@@ -1,0 +1,138 @@
+package com.app.mealflow.feature.orders
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.app.mealflow.AppContainer
+import com.app.mealflow.R
+import com.app.mealflow.core.network.OrderStatementRowDto
+import com.app.mealflow.core.ui.BillRow
+import com.app.mealflow.core.ui.PillTabs
+import com.app.mealflow.core.ui.SecondaryPill
+import com.app.mealflow.core.ui.SoftPill
+import com.app.mealflow.core.ui.StateContent
+import com.app.mealflow.core.ui.StatePanel
+import com.app.mealflow.core.ui.formatInstant
+import com.app.mealflow.core.ui.moneyShort
+import com.app.mealflow.core.ui.rememberLoader
+import com.app.mealflow.core.ui.t
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * The employee's statement for restaurant orders: one line per order with what it cost, what the company covered and
+ * what he paid himself, plus the three totals for the period. Cancelled, rejected and unfinished orders stay in the
+ * list with their state, because a statement that quietly drops the orders that did not complete is not a statement.
+ *
+ * The period is a choice, not a rule: this month, or the last thirty days.
+ */
+@Composable
+fun OrderStatementDialog(container: AppContainer, onDismiss: () -> Unit) {
+    var period by remember { mutableStateOf(0) }
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val from = if (period == 0) today.withDayOfMonth(1) else today.minusDays(30)
+    val vm = rememberLoader("order-statement-$period") {
+        container.orders.statement(from.toString(), today.plusDays(1).toString())
+    }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            Modifier.fillMaxWidth(0.94f),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column {
+                Text(
+                    t("My statement", "كشف حسابي"),
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.End,
+                )
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.End) {
+                    PillTabs(listOf(t("This month", "الشهر ده"), t("Last 30 days", "آخر ٣٠ يوم")), period, { period = it })
+                }
+                StateContent(vm, Modifier.padding(horizontal = 14.dp)) { statement ->
+                    if (statement.rows.isEmpty()) {
+                        StatePanel(
+                            icon = Icons.Outlined.ReceiptLong,
+                            title = t("No orders in this period", "مفيش طلبات في الفترة دي"),
+                            body = t("Orders appear here as soon as you place one.", "الطلبات هتظهر هنا أول ما تطلب."),
+                        )
+                    } else Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        statement.rows.forEach { row -> StatementRow(row) }
+                        Surface(
+                            Modifier.fillMaxWidth().padding(top = 4.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                statement.ordersTotal?.let { BillRow(t("Orders total", "إجمالي الطلبات"), stringResource(R.string.price_egp, moneyShort(it.amount))) }
+                                statement.companyTotal?.let { BillRow(t("The company paid", "الشركة دفعت"), stringResource(R.string.price_egp, moneyShort(it.amount))) }
+                                statement.employeeTotal?.let { BillRow(t("You paid", "إنت دفعت"), stringResource(R.string.price_egp, moneyShort(it.amount)), emphasized = true) }
+                            }
+                        }
+                    }
+                }
+                Column(Modifier.padding(14.dp)) { SecondaryPill(t("Close", "إغلاق"), onDismiss) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatementRow(row: OrderStatementRowDto) {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(row.vendorName, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
+                // A closed order keeps its state on the line: cancelled, rejected, or simply not finished.
+                if (row.status.isNotBlank() && row.status !in setOf("DELIVERED", "ACCEPTED", "PREPARING", "READY", "SUBMITTED")) {
+                    SoftPill(statusLabel(row.status), MaterialTheme.colorScheme.error)
+                }
+            }
+            if (row.createdAt.isNotBlank()) {
+                Text(formatInstant(row.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+            }
+            BillRow(t("Order", "الطلب"), stringResource(R.string.price_egp, moneyShort(row.itemsTotal.amount)))
+            BillRow(t("Company share", "حصة الشركة"), "- " + stringResource(R.string.price_egp, moneyShort(row.companySubsidy.amount)))
+            BillRow(t("You paid", "دفعت"), stringResource(R.string.price_egp, moneyShort(row.employeePays.amount)), emphasized = true)
+            row.paymentMethod?.takeIf { it.isNotBlank() }?.let { method ->
+                Text(
+                    t("Paid by ", "طريقة الدفع ") + paymentLabel(row.paymentStatus.orEmpty()) + " · " + method,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}

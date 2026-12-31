@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.wallet
 
+import com.app.mealflow.core.ui.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +44,8 @@ fun WalletScreen(container: AppContainer, onBack: () -> Unit) {
     var hasMore by remember { mutableStateOf(false) }
     var loaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // The wallet is the account screen; the restaurant orders it pays for get their own statement next to it.
+    var statement by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     LaunchedEffect(page) {
@@ -59,10 +62,20 @@ fun WalletScreen(container: AppContainer, onBack: () -> Unit) {
         loaded = true
     }
 
+    if (statement) {
+        com.app.mealflow.feature.orders.OrderStatementDialog(container, onDismiss = { statement = false })
+    }
     ScreenScaffold(title = stringResource(R.string.wallet_title), onBack = onBack) { padding ->
         StateContent(summary, Modifier.padding(padding)) { wallet ->
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 item { WalletSummary(wallet) }
+                item {
+                    com.app.mealflow.core.ui.SecondaryPill(
+                        t("Statement of my orders", "كشف حساب طلباتي"),
+                        onClick = { statement = true },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
                 item { SectionTitle(stringResource(R.string.history_title)) }
                 if (loaded && entries.isEmpty() && error == null) item { EmptyView(stringResource(R.string.no_history), Modifier.padding(24.dp)) }
                 error?.let { msg -> item { Text(msg, color = MaterialTheme.colorScheme.error) } }
