@@ -79,7 +79,8 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
     var pinLon by rememberSaveable { mutableStateOf<Double?>(null) }
     var scheduledFor by rememberSaveable { mutableStateOf<String?>(null) }
     var placing by remember { mutableStateOf(false) }
-    // How the person settles their own share. Four full methods, never a mix: cash, payroll, the wallet, or on account.
+    // How the person settles the whole order: cash, or on account until the customer's cycle closes. The wallet is
+    // the employee's account screen, not a way to pay, and nothing is ever part cash and part something else.
     var payMethod by rememberSaveable { mutableStateOf("CASH") }
     val payFailedText = t("Order placed. The payment request did not go through; you can pay from the order.", "الطلب اتسجل. طلب الدفع مامشيش، تقدر تدفع من صفحة الطلب.")
 
@@ -119,9 +120,7 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
                     com.app.mealflow.core.ui.DesignCard {
                         Text(t("How you pay your share", "هتدفع حصتك إزاي"), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(Modifier.fillMaxWidth().padding(top = 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PayPill(t("Wallet balance", "رصيد المحفظة"), payMethod == "WALLET") { payMethod = "WALLET" }
                             PayPill(t("Cash", "كاش"), payMethod == "CASH") { payMethod = "CASH" }
-                            PayPill(t("From payroll", "من الراتب"), payMethod == "PAYROLL") { payMethod = "PAYROLL" }
                             PayPill(t("On account", "آجل"), payMethod == "DEFERRED") { payMethod = "DEFERRED" }
                         }
                         if (payMethod == "DEFERRED") {
@@ -141,14 +140,8 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
                                   "القفل بيتظبط مع كل عميل على حدة، مش قاعدة واحدة للكل."),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp),
                             )
-                        } else if (payMethod == "CASH") {
-                            Text(t("You hand the money to whoever collects it when the order arrives.", "بتسلم الفلوس للي يستلم الطلب لما يوصل."),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-                        } else if (payMethod == "PAYROLL") {
-                            Text(t("The amount is taken off your next payslip.", "المبلغ بيتخصم من راتب الشهر الجاي."),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                         } else {
-                            Text(t("Taken from your balance now.", "بيتخصم من رصيدك دلوقتي."),
+                            Text(t("You hand the money to whoever collects it when the order arrives.", "بتسلم الفلوس للي يستلم الطلب لما يوصل."),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
                         }
                     }
