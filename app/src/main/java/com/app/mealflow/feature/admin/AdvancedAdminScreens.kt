@@ -43,7 +43,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
                 items(buffets, key={it.id}) { item ->
                     SectionCard(Modifier.clickable { selected=item }) {
                         Text(item.name, style=MaterialTheme.typography.titleMedium)
-                        Text("${item.status} · capacity ${item.capacity}")
+                        Text("${sessionStatusLabel(item.status)} · ${t("capacity", "السعة")} ${item.capacity}")
                         Text("${formatInstant(item.startsAt)} – ${formatInstant(item.endsAt)}", style=MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -91,7 +91,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
                     stocks.forEach { stock ->
                         Row {
                             RadioButton(selectedStock==stock.id,{selectedStock=stock.id})
-                            Text("${stock.name} · available ${stock.available} ${stock.unit}",Modifier.padding(top=12.dp))
+                            Text("${stock.name} · ${t("available", "متاح")} ${stock.available} ${stock.unit}",Modifier.padding(top=12.dp))
                         }
                     }
                 }
@@ -252,7 +252,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                 else LazyColumn(contentPadding=PaddingValues(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     items(schedules,key={it.id}) { schedule ->
                         SectionCard {
-                            Text("${schedule.scheduleKind} · ${schedule.localTime}",style=MaterialTheme.typography.titleMedium)
+                            Text("${scheduleKindLabel(schedule.scheduleKind)} · ${schedule.localTime}",style=MaterialTheme.typography.titleMedium)
                             Text(tx("Next run: ", "التشغيل الجاي: ") + (schedule.nextRunAt?.let { com.app.mealflow.core.ui.formatInstant(it) } ?: tx("Not scheduled", "غير مجدول")),style=MaterialTheme.typography.bodySmall)
                             Text(tx("Status: ", "الحالة: ") + (if (schedule.active) tx("Active", "شغال") else tx("Paused", "موقوف")))
                             if(schedule.active) TextButton(onClick={
@@ -582,6 +582,25 @@ fun AdminDeliveryLocationScreen(container: AppContainer, onBack: () -> Unit) {
             }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.save)) }
         }
     }
+}
+
+/** Buffet session states come from the server in English; show them in the reader's language. */
+@androidx.compose.runtime.Composable
+private fun sessionStatusLabel(status: String): String = when (status.uppercase()) {
+    "OPEN" -> t("open", "مفتوح")
+    "CLOSED" -> t("closed", "مقفول")
+    "CANCELLED", "CANCELED" -> t("cancelled", "ملغي")
+    "FULL" -> t("full", "مكتمل")
+    else -> status.lowercase().replace('_', ' ')
+}
+
+/** A repeat comes as DAILY or WEEKLY from the server; say it in words. */
+@androidx.compose.runtime.Composable
+private fun scheduleKindLabel(kind: String): String = when (kind.uppercase()) {
+    "DAILY" -> t("every day", "كل يوم")
+    "WEEKLY" -> t("every week", "كل أسبوع")
+    "MONTHLY" -> t("every month", "كل شهر")
+    else -> kind.lowercase().replace('_', ' ')
 }
 
 /** Poll states come from the server in English; show them in the reader's language. */
