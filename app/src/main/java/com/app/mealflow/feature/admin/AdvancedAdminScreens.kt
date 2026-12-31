@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 import com.app.mealflow.core.data.ExportFormat
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import com.app.mealflow.R
 import com.app.mealflow.core.ui.formatInstant
 import com.app.mealflow.core.ui.t
@@ -124,11 +125,17 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
         LazyColumn(Modifier.padding(padding),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item {
                 StateContent(vm) { r ->
-                    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        SectionCard { Text(t("Total orders", "إجمالي الطلبات"),style=MaterialTheme.typography.labelLarge);Text(com.app.mealflow.core.ui.bidi(latin(r.orders)),style=MaterialTheme.typography.headlineMedium) }
-                        SectionCard { Text(t("Gross order value", "قيمة الطلبات"));Text(egp(r.amount.toString()),style=MaterialTheme.typography.titleLarge) }
-                        SectionCard { Text(t("Company subsidy", "دعم الشركة"));Text(egp(r.companySubsidy.toString()),style=MaterialTheme.typography.titleLarge) }
-                        SectionCard { Text(t("Employee contribution", "مساهمة الموظف"));Text(egp(r.employeePays.toString()),style=MaterialTheme.typography.titleLarge) }
+                    // One card, one sum: the order value on top and the two shares underneath it as parts of that value,
+                    // so the numbers read as an addition instead of four loose figures nobody can reconcile.
+                    SectionCard {
+                        Text(t("Order totals", "إجمالي الطلبات"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        com.app.mealflow.core.ui.LabeledRow(
+                            t("Orders", "عدد الطلبات"),
+                            if (r.orders == 0L) t("None yet", "مفيش طلبات") else stringResource(R.string.report_orders, latin(r.orders)),
+                        )
+                        com.app.mealflow.core.ui.LabeledRow(t("Value of the orders", "قيمة الطلبات"), egp(r.amount.toString()), emphasized = true)
+                        com.app.mealflow.core.ui.LabeledRow(t("Of which the allowance", "منها البدل"), egp(r.companySubsidy.toString()))
+                        com.app.mealflow.core.ui.LabeledRow(t("Of which the employee paid", "منها مساهمة الموظف"), egp(r.employeePays.toString()))
                     }
                 }
             }

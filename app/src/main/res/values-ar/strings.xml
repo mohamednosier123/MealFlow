@@ -439,7 +439,7 @@
     <string name="reason_popular">مشهور في شركتك</string>
     <string name="reason_suggested">مقترح لك</string>
     <string name="report_orders">%1$s طلب</string>
-    <string name="report_company">الشركة</string>
+    <string name="report_company">البدل</string>
     <string name="report_employee">الموظف</string>
     <string name="subsidy_note_percent">سياسة «%1$s»: الشركة تدفع %2$s٪ من الأصناف، %3$s</string>
     <string name="subsidy_note_delivery">سياسة «%1$s»: الشركة تدفع %2$s٪ من التوصيل، %3$s</string>

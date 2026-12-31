@@ -24,5 +24,8 @@ class WalkAdminExtraTest : WalkBase() {
 
     @Test fun audit() { seed("admin"); render("admin-audit") { AdminAuditScreen(AppContainer(context()), {}) } }
 
+    /** The report screen that carries the Excel and PDF export buttons. */
+    @Test fun reports() { seed("admin"); render("admin-reports", waitMs = 20000) { com.app.mealflow.feature.admin.AdminReportsScreen(AppContainer(context()), {}) } }
+
     @Test fun inventory() { seed("admin"); render("admin-inventory") { AdminInventoryScreen(AppContainer(context()), {}) } }
 }
