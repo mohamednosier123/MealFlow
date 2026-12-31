@@ -331,6 +331,7 @@ def main():
     set_field(["كلمة المرور", "Password"], "ChangeMe-123!", masked=True)
     tap(["تسجيل الدخول", "Sign in"], wait=16)
     if wait_for(["الرئيسية", "Home"], seconds=40):
+        ensure_language()
         step("vendor-work", ["شغلي النهاردة", "My work today"])
         step("vendor-orders", ["الطلبات الواردة", "Incoming orders"])
         print("VENDOR ORDERS:", screen_texts(), flush=True)
@@ -365,6 +366,7 @@ def main():
     set_field(["كلمة المرور", "Password"], "ChangeMe-123!", masked=True)
     tap(["تسجيل الدخول", "Sign in"], wait=16)
     if wait_for(["توصيلاتي", "Deliveries"], seconds=40):
+        ensure_language()
         print("DRIVER HOME:", screen_texts(), flush=True)
         shot("driver-home")
         step("driver-open", ["بشندي", "تفاصيل", "التفاصيل"], wait=8)
@@ -389,18 +391,20 @@ def main():
     set_field(["كلمة المرور", "Password"], "ChangeMe-123!", masked=True)
     tap(["تسجيل الدخول", "Sign in"], wait=16)
     if wait_for(["الرئيسية", "Home"], seconds=40):
+        ensure_language()
         step("finance-work", ["شغلي النهاردة", "My work today"])
         step("finance-settlements", ["تسويات المدفوعات", "Payment settlements"], wait=8)
         print("FINANCE SETTLEMENTS:", screen_texts(), flush=True)
-        def pending_count():
-            return sum(1 for x in screen_texts() if "تأكيد التسوية" in x or "Confirm settlement" in x)
-        before = pending_count()
-        print("PENDING BEFORE CONFIRM:", before, flush=True)
+        import re as _re
+        def pending_ids():
+            return set(_re.findall(r"طلب ([0-9a-f]{8})", " ".join(screen_texts()))) | set(_re.findall(r"Order ([0-9a-f]{8})", " ".join(screen_texts())))
+        before = pending_ids()
+        print("PENDING BEFORE CONFIRM:", sorted(before), flush=True)
         step("finance-confirm", ["تأكيد التسوية", "Confirm settlement"], wait=10, exact=True)
         time.sleep(15)   # the list re-reads itself after the server answers
-        after = pending_count()
+        after = pending_ids()
         print("AFTER SETTLEMENT CONFIRM:", screen_texts(), flush=True)
-        print("SETTLEMENT CONFIRMED:" if after < before else "SETTLEMENT NOT CONFIRMED:", before, "->", after, flush=True)
+        print(("SETTLEMENT CONFIRMED: " + ", ".join(sorted(before - after))) if (before - after) else "SETTLEMENT NOT CONFIRMED:", before, "->", after, flush=True)
         adb("shell", "input", "keyevent", "4")
         time.sleep(3)
         step("finance-reports", ["التقارير والتحليلات", "Reports & analytics"], wait=8)
