@@ -1,9 +1,12 @@
 package com.app.mealflow
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
 import com.app.mealflow.feature.admin.AdminAllowanceScreen
 import com.app.mealflow.feature.admin.AdminAuditScreen
+import com.app.mealflow.feature.admin.AdminDepartmentDetailScreen
 import com.app.mealflow.feature.admin.AdminDepartmentsScreen
+import com.app.mealflow.feature.admin.AdminEmployeeDetailScreen
 import com.app.mealflow.feature.admin.AdminInventoryScreen
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,6 +21,30 @@ class WalkAdminExtraTest : WalkBase() {
     @Test fun allowance() { seed("admin"); render("admin-allowance") { AdminAllowanceScreen(AppContainer(context()), {}) } }
 
     @Test fun departments() { seed("admin"); render("admin-departments") { AdminDepartmentsScreen(AppContainer(context()), {}) } }
+
+    /** A department's own page: the people in it, counted and listed. */
+    @Test fun departmentDetail() {
+        seed("admin")
+        val id = kotlinx.coroutines.runBlocking {
+            val c = AppContainer(context())
+            c.sessionStore.session.first()
+            Thread.sleep(800)
+            c.admin.departments().first().id
+        }
+        render("admin-department-detail", waitMs = 15000) { AdminDepartmentDetailScreen(AppContainer(context()), id, {}, {}) }
+    }
+
+    /** One person's page: where they sit, what they owe, and the orders they placed. */
+    @Test fun employeeDetail() {
+        seed("admin")
+        val id = kotlinx.coroutines.runBlocking {
+            val c = AppContainer(context())
+            c.sessionStore.session.first()
+            Thread.sleep(800)
+            c.admin.employees().first { it.email == "employee@demo.local" }.id
+        }
+        render("admin-employee-detail", waitMs = 20000) { AdminEmployeeDetailScreen(AppContainer(context()), id, {}) }
+    }
 
     @Test fun audit() { seed("admin"); render("admin-audit") { AdminAuditScreen(AppContainer(context()), {}) } }
 

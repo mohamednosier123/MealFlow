@@ -130,20 +130,6 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
         Button(onClick = ::submit, enabled = !loading && email.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp)) {
             if (loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.sign_in))
         }
-        // The address this build talks to, shown so nobody wonders whether it is set. Changing it is still the
-        // "server address" control below.
-        Text(
-            // The right-to-left mark first keeps the Arabic label on the right of the address instead of being pushed
-            // to the left end of the line by the Latin host.
-            // The address is long and Latin: it breaks after the dots so the whole host is readable on two lines
-            // instead of disappearing behind an ellipsis that says nothing about where the app is pointed.
-            "\u200F" + t("Server: ", "السيرفر: ") +
-                currentServer.removePrefix("https://").removePrefix("http://").trimEnd('/').replace(".", ".\u200B"),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            maxLines = 2,
-        )
         androidx.compose.material3.TextButton(onClick = { resetEmail=email; showForgot=true }) { Text(t("Forgot password?", "نسيت كلمة السر؟")) }
         androidx.compose.material3.TextButton(onClick = { showReset=true }) { Text(t("I have a reset code", "معايا كود إعادة التعيين")) }
 

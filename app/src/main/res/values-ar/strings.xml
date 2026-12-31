@@ -108,6 +108,9 @@
 
     <string name="admin_title">الإدارة</string>
     <string name="admin_employees">الموظفون</string>
+    <string name="admin_department_people">%1$s موظف</string>
+    <string name="admin_employee_orders">طلباته</string>
+    <string name="admin_department">القسم</string>
     <string name="admin_departments">الأقسام</string>
     <string name="admin_allowance">بدل الشركة</string>
     <string name="admin_inventory">إدارة المخزون</string>

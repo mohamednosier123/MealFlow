@@ -107,6 +107,8 @@ interface ApiService {
     @PATCH("api/v1/menu-items/{id}") suspend fun updateItem(@Path("id") id: String, @Body request: UpdateItemRequest): MenuItemDto
 
     @GET("api/v1/employees/directory") suspend fun directory(): List<DirectoryEntryDto>
+    @GET("api/v1/employees/{id}/wallet") suspend fun employeeWallet(@Path("id") id: String): WalletDto
+    @GET("api/v1/orders") suspend fun employeeOrders(@Query("employeeId") employeeId: String): List<OrderDto>
     @POST("api/v1/group-orders") suspend fun createGroup(@Body request: CreateGroupRequest): GroupOrderDto
     @POST("api/v1/group-orders/join") suspend fun joinGroup(@Body request: JoinGroupRequest): GroupOrderDto
     @GET("api/v1/group-orders/mine") suspend fun myGroups(@Query("page") page: Int, @Query("size") size: Int): List<GroupSummaryDto>

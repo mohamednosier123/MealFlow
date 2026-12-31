@@ -116,6 +116,9 @@
     <!-- admin -->
     <string name="admin_title">Management</string>
     <string name="admin_employees">Employees</string>
+    <string name="admin_department_people">%1$s people</string>
+    <string name="admin_employee_orders">Their orders</string>
+    <string name="admin_department">Department</string>
     <string name="admin_departments">Departments</string>
     <string name="admin_allowance">Company allowance</string>
     <string name="admin_inventory">Inventory management</string>

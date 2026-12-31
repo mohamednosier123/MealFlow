@@ -49,6 +49,8 @@ import com.app.mealflow.feature.admin.AdminAllowanceScreen
 import com.app.mealflow.feature.admin.AdminCatalogScreen
 import com.app.mealflow.feature.admin.AdminCompanyScreen
 import com.app.mealflow.feature.admin.AdminDepartmentsScreen
+import com.app.mealflow.feature.admin.AdminEmployeeDetailScreen
+import com.app.mealflow.feature.admin.AdminDepartmentDetailScreen
 import com.app.mealflow.feature.admin.AdminEmployeesScreen
 import com.app.mealflow.feature.admin.AdminHubScreen
 import com.app.mealflow.feature.admin.AdminMenuScreen
@@ -291,9 +293,18 @@ private fun MainShell(container: AppContainer, session: Session) {
             composable(Routes.Profile) { ProfileScreen(container, session) }
 
             composable(Routes.Admin) { AdminHubScreen(session, onNavigate = { nav.navigate(it) }) }
-            composable(Routes.AdminEmployees) { AdminEmployeesScreen(container, onBack = { nav.popBackStack() }) }
-            composable(Routes.AdminDepartments) { AdminDepartmentsScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.AdminEmployees) { AdminEmployeesScreen(container, onBack = { nav.popBackStack() }, onOpenEmployee = { nav.navigate(Routes.adminEmployee(it)) }) }
+            composable(Routes.AdminDepartments) { AdminDepartmentsScreen(container, onBack = { nav.popBackStack() }, onOpenDepartment = { nav.navigate(Routes.adminDepartment(it)) }) }
             composable(Routes.AdminAllowance) { AdminAllowanceScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.AdminEmployeeDetail, arguments = listOf(navArgument("employeeId") { type = NavType.StringType })) { entry ->
+                AdminEmployeeDetailScreen(container, entry.arguments?.getString("employeeId").orEmpty(), onBack = { nav.popBackStack() })
+            }
+            composable(Routes.AdminDepartmentDetail, arguments = listOf(navArgument("departmentId") { type = NavType.StringType })) { entry ->
+                AdminDepartmentDetailScreen(
+                    container, entry.arguments?.getString("departmentId").orEmpty(),
+                    onBack = { nav.popBackStack() }, onOpenEmployee = { nav.navigate(Routes.adminEmployee(it)) },
+                )
+            }
             composable(Routes.AdminCatalog) {
                 AdminCatalogScreen(container, onBack = { nav.popBackStack() }, onOpenVendor = { nav.navigate(Routes.adminMenu(it)) })
             }

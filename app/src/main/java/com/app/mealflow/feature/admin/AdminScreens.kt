@@ -51,6 +51,7 @@ import com.app.mealflow.AppContainer
 import com.app.mealflow.R
 import com.app.mealflow.core.network.*
 import com.app.mealflow.core.ui.EmptyView
+import com.app.mealflow.core.ui.SectionTitle
 import com.app.mealflow.core.ui.FormColumn
 import com.app.mealflow.core.ui.FormField
 import com.app.mealflow.core.ui.numberText
@@ -166,7 +167,7 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
 // ------------------------------------------------------------------ employees and departments
 
 @Composable
-fun AdminEmployeesScreen(container: AppContainer, onBack: () -> Unit) {
+fun AdminEmployeesScreen(container: AppContainer, onBack: () -> Unit, onOpenEmployee: (String) -> Unit = {}) {
     val vm = rememberLoader("admin-employees") { container.admin.employees() }
     val departments = rememberLoader("admin-employee-departments") { container.admin.departments() }
     val departmentState by departments.state.collectAsStateWithLifecycle()
@@ -179,9 +180,14 @@ fun AdminEmployeesScreen(container: AppContainer, onBack: () -> Unit) {
         StateContent(vm, Modifier.padding(padding)) { employees ->
             LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(employees, key = { it.id }) { e ->
-                    SectionCard {
-                        Text(e.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(e.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SectionCard(Modifier.clickable { onOpenEmployee(e.id) }) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(e.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(e.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (!e.active) StatusChip(stringResource(R.string.inactive), MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             }
@@ -242,8 +248,10 @@ fun AdminEmployeesScreen(container: AppContainer, onBack: () -> Unit) {
 }
 
 @Composable
-fun AdminDepartmentsScreen(container: AppContainer, onBack: () -> Unit) {
+fun AdminDepartmentsScreen(container: AppContainer, onBack: () -> Unit, onOpenDepartment: (String) -> Unit = {}) {
     val vm = rememberLoader("admin-departments") { container.admin.departments() }
+    val people = rememberLoader("admin-departments-people") { container.admin.employees() }
+    val peopleState by people.state.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
     val actions = rememberActions()
     val toast = toastOf()
@@ -252,7 +260,18 @@ fun AdminDepartmentsScreen(container: AppContainer, onBack: () -> Unit) {
     ScreenScaffold(title = stringResource(R.string.admin_departments), onBack = onBack, actions = { AddAction { showAdd = true } }) { padding ->
         StateContent(vm, Modifier.padding(padding)) { list ->
             LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(list, key = { it.id }) { SectionCard { Text(it.name, style = MaterialTheme.typography.titleMedium) } }
+                val all = (peopleState as? UiState.Success)?.data.orEmpty()
+                items(list, key = { it.id }) { department ->
+                    val count = all.count { it.departmentId == department.id }
+                    SectionCard(Modifier.clickable { onOpenDepartment(department.id) }) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(department.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.admin_department_people, com.app.mealflow.core.ui.latin(count)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -261,6 +280,88 @@ fun AdminDepartmentsScreen(container: AppContainer, onBack: () -> Unit) {
         FormDialog(stringResource(R.string.admin_departments), stringResource(R.string.create), name.isNotBlank(), { showAdd = false }, {
             actions.run(onSuccess = { showAdd = false; toast(savedText); vm.load() }) { container.admin.addDepartment(name.trim()) }
         }) { FormField(name, { name = it }, stringResource(R.string.department_name)) }
+    }
+}
+
+/**
+ * One person, as the admin needs them: where they sit, what they owe, what is left of the allowance, and the orders they
+ * actually placed. Every number here comes from the server for that employee; nothing is guessed from the list.
+ */
+@Composable
+fun AdminEmployeeDetailScreen(container: AppContainer, employeeId: String, onBack: () -> Unit) {
+    val people = rememberLoader("admin-employee-$employeeId") { container.admin.employees() }
+    val wallet = rememberLoader("admin-employee-wallet-$employeeId") { container.admin.employeeWallet(employeeId) }
+    val orders = rememberLoader("admin-employee-orders-$employeeId") { container.admin.employeeOrders(employeeId) }
+    val departments = rememberLoader("admin-employee-departments") { container.admin.departments() }
+    val departmentState by departments.state.collectAsStateWithLifecycle()
+    val employee = ((people.state.collectAsStateWithLifecycle().value) as? UiState.Success)?.data?.firstOrNull { it.id == employeeId }
+    val departmentName = employee?.departmentId?.let { id -> ((departmentState as? UiState.Success)?.data)?.firstOrNull { it.id == id }?.name }
+
+    ScreenScaffold(title = employee?.fullName ?: stringResource(R.string.admin_employees), onBack = onBack) { padding ->
+        LazyColumn(Modifier.padding(padding), contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                SectionCard {
+                    Text(employee?.fullName.orEmpty(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(employee?.email.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!departmentName.isNullOrBlank()) Text(stringResource(R.string.admin_department) + ": " + departmentName, style = MaterialTheme.typography.bodyMedium)
+                    if (employee?.active == false) StatusChip(stringResource(R.string.inactive), MaterialTheme.colorScheme.error)
+                }
+            }
+            item {
+                StateContent(wallet) { w ->
+                    SectionCard {
+                        com.app.mealflow.core.ui.LabeledRow(stringResource(R.string.outstanding), w.outstanding.label(), emphasized = true)
+                        w.remainingMonthlyAllowance?.let { com.app.mealflow.core.ui.LabeledRow(stringResource(R.string.allowance_month_left), it.label()) }
+                        w.remainingDailyAllowance?.let { com.app.mealflow.core.ui.LabeledRow(stringResource(R.string.allowance_day_left), it.label()) }
+                        com.app.mealflow.core.ui.LabeledRow(stringResource(R.string.company_subsidy), w.companyContributions.label())
+                    }
+                }
+            }
+            item { SectionTitle(stringResource(R.string.admin_employee_orders)) }
+            item {
+                StateContent(orders) { list ->
+                    if (list.isEmpty()) EmptyView(stringResource(R.string.no_orders), Modifier.padding(24.dp))
+                    else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        list.forEach { order ->
+                            SectionCard {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(order.vendorName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                        Text(com.app.mealflow.core.ui.formatInstant(order.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    StatusChip(com.app.mealflow.feature.orders.statusLabel(order.status), com.app.mealflow.feature.orders.statusColor(order.status))
+                                }
+                                Text(order.employeePays.label(), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One department and the people in it; a person opens their own page. */
+@Composable
+fun AdminDepartmentDetailScreen(container: AppContainer, departmentId: String, onBack: () -> Unit, onOpenEmployee: (String) -> Unit) {
+    val departments = rememberLoader("admin-department-$departmentId") { container.admin.departments() }
+    val people = rememberLoader("admin-department-people-$departmentId") { container.admin.employees() }
+    val department = ((departments.state.collectAsStateWithLifecycle().value) as? UiState.Success)?.data?.firstOrNull { it.id == departmentId }
+
+    ScreenScaffold(title = department?.name ?: stringResource(R.string.admin_departments), onBack = onBack) { padding ->
+        StateContent(people, Modifier.padding(padding)) { all ->
+            val mine = all.filter { it.departmentId == departmentId }
+            LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { Text(stringResource(R.string.admin_department_people, com.app.mealflow.core.ui.latin(mine.size)), style = MaterialTheme.typography.titleSmall) }
+                if (mine.isEmpty()) item { EmptyView(stringResource(R.string.admin_empty_departments), Modifier.padding(24.dp)) }
+                items(mine, key = { it.id }) { e ->
+                    SectionCard(Modifier.clickable { onOpenEmployee(e.id) }) {
+                        Text(e.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(e.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
     }
 }
 
