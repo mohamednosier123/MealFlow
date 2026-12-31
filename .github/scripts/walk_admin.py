@@ -289,9 +289,16 @@ def doors():
 def walk_admin(tag):
     tap_nav(["الإدارة", "Admin", "Manage", "إدارة"], wait=8)
     shot(f"admin-hub-{tag}")
+    # The hub is longer than the screen: scroll once and add the doors that were below the fold.
     names = doors()
+    adb("shell", "input", "swipe", "160", "480", "160", "200", "400")
+    time.sleep(1.5)
+    shot(f"admin-hub-bottom-{tag}")
+    for extra in doors():
+        if extra not in names:
+            names.append(extra)
     print("ADMIN DOORS:", names, flush=True)
-    for i, name in enumerate(names[:8]):
+    for i, name in enumerate(names):
         if not tap([name], wait=6):
             continue
         shot(f"admin-{i}-{tag}")

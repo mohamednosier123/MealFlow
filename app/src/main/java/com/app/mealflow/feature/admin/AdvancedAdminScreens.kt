@@ -252,7 +252,7 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                 else LazyColumn(contentPadding=PaddingValues(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     items(schedules,key={it.id}) { schedule ->
                         SectionCard {
-                            Text("${scheduleKindLabel(schedule.scheduleKind)} · ${schedule.localTime}",style=MaterialTheme.typography.titleMedium)
+                            Text("${scheduleKindLabel(schedule.scheduleKind)} · ${schedule.localTime.take(5)}",style=MaterialTheme.typography.titleMedium)
                             Text(tx("Next run: ", "التشغيل الجاي: ") + (schedule.nextRunAt?.let { com.app.mealflow.core.ui.formatInstant(it) } ?: tx("Not scheduled", "غير مجدول")),style=MaterialTheme.typography.bodySmall)
                             Text(tx("Status: ", "الحالة: ") + (if (schedule.active) tx("Active", "شغال") else tx("Paused", "موقوف")))
                             if(schedule.active) TextButton(onClick={
