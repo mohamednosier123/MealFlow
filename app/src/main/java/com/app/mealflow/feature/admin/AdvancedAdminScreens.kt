@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -279,8 +280,80 @@ private fun ReportDimensionPage(kind: String, row: ReportDimensionDto, onBack: (
     }
 }
 
+/**
+ * A team poll: the choices while it is open, then the count and the share each choice got. The vote names the choice
+ * by its id, so a renamed choice still lands on the right line, and a closed poll never shows a button that cannot work.
+ */
 @Composable
-fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
+private fun PollCard(poll: TeamPollDto, showVoters: Boolean, onVote: (String) -> Unit) {
+    val open = poll.status.equals("OPEN", ignoreCase = true)
+    val mine = poll.myVoteOptionId
+    val showResults = !open || mine != null
+    SectionCard {
+        Text(poll.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(
+            pollStatusLabel(poll.status) + " · " + tx("closes ", "يقفل ") + com.app.mealflow.core.ui.formatInstant(poll.closesAt),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (open && mine == null) {
+            Text(t("Pick one", "اختار واحد"), style = MaterialTheme.typography.labelLarge)
+            poll.options.forEach { option ->
+                OutlinedButton(onClick = { onVote(option.id) }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Text(option.text)
+                }
+            }
+        }
+        if (showResults) {
+            Divider(Modifier.padding(vertical = 6.dp))
+            if (mine != null) {
+                val myText = poll.options.firstOrNull { it.id == mine }?.text
+                    ?: poll.results.firstOrNull { it.optionId == mine }?.text.orEmpty()
+                Text(
+                    t("Your vote is recorded: ", "صوتك اتسجل: ") + myText,
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (!open) {
+                Text(tx("Closed", "مقفول"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.error)
+            }
+            Text(
+                t("Total votes: ", "إجمالي الأصوات: ") + com.app.mealflow.core.ui.latin(poll.totalVotes),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            val rows = if (poll.results.isNotEmpty()) poll.results
+            else poll.options.map { TeamPollResultDto(optionId = it.id, text = it.text) }
+            rows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(row.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(
+                        com.app.mealflow.core.ui.latin(row.votes) + " · " + percentText(row.percent),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { (row.percent / 100.0).toFloat().coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(6.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(50)),
+                )
+                // Only the company administrator sees who voted for what: the rest see the count, which is the point.
+                if (showVoters && row.voters.isNotEmpty()) {
+                    Text(
+                        row.voters.joinToString("، ") { it.name + " · " + com.app.mealflow.core.ui.formatInstant(it.at) },
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A share of the poll, written the way the screen writes numbers: ٣٣٫٣٪. */
+@Composable
+private fun percentText(percent: Double): String =
+    com.app.mealflow.core.ui.numberText(String.format(java.util.Locale.US, "%.1f", percent)) + t("%", "٪")
+
+@Composable
+fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit, session: com.app.mealflow.core.network.Session) {
     val pollsVm=rememberLoader("team-polls") { container.reporting.polls() }
     val recurringVm=rememberLoader("recurring-orders") { container.reporting.recurring() }
     val vendorsVm=rememberLoader("automation-vendors") { container.catalog.vendors() }
@@ -290,8 +363,12 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
     var createPoll by remember { mutableStateOf(false) }
     var createRecurring by remember { mutableStateOf(false) }
     ScreenScaffold(title=t("Team polls", "تصويتات الفريق"),onBack=onBack,actions={
-        TextButton(onClick={createPoll=true}){Text(t("New poll", "تصويت جديد"))}
-        TextButton(onClick={createRecurring=true}){Text(t("Schedule", "جدولة"))}
+        // Creating a poll and scheduling a repeating order are the administrator's two jobs here. An employee who
+        // presses them gets a refusal from the server, so they are not offered at all.
+        if (session.canManage) {
+            TextButton(onClick={createPoll=true}){Text(t("New poll", "تصويت جديد"))}
+            TextButton(onClick={createRecurring=true}){Text(t("Schedule", "جدولة"))}
+        }
     }) { padding ->
         Column(Modifier.padding(padding)) {
             Text(t("Team food polls", "تصويتات الأكل"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
@@ -304,23 +381,15 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
                 if(polls.isEmpty()) EmptyView(stringResource(R.string.admin_empty_polls))
                 else LazyColumn(contentPadding=PaddingValues(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     items(polls,key={it.id}) { poll ->
-                        SectionCard {
-                            Text(poll.title,style=MaterialTheme.typography.titleMedium)
-                            Text(pollStatusLabel(poll.status) + " · " + tx("closes ", "يقفل ") + com.app.mealflow.core.ui.formatInstant(poll.closesAt),style=MaterialTheme.typography.bodySmall)
-                            val open = poll.status.equals("OPEN", ignoreCase = true)
-                            if (!open) {
-                                // a closed poll shows its result, never a button that cannot work
-                                Text(tx("Closed", "مقفول"), style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.error)
-                                poll.options.forEach { option -> Text("· " + option, style = MaterialTheme.typography.bodySmall) }
-                            } else {
-                                poll.options.forEach { option ->
-                                    TextButton(onClick={
-                                        actions.run(onSuccess={toast(tx("Vote saved", "تم حفظ التصويت"))}) { container.reporting.vote(poll.id,option) }
-                                    }) { Text(tx("Vote: ", "تصويت: ") + option) }
+                        PollCard(
+                            poll,
+                            showVoters = session.canManage,
+                            onVote = { optionId ->
+                                actions.run(onSuccess = { toast(tx("Vote saved", "تم حفظ التصويت")); pollsVm.load() }) {
+                                    container.reporting.vote(poll.id, optionId)
                                 }
-                            }
-                        }
+                            },
+                        )
                     }
                 }
             }
@@ -420,32 +489,72 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
 }
 
 
+/** Nobody has taken this one yet: either no driver is named, or the server says it is still up for grabs. */
+private fun AdminDeliveryDto.isWaitingForDriver(): Boolean =
+    driverName.isNullOrBlank() || status.trim().uppercase() in setOf("AVAILABLE", "UNASSIGNED", "PENDING")
+
+/** The delivery's own state, in the reader's language, with a translated fallback for a code the app has not met. */
+@Composable
+private fun deliveryStatusLabel(status: String): String = when (status.trim().uppercase()) {
+    "AVAILABLE" -> t("Waiting for a driver", "مستني مندوب")
+    "ASSIGNED" -> t("With a driver", "مع المندوب")
+    "PICKED_UP", "PICKED" -> t("Picked up", "اتاخد من المطعم")
+    "IN_TRANSIT", "ON_THE_WAY" -> t("On the way", "في الطريق")
+    "DELIVERED" -> t("Delivered", "اتسلّم")
+    "FAILED" -> t("Failed", "فشل")
+    "CANCELLED" -> t("Cancelled", "ملغي")
+    else -> com.app.mealflow.core.ui.unknownCodeLabel(status)
+}
+
 @Composable
 fun AdminDeliveriesScreen(container: AppContainer,onBack:()->Unit) {
-    val ordersVm=rememberLoader("admin-delivery-orders") { container.orders.all(null) }
+    // The company's own delivery list, not the driver's: one endpoint answers "where is every order", and a delivery
+    // still waiting for a driver is put first because that is the one that needs a decision.
+    val deliveriesVm=rememberLoader("admin-deliveries") { container.delivery.allDeliveries() }
     val driversVm=rememberLoader("admin-delivery-drivers") { container.admin.drivers() }
     val driversState by driversVm.state.collectAsStateWithLifecycle()
-    var selectedOrder by remember { mutableStateOf<OrderDto?>(null) }
+    var selectedOrder by remember { mutableStateOf<AdminDeliveryDto?>(null) }
     val actions=rememberActions()
     val toast=toastOf()
     ScreenScaffold(title=t("Delivery assignment", "توزيع التوصيل"),onBack=onBack) { padding ->
-        StateContent(ordersVm,Modifier.padding(padding)) { orders ->
-            val candidates=orders.filter { it.status == "READY" }
-            if(candidates.isEmpty()) EmptyView(stringResource(R.string.admin_empty_deliveries))
+        StateContent(deliveriesVm,Modifier.padding(padding)) { deliveries ->
+            if(deliveries.isEmpty()) EmptyView(stringResource(R.string.admin_empty_deliveries))
             else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                items(candidates,key={it.id}) { order ->
+                items(
+                    deliveries.sortedWith(
+                        compareBy({ !it.isWaitingForDriver() }, { it.vendorName }),
+                    ),
+                ) { delivery ->
                     SectionCard {
-                        Text("${order.vendorName} · ${order.employeeName}",style=MaterialTheme.typography.titleMedium)
-                        Text(tx("Order ", "طلب ") + "${order.id.take(8)} · " + com.app.mealflow.feature.orders.statusLabel(order.status))
-                        TextButton(onClick={selectedOrder=order}) { Text(t("Assign driver", "إسناد سواق")) }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(delivery.vendorName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            StatusChip(deliveryStatusLabel(delivery.status), MaterialTheme.colorScheme.primary)
+                        }
+                        Text(delivery.employeeName, style = MaterialTheme.typography.bodyMedium)
+                        // Whose driver it is, or the plain fact that nobody has taken it yet.
+                        Text(
+                            delivery.driverName?.takeIf { it.isNotBlank() }?.let { t("Driver: ", "المندوب: ") + it }
+                                ?: t("Waiting for a driver", "مستني مندوب"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (delivery.isWaitingForDriver()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        delivery.estimatedAt?.let {
+                            Text(t("Arrives ", "الوصول ") + com.app.mealflow.core.ui.formatInstant(it), style = MaterialTheme.typography.bodySmall)
+                        }
+                        delivery.lastLocationAt?.let {
+                            Text(t("Last location ", "آخر موقع ") + com.app.mealflow.core.ui.formatInstant(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (delivery.isWaitingForDriver()) {
+                            OutlinedButton(onClick={selectedOrder=delivery}, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(t("Assign driver", "إسناد سواق")) }
+                        }
                     }
                 }
             }
         }
     }
-    selectedOrder?.let { order ->
+    selectedOrder?.let { delivery ->
         val drivers=(driversState as? UiState.Success)?.data.orEmpty()
-        var driverUserId by remember(order.id) { mutableStateOf(drivers.firstOrNull()?.userId.orEmpty()) }
+        var driverUserId by remember(delivery.id) { mutableStateOf(drivers.firstOrNull()?.userId.orEmpty()) }
         AlertDialog(onDismissRequest={selectedOrder=null},title={Text(t("Assign delivery driver", "إسناد سواق التوصيل"))},text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 if(drivers.isEmpty()) Text(t("No driver accounts found. Add a driver from Employees first.", "مفيش حسابات سواقين. ضيف سواق من شاشة الموظفين الأول."))
@@ -457,8 +566,8 @@ fun AdminDeliveriesScreen(container: AppContainer,onBack:()->Unit) {
                 }
             }
         },confirmButton={TextButton(enabled=driverUserId.isNotBlank(),onClick={
-            actions.run(onSuccess={selectedOrder=null;ordersVm.load();toast(tx("Driver assigned", "تم تعيين السواق"))}) {
-                container.delivery.assign(order.id,driverUserId)
+            actions.run(onSuccess={selectedOrder=null;deliveriesVm.load();toast(tx("Driver assigned", "تم تعيين السواق"))}) {
+                container.delivery.assign(delivery.orderId,driverUserId)
             }
         }){Text(t("Assign", "إسناد"))}},dismissButton={TextButton(onClick={selectedOrder=null}){Text(t("Cancel", "إلغاء"))}})
     }

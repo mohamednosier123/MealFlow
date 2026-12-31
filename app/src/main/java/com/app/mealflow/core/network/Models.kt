@@ -493,7 +493,33 @@ data class StockDto(
     val deliveredAt: String? = null,
     val deliveredBy: String? = null)
 @Serializable data class OrderReportSummaryDto(val orders: Long, val amount: String, val companySubsidy: String, val employeePays: String)
-@Serializable data class TeamPollDto(val id: String, val vendorId: String, val title: String, val options: List<String>, val closesAt: String, val status: String)
+/** One choice in a team poll. It has a real id: the vote names the id, never the text, so renaming a choice cannot mis-count. */
+@Serializable data class TeamPollOptionDto(val id: String, val text: String)
+
+/** Who voted for one choice, and when. */
+@Serializable data class TeamPollVoterDto(val employeeId: String, val name: String, val at: String)
+
+/** What one choice got: the votes, the share of the poll, and who is behind them. */
+@Serializable data class TeamPollResultDto(
+    val optionId: String,
+    val text: String,
+    val votes: Int = 0,
+    val percent: Double = 0.0,
+    val voters: List<TeamPollVoterDto> = emptyList(),
+)
+
+@Serializable data class TeamPollDto(
+    val id: String,
+    val vendorId: String,
+    val title: String,
+    val options: List<TeamPollOptionDto> = emptyList(),
+    val closesAt: String,
+    val status: String,
+    val totalVotes: Int = 0,
+    val results: List<TeamPollResultDto> = emptyList(),
+    /** The choice this account already voted for, so the screen can say so instead of asking again. */
+    val myVoteOptionId: String? = null,
+)
 @Serializable data class CreateTeamPollRequest(val vendorId: String, val title: String, val options: List<String>, val closesAt: String)
 @Serializable data class VoteTeamPollRequest(val optionId: String)
 
@@ -523,6 +549,21 @@ data class StockDto(
 @Serializable data class DeliveryDestinationDto(val latitude: Double, val longitude: Double, val label: String? = null)
 @Serializable data class DeliveryDestinationRequest(val latitude: Double, val longitude: Double, val label: String? = null)
 @Serializable data class DriverDeliveryDto(val id: String,val orderId: String,val status: String,val estimatedAt: String? = null,val updatedAt: String)
+
+/** One delivery as the administrator and the coordinator see it: whose order, whose driver, and where it has got to. */
+@Serializable data class AdminDeliveryDto(
+    val id: String,
+    val orderId: String,
+    val orderStatus: String = "",
+    val vendorName: String = "",
+    val employeeName: String = "",
+    val driverName: String? = null,
+    val status: String = "",
+    val estimatedAt: String? = null,
+    val lastLocationAt: String? = null,
+    val etaMinutes: Int? = null,
+    val updatedAt: String = "",
+)
 @Serializable data class DriverLocationRequest(val latitude: Double,val longitude: Double,val accuracyMeters: Double? = null)
 @Serializable data class DriverStatusRequest(val status: String)
 

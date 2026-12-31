@@ -32,6 +32,22 @@ class WalkDialogsTest : WalkBase() {
         }) { com.app.mealflow.feature.admin.AdminBuffetsScreen(AppContainer(context()), {}) }
     }
 
+    /** The poll as the administrator sees it: the choices, the count, and who voted for what. */
+    @Test fun pollsAdmin() {
+        seed("admin")
+        render("polls-admin", waitMs = 20000) {
+            TeamAutomationScreen(AppContainer(context()), onBack = {}, session = session("admin"))
+        }
+    }
+
+    /** The same poll as an employee sees it: choices to vote for, and the count once he has voted. */
+    @Test fun pollsEmployee() {
+        seed("employee")
+        render("polls-employee", waitMs = 20000) {
+            TeamAutomationScreen(AppContainer(context()), onBack = {}, session = session("employee"))
+        }
+    }
+
     @Test fun giftNew() {
         seed("admin")
         render("gift-new", waitMs = 15000) { com.app.mealflow.feature.gifts.GiftNewScreen(AppContainer(context()), {}, onCreated = {}) }
@@ -48,14 +64,14 @@ class WalkDialogsTest : WalkBase() {
         seed("admin")
         render("dlg-poll-new", waitMs = 15000, onReady = {
             try { rule.onNodeWithText("تصويت جديد").performClick() } catch (e: Throwable) { println("CLICK FAILED " + e.message) }
-        }) { TeamAutomationScreen(AppContainer(context()), onBack = {}) }
+        }) { TeamAutomationScreen(AppContainer(context()), onBack = {}, session = session("admin")) }
     }
 
     @Test fun recurringDialog() {
         seed("admin")
         render("dlg-recurring-new", waitMs = 15000, onReady = {
             try { rule.onNodeWithText("جدولة").performClick() } catch (e: Throwable) { println("CLICK FAILED " + e.message) }
-        }) { TeamAutomationScreen(AppContainer(context()), onBack = {}) }
+        }) { TeamAutomationScreen(AppContainer(context()), onBack = {}, session = session("admin")) }
     }
 
     @Test fun maintenanceAssignDialog() {
@@ -70,7 +86,7 @@ class WalkDialogsTest : WalkBase() {
     @Test fun pollsAndRecurring() {
         seed("admin")
         render("dlg-polls", waitMs = 15000) {
-            TeamAutomationScreen(AppContainer(context()), onBack = {})
+            TeamAutomationScreen(AppContainer(context()), onBack = {}, session = session("admin"))
         }
     }
 }

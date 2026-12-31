@@ -174,6 +174,8 @@ interface ApiService {
     @GET("api/v1/orders/{orderId}/tracking") suspend fun deliveryTracking(@Path("orderId") orderId: String): DeliveryTrackingDto
     @GET("api/v1/company/delivery-destination") suspend fun deliveryDestination(): DeliveryDestinationDto
     @PUT("api/v1/company/delivery-destination") suspend fun setDeliveryDestination(@Body request: DeliveryDestinationRequest): DeliveryDestinationDto
+    /** Every delivery in the company: the administrator's and the coordinator's view, not the driver's own list. */
+    @GET("api/v1/deliveries") suspend fun adminDeliveries(): List<AdminDeliveryDto>
     @GET("api/v1/driver/deliveries") suspend fun driverDeliveries(): List<DriverDeliveryDto>
     @POST("api/v1/driver/deliveries/{id}/location") suspend fun updateDriverLocation(@Path("id") id: String, @Body request: DriverLocationRequest)
     @POST("api/v1/driver/deliveries/{id}/status") suspend fun updateDriverStatus(@Path("id") id: String, @Body request: DriverStatusRequest)
@@ -189,6 +191,7 @@ interface ApiService {
     @GET("api/v1/team-polls") suspend fun teamPolls(): List<TeamPollDto>
     @POST("api/v1/team-polls") suspend fun createTeamPoll(@Body request: CreateTeamPollRequest): TeamPollDto
     @POST("api/v1/team-polls/{id}/vote") suspend fun voteTeamPoll(@Path("id") id: String, @Body request: VoteTeamPollRequest)
+    @GET("api/v1/team-polls/{id}/results") suspend fun teamPollResults(@Path("id") id: String): TeamPollDto
     @GET("api/v1/recurring-orders") suspend fun recurringOrders(): List<RecurringOrderDto>
     @POST("api/v1/recurring-orders") suspend fun createRecurringOrder(@Body request: CreateRecurringOrderRequest): RecurringOrderDto
     @POST("api/v1/recurring-orders/{id}/deactivate") suspend fun deactivateRecurringOrder(@Path("id") id: String)

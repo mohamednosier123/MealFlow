@@ -298,7 +298,10 @@ class ReportingRepository(private val api: ApiService) {
     suspend fun byVendor() = api.orderReportByVendor()
     suspend fun polls() = api.teamPolls()
     suspend fun createPoll(request: CreateTeamPollRequest) = api.createTeamPoll(request)
-    suspend fun vote(id: String, option: String) = api.voteTeamPoll(id, VoteTeamPollRequest(option))
+    suspend fun pollResults(id: String) = api.teamPollResults(id)
+
+    /** The vote names the choice by its id: the server matches on the id, so a renamed choice still counts right. */
+    suspend fun vote(id: String, optionId: String) = api.voteTeamPoll(id, VoteTeamPollRequest(optionId))
     suspend fun recurring() = api.recurringOrders()
     suspend fun createRecurring(request: CreateRecurringOrderRequest) = api.createRecurringOrder(request)
     suspend fun deactivateRecurring(id: String) = api.deactivateRecurringOrder(id)
@@ -314,6 +317,7 @@ class DeliveryRepository(private val api: ApiService) {
     suspend fun setDestination(latitude: Double, longitude: Double, label: String?) = api.setDeliveryDestination(DeliveryDestinationRequest(latitude, longitude, label?.ifBlank { null }))
     suspend fun assign(orderId: String,driverUserId: String) = api.assignDelivery(orderId,AssignDeliveryRequest(driverUserId))
     suspend fun myDeliveries() = api.driverDeliveries()
+    suspend fun allDeliveries() = api.adminDeliveries()
     suspend fun updateLocation(id: String, latitude: Double, longitude: Double, accuracy: Double? = null) = api.updateDriverLocation(id,DriverLocationRequest(latitude,longitude,accuracy))
     suspend fun updateStatus(id: String,status: String) = api.updateDriverStatus(id,DriverStatusRequest(status))
 }

@@ -69,6 +69,12 @@ class WalkAdminExtraTest : WalkBase() {
         render("office-accounts", waitMs = 20000) { com.app.mealflow.feature.office.OfficeAccountsScreen(AppContainer(context()), {}) }
     }
 
+    /** Every delivery in the company, with the one waiting for a driver at the top. */
+    @Test fun adminDeliveries() {
+        seed("admin")
+        render("admin-deliveries", waitMs = 18000) { com.app.mealflow.feature.admin.AdminDeliveriesScreen(AppContainer(context()), {}) }
+    }
+
     @Test fun reports() { seed("admin"); render("admin-reports", waitMs = 20000) { com.app.mealflow.feature.admin.AdminReportsScreen(AppContainer(context()), {}) } }
 
     /** A line in the report is a way in: tapping the first department line opens that department's page. */

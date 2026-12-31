@@ -326,7 +326,7 @@ private fun MainShell(container: AppContainer, session: Session) {
             composable(Routes.AdminPayments) { AdminPaymentsScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminAudit) { AdminAuditScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminReports) { AdminReportsScreen(container, onBack = { nav.popBackStack() }) }
-            composable(Routes.TeamAutomation) { TeamAutomationScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.TeamAutomation) { TeamAutomationScreen(container, onBack = { nav.popBackStack() }, session = session) }
             composable(Routes.AdminCompany) { AdminCompanyScreen(container, onBack = { nav.popBackStack() }) }
         }
     }
