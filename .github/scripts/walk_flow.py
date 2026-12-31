@@ -354,9 +354,9 @@ def main():
         shot("driver-home")
         step("driver-open", ["بشندي", "تفاصيل", "التفاصيل"], wait=8)
         print("DRIVER ORDER:", screen_texts(), flush=True)
-        step("driver-start", ["بدأت التوصيل", "استلمت", "Start delivery", "بدأ التوصيل"], wait=10, exact=True)
+        step("driver-start", ["علّم: استلمت الطلب", "Mark picked up", "علّم: في الطريق", "Mark on the way"], wait=8, exact=True)
         print("AFTER START:", screen_texts(), flush=True)
-        step("driver-done", ["تم التسليم", "سلّمت", "Delivered", "إنهاء"], wait=10, exact=True)
+        step("driver-done", ["علّم: وصلت", "Mark arrived"], wait=8, exact=True)
         print("AFTER DELIVER:", screen_texts(), flush=True)
 
     # 5. finance sees the money side of the same order

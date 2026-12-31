@@ -60,7 +60,7 @@ fun DriverDeliveriesScreen(container: AppContainer) {
                     var longitude by rememberSaveable(delivery.id) { mutableStateOf("") }
                     SectionCard {
                         Text(t("Order ", "طلب ") + delivery.orderId.take(8),style=MaterialTheme.typography.titleMedium)
-                        Text(t("Status: ", "الحالة: ") + delivery.status)
+                        Text(t("Status: ", "الحالة: ") + deliveryStatusLabel(delivery.status))
                         Text(t("ETA: ", "الوصول المتوقع: ") + (delivery.estimatedAt ?: t("Not set", "غير محدد")),style=MaterialTheme.typography.bodySmall)
                         val nextStatus=when(delivery.status){
                             "ASSIGNED" -> "PICKED_UP"
@@ -74,7 +74,7 @@ fun DriverDeliveriesScreen(container: AppContainer) {
                                 actions.run(onSuccess={vm.load();toast(tx("Status updated", "تم تحديث الحالة"))}) {
                                     container.delivery.updateStatus(delivery.id,nextStatus)
                                 }
-                            }) { Text(t("Mark ", "علّم ") + nextStatus.replace('_',' ').lowercase()) }
+                            }) { Text(nextStatusLabel(nextStatus)) }
                             TextButton(onClick={
                                 actions.run(onSuccess={vm.load();toast(tx("Delivery marked failed", "تم تسجيل التوصيل كفاشل"))}) {
                                     container.delivery.updateStatus(delivery.id,"FAILED")
@@ -96,4 +96,26 @@ fun DriverDeliveriesScreen(container: AppContainer) {
             }
         }
     }
+}
+
+/** The server's delivery states in the reader's language; the code itself means nothing to a driver. */
+@androidx.compose.runtime.Composable
+private fun deliveryStatusLabel(status: String): String = when (status.uppercase()) {
+    "ASSIGNED" -> t("assigned", "مُسند")
+    "PICKED_UP" -> t("picked up", "تم الاستلام")
+    "EN_ROUTE" -> t("on the way", "في الطريق")
+    "ARRIVED" -> t("arrived", "وصل")
+    "DELIVERED" -> t("delivered", "تم التسليم")
+    "FAILED" -> t("failed", "فشل")
+    else -> status.lowercase()
+}
+
+/** The next step as an action a driver would say out loud. */
+@androidx.compose.runtime.Composable
+private fun nextStatusLabel(next: String): String = when (next) {
+    "PICKED_UP" -> t("Mark picked up", "علّم: استلمت الطلب")
+    "EN_ROUTE" -> t("Mark on the way", "علّم: في الطريق")
+    "ARRIVED" -> t("Mark arrived", "علّم: وصلت")
+    "DELIVERED" -> t("Mark delivered", "علّم: سلّمت")
+    else -> t("Mark ", "علّم ") + next.replace('_', ' ').lowercase()
 }
