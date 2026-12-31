@@ -40,6 +40,17 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // A release build is what gets shared with people: shrunk, and signed with the debug key so it installs without
+    // anyone having to hold a keystore. That is fine for a demo build; a store build needs a real signing key.
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
 }
 
 // Push notifications need the google-services.json of your Firebase project in this folder (see README). Without it the app still

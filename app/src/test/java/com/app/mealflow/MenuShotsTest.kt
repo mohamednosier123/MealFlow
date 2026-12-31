@@ -30,6 +30,8 @@ import java.io.FileOutputStream
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
 class MenuShotsTest {
 
+    private val SERVER = "https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/"
+
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -95,7 +97,7 @@ class MenuShotsTest {
     } catch (e: Exception) { println("TOKENS failed: ${e.message}"); null }
 
     private fun seed(token: Pair<String, List<String>>?, context: Context) {
-        if (token != null) seedPrefs(context, mapOf("access_token" to token.first, "roles" to token.second.joinToString(","), "server_url" to "http://127.0.0.1:8090/"))
+        if (token != null) seedPrefs(context, mapOf("access_token" to token.first, "roles" to token.second.joinToString(","), "server_url" to SERVER))
         println("SEED " + (token?.second ?: "none"))
     }
 
