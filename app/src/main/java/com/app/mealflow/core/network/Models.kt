@@ -270,6 +270,16 @@ data class CreatePolicyRequest(val name: String, val scope: String = "COMPANY", 
 @Serializable
 data class AllowanceRequest(val monthlyAmount: Double? = null, val dailyAmount: Double? = null, val perOrderCap: Double? = null)
 
+/** The company allowance as the admin screen reads and writes it: one call, one object. Null means no cap. */
+@Serializable
+data class AllowanceSettingsDto(
+    val mealPercent: Double? = null,
+    val deliveryPercent: Double? = null,
+    val dailyCap: Double? = null,
+    val monthlyCap: Double? = null,
+    val perOrderCap: Double? = null,
+)
+
 @Serializable
 data class CreateVendorRequest(val name: String, val type: String, val description: String? = null, val deliveryFee: Double? = null, val phone: String? = null)
 

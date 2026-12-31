@@ -83,6 +83,9 @@ interface ApiService {
     @DELETE("api/v1/subsidy-policies/{id}") suspend fun deactivatePolicy(@Path("id") id: String)
     @PUT("api/v1/allowances/company") suspend fun setCompanyAllowance(@Body request: AllowanceRequest)
 
+    @GET("api/v1/allowance-settings") suspend fun allowanceSettings(): AllowanceSettingsDto
+    @PUT("api/v1/allowance-settings") suspend fun setAllowanceSettings(@Body request: AllowanceSettingsDto): AllowanceSettingsDto
+
     @GET("api/v1/inventory/vendors/{vendorId}/stock") suspend fun stock(@Path("vendorId") vendorId: String): List<StockDto>
     @GET("api/v1/inventory/stock/{stockId}/movements") suspend fun stockMovements(@Path("stockId") stockId: String): List<StockMovementDto>
     @POST("api/v1/inventory/vendors/{vendorId}/stock") suspend fun createStock(@Path("vendorId") vendorId: String, @Body request: CreateStockRequest): StockDto

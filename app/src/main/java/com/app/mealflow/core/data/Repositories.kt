@@ -159,6 +159,8 @@ class AdminRepository(private val api: ApiService) {
     suspend fun createPolicy(r: CreatePolicyRequest) = api.createPolicy(r)
     suspend fun deactivatePolicy(id: String) = api.deactivatePolicy(id)
     suspend fun setCompanyAllowance(r: AllowanceRequest) = api.setCompanyAllowance(r)
+    suspend fun allowanceSettings() = api.allowanceSettings()
+    suspend fun setAllowanceSettings(r: com.app.mealflow.core.network.AllowanceSettingsDto) = api.setAllowanceSettings(r)
     suspend fun setVendorPhone(id: String, phone: String?) = api.setVendorPhone(id, PhoneRequest(phone))
     suspend fun setVendorPrepMinutes(id: String, minutes: Int?) = api.setVendorPrepMinutes(id, PrepMinutesRequest(minutes))
     suspend fun createVendor(r: CreateVendorRequest) = api.createVendor(r)

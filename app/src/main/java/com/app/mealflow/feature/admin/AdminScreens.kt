@@ -53,6 +53,8 @@ import com.app.mealflow.core.network.*
 import com.app.mealflow.core.ui.EmptyView
 import com.app.mealflow.core.ui.FormColumn
 import com.app.mealflow.core.ui.FormField
+import com.app.mealflow.core.ui.numberText
+import com.app.mealflow.core.ui.parseNumber
 import com.app.mealflow.core.ui.LabeledRow
 import com.app.mealflow.core.ui.ScreenScaffold
 import com.app.mealflow.core.ui.SectionCard
@@ -265,58 +267,49 @@ fun AdminDepartmentsScreen(container: AppContainer, onBack: () -> Unit) {
 // ------------------------------------------------------------------ company allowance
 
 /**
- * One screen for what the company contributes: the share of the food, the share of the delivery, and the caps. It used
- * to be two screens ("subsidy policies" and "company allowance") that described the same money twice, which is where the
- * confusion came from. The percentages are policies on the server, so changing one replaces the old policy.
+ * One screen for what the company contributes: the share of the food, the share of the delivery, and the caps. The
+ * server hands all of it over in one object and takes it back the same way, so what the admin sees here is exactly what
+ * the orders are priced with, and saving is one call.
  */
 @Composable
 fun AdminAllowanceScreen(container: AppContainer, onBack: () -> Unit) {
-    val vm = rememberLoader("admin-allowance") { container.admin.policies() }
+    val vm = rememberLoader("admin-allowance") { container.admin.allowanceSettings() }
     val actions = rememberActions()
     val toast = toastOf()
     val savedText = stringResource(R.string.saved)
 
     ScreenScaffold(title = stringResource(R.string.admin_allowance), onBack = onBack) { padding ->
-        StateContent(vm, Modifier.padding(padding)) { policies ->
-            val food = policies.firstOrNull { it.active && it.kind == "PERCENTAGE" }
-            val delivery = policies.firstOrNull { it.active && it.kind == "DELIVERY_FEE_PERCENTAGE" }
-            var foodPct by rememberSaveable(food?.id) { mutableStateOf(plainPercent(food?.value)) }
-            var deliveryPct by rememberSaveable(delivery?.id) { mutableStateOf(plainPercent(delivery?.value)) }
-            var daily by rememberSaveable { mutableStateOf("") }
-            var monthly by rememberSaveable { mutableStateOf("") }
-            var perOrder by rememberSaveable { mutableStateOf("") }
+        StateContent(vm, Modifier.padding(padding)) { settings ->
+            var foodPct by rememberSaveable(settings.mealPercent) { mutableStateOf(numberOrEmpty(settings.mealPercent)) }
+            var deliveryPct by rememberSaveable(settings.deliveryPercent) { mutableStateOf(numberOrEmpty(settings.deliveryPercent)) }
+            var daily by rememberSaveable(settings.dailyCap) { mutableStateOf(numberOrEmpty(settings.dailyCap)) }
+            var monthly by rememberSaveable(settings.monthlyCap) { mutableStateOf(numberOrEmpty(settings.monthlyCap)) }
+            var perOrder by rememberSaveable(settings.perOrderCap) { mutableStateOf(numberOrEmpty(settings.perOrderCap)) }
             Column(Modifier.padding(padding)) {
                 FormColumn {
                     Text(stringResource(R.string.allowance_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    // The share is a percentage, so the field says so; and every number here is printed the way the rest
-                    // of the app prints numbers, Arabic-Indic digits on an Arabic screen.
-                    FormField(com.app.mealflow.core.ui.numberText(foodPct), { foodPct = com.app.mealflow.core.ui.numberText(it) }, t("Food %", "نسبة الأكل ٪"), keyboard = KeyboardType.Decimal, placeholder = com.app.mealflow.core.ui.numberText("20"))
-                    FormField(com.app.mealflow.core.ui.numberText(deliveryPct), { deliveryPct = com.app.mealflow.core.ui.numberText(it) }, t("Delivery %", "نسبة التوصيل ٪"), keyboard = KeyboardType.Decimal, placeholder = com.app.mealflow.core.ui.numberText("50"))
-                    FormField(com.app.mealflow.core.ui.numberText(daily), { daily = com.app.mealflow.core.ui.numberText(it) }, t("Daily cap", "السقف اليومي"), keyboard = KeyboardType.Decimal)
+                    // Every number here is printed the way the rest of the app prints numbers, and read back whatever
+                    // digits the keyboard gives.
+                    FormField(numberText(foodPct), { foodPct = numberText(it) }, t("Food %", "نسبة الأكل ٪"), keyboard = KeyboardType.Decimal)
+                    FormField(numberText(deliveryPct), { deliveryPct = numberText(it) }, t("Delivery %", "نسبة التوصيل ٪"), keyboard = KeyboardType.Decimal)
+                    FormField(numberText(daily), { daily = numberText(it) }, t("Daily cap", "السقف اليومي"), keyboard = KeyboardType.Decimal)
                     Text(t("Most the company pays in one day. Leave it empty for no cap.", "أقصى حاجة الشركة بتدفعها في اليوم. سيبه فارغ لو مفيش حد."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FormField(com.app.mealflow.core.ui.numberText(monthly), { monthly = com.app.mealflow.core.ui.numberText(it) }, t("Monthly cap", "السقف الشهري"), keyboard = KeyboardType.Decimal)
+                    FormField(numberText(monthly), { monthly = numberText(it) }, t("Monthly cap", "السقف الشهري"), keyboard = KeyboardType.Decimal)
                     Text(t("Most the company pays in one month. Leave it empty for no cap.", "أقصى حاجة الشركة بتدفعها في الشهر. سيبه فارغ لو مفيش حد."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FormField(com.app.mealflow.core.ui.numberText(perOrder), { perOrder = com.app.mealflow.core.ui.numberText(it) }, stringResource(R.string.allowance_per_order), keyboard = KeyboardType.Decimal)
+                    FormField(numberText(perOrder), { perOrder = numberText(it) }, stringResource(R.string.allowance_per_order), keyboard = KeyboardType.Decimal)
+                    Text(t("Most the company pays on one order. Leave it empty for no cap.", "أقصى حاجة الشركة بتدفعها في الطلب الواحد. سيبه فارغ لو مفيش حد."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(
                         onClick = {
                             actions.run(onSuccess = { toast(savedText); vm.load() }) {
-                                // The server has no update for a policy: a new one goes in first, then the old one is
-                                // switched off, so there is never a moment with no policy at all.
-                                val newFood = com.app.mealflow.core.ui.parseNumber(foodPct)
-                                if (newFood != null && newFood != food?.value) {
-                                    container.admin.createPolicy(CreatePolicyRequest(food?.name ?: "Company pays ${plainPercent(newFood)}% of meals", "COMPANY", "PERCENTAGE", newFood))
-                                    food?.let { container.admin.deactivatePolicy(it.id) }
-                                }
-                                val newDelivery = com.app.mealflow.core.ui.parseNumber(deliveryPct)
-                                if (newDelivery != null && newDelivery != delivery?.value) {
-                                    container.admin.createPolicy(CreatePolicyRequest(delivery?.name ?: "Company pays ${plainPercent(newDelivery)}% of delivery", "COMPANY", "DELIVERY_FEE_PERCENTAGE", newDelivery))
-                                    delivery?.let { container.admin.deactivatePolicy(it.id) }
-                                }
-                                container.admin.setCompanyAllowance(
-                                    AllowanceRequest(
-                                        com.app.mealflow.core.ui.parseNumber(monthly),
-                                        com.app.mealflow.core.ui.parseNumber(daily),
-                                        com.app.mealflow.core.ui.parseNumber(perOrder),
+                                // The server refuses a blank value, so what it sent back goes in again unchanged unless
+                                // the admin actually changed it.
+                                container.admin.setAllowanceSettings(
+                                    com.app.mealflow.core.network.AllowanceSettingsDto(
+                                        mealPercent = parseNumber(foodPct) ?: settings.mealPercent,
+                                        deliveryPercent = parseNumber(deliveryPct) ?: settings.deliveryPercent,
+                                        dailyCap = parseNumber(daily),
+                                        monthlyCap = parseNumber(monthly),
+                                        perOrderCap = parseNumber(perOrder),
                                     ),
                                 )
                             }
@@ -329,12 +322,8 @@ fun AdminAllowanceScreen(container: AppContainer, onBack: () -> Unit) {
     }
 }
 
-/** 20.0 reads as 20 in a field a person types into. */
-private fun plainPercent(value: Double?): String = when {
-    value == null -> ""
-    value % 1.0 == 0.0 -> value.toInt().toString()
-    else -> value.toString()
-}
+/** A value as the field shows it: the app's digits, and nothing at all when the server has no cap. */
+private fun numberOrEmpty(value: Double?): String = value?.let { com.app.mealflow.core.ui.numberText(plainPercent(it)) }.orEmpty()
 
 // ------------------------------------------------------------------ vendors and menus
 
@@ -970,4 +959,11 @@ private fun stockStatusLabel(status: String): String = when (status.uppercase())
     "LOW", "LOW_STOCK" -> t("running low", "قرب يخلص")
     "OUT", "OUT_OF_STOCK" -> t("out of stock", "خلص")
     else -> status.lowercase().replace('_', ' ')
+}
+
+/** 20.0 reads as 20 in a field a person types into. */
+private fun plainPercent(value: Double?): String = when {
+    value == null -> ""
+    value % 1.0 == 0.0 -> value.toInt().toString()
+    else -> value.toString()
 }

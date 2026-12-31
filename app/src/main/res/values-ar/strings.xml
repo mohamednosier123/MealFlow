@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">لوازمنا</string>
+    <string name="app_name">كانتين</string>
     <string name="currency_egp">ج.م</string>
 
     <string name="retry">إعادة المحاولة</string>
@@ -168,7 +168,7 @@
     <string name="code_hint">أدخل الرمز</string>
     <string name="join">انضم</string>
     <string name="share">مشاركة</string>
-    <string name="share_message">انضم إلى طلبي من %1$s في ميل فلو. افتح الطلبات ثم اضغط انضم برمز وأدخل %2$s</string>
+    <string name="share_message">انضم إلى طلبي من %1$s على كانتين. افتح الطلبات ثم اضغط انضم برمز وأدخل %2$s</string>
     <string name="invite_colleagues">ادعُ زملاءك</string>
     <string name="invited">تمت الدعوة</string>
     <string name="all_items_for_vendor">كل الأصناف للمورد</string>
@@ -426,7 +426,7 @@
     <string name="admin_empty_settlements">لا توجد تسويات نقدية أو رواتب معلقة</string>
     <string name="admin_empty_audit">لا توجد أحداث في سجل التدقيق</string>
     <string name="driver_channel_name">موقع المندوب</string>
-    <string name="driver_notif_title">تتبع التوصيل في لوازمنا</string>
+    <string name="driver_notif_title">تتبع التوصيل في كانتين</string>
     <string name="driver_notif_text">جارٍ مشاركة موقعك أثناء توصيل نشط</string>
     <string name="err_no_internet">مفيش إنترنت على الموبايل. شغّل البيانات أو الواي فاي وحاول تاني.</string>
     <string name="err_bad_address">عنوان الخادم غلط أو الخادم مش شغال. اخرج وراجع العنوان.</string>
