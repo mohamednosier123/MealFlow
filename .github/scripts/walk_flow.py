@@ -292,7 +292,9 @@ def ensure_language():
     tap_nav(["حسابي", "Profile"], wait=5)
     tap(["اللغة", "Language"], wait=4)
     tap(["English"], wait=7)
-    tap_nav(["Home"], wait=5)
+    # the driver has no Home tab: land on the tab that role actually starts from
+    if not tap_nav(["الرئيسية", "Home"], wait=5):
+        tap_nav(["التوصيلات", "Deliveries"], wait=5)
     print("LANGUAGE SET TO ENGLISH:", screen_texts()[:6], flush=True)
 
 def main():
