@@ -119,6 +119,8 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
         if (session.isBuffetOperator && !session.isStaff) add(R.string.admin_buffets to Routes.AdminBuffets)
         if (session.isFinanceAdmin && !session.isCompanyAdmin) add(R.string.admin_reports to Routes.AdminReports)
         if (session.isFinanceAdmin) add(R.string.admin_payments to Routes.AdminPayments)
+        // The office boy's own account: what employees owe the pantry, and the cash collected against it.
+        if (session.isFinanceAdmin || session.isCompanyAdmin) add(R.string.admin_office_accounts to Routes.OfficeAccounts)
         if (session.isFinanceAdmin || session.isCompanyAdmin) add(R.string.admin_vendor_settlements to Routes.AdminVendorSettlements)
         if (session.isPlatformAdmin) add(R.string.admin_companies to Routes.AdminCompany)
     }

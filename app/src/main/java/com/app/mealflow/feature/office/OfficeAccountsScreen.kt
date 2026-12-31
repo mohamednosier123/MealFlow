@@ -48,7 +48,7 @@ import java.util.UUID
 fun OfficeAccountsScreen(container: AppContainer, onBack: () -> Unit) {
     val vm = rememberLoader("office-accounts") { container.office.accounts() }
     var open by remember { mutableStateOf<OfficeAccountRowDto?>(null) }
-    ScreenScaffold(title = t("Employee accounts", "حسابات الموظفين"), onBack = onBack) { padding ->
+    ScreenScaffold(title = t("Pantry accounts", "حسابات المكتب"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { rows ->
             if (rows.isEmpty()) EmptyView(t("Nobody owes the pantry anything.", "محدش عليه حاجة للمكتب."))
             else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {

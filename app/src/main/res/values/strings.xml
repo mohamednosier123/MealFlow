@@ -317,6 +317,7 @@
     <string name="nav_team">Polls</string>
     <string name="nav_deliveries">Deliveries</string>
     <string name="driver_role">Delivery driver</string>
+    <string name="admin_office_accounts">Pantry accounts</string>
     <string name="admin_deliveries">Delivery assignment</string>
     <string name="admin_payments">Payment settlements</string>
     <string name="finance_admin_role">Finance administrator</string>

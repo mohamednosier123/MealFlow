@@ -308,6 +308,7 @@
     <string name="nav_team">التصويتات</string>
     <string name="nav_deliveries">التوصيلات</string>
     <string name="driver_role">مندوب توصيل</string>
+    <string name="admin_office_accounts">حسابات المكتب</string>
     <string name="admin_deliveries">تعيين التوصيلات</string>
     <string name="admin_payments">تسويات المدفوعات</string>
     <string name="finance_admin_role">مسؤول مالي</string>
