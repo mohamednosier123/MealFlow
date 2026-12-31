@@ -23,7 +23,7 @@ jobs:
       - name: Screenshots of the walkthrough
         shell: bash
         run: |
-          for t in SubsidyShotTest WalkEmployeeTest WalkAdminTest WalkAdminExtraTest; do
+          for t in SubsidyShotTest WalkEmployeeTest WalkAdminTest WalkAdminExtraTest MenuShotsTest; do
             ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.app.mealflow.$t" || true
           done
       - uses: actions/upload-artifact@v4
@@ -31,6 +31,13 @@ jobs:
         with:
           name: walk-shots
           path: /tmp/walk/*.png
+          if-no-files-found: warn
+      # The menu and restaurants renders are the only picture of the redesigned screens, so keep them with the build.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen-renders
+          path: /tmp/shots/*.png
           if-no-files-found: warn
       - name: Build and test
         shell: bash
