@@ -28,7 +28,7 @@
     <string name="nav_orders">Orders</string>
     <string name="nav_wallet">Wallet</string>
     <string name="nav_profile">Profile</string>
-    <string name="nav_admin">Manage</string>
+    <string name="nav_admin">Admin</string>
 
     <!-- home and wallet -->
     <string name="home_greeting">Hello, %1$s</string>

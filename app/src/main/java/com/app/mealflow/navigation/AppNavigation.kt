@@ -28,6 +28,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -128,7 +129,7 @@ private fun MainShell(container: AppContainer, session: Session) {
             add(Tab(Routes.Restaurants, R.string.nav_restaurants, Icons.Default.Restaurant))
             add(Tab(Routes.Orders, R.string.nav_orders, Icons.Default.Receipt))
             add(Tab(Routes.Assistant, R.string.nav_assistant, Icons.Default.Mic))
-            add(Tab(Routes.TeamAutomation, R.string.nav_team, Icons.Default.EventNote))
+            add(Tab(Routes.TeamAutomation, R.string.nav_team, Icons.Default.Groups))
         }
         if (session.canManage && !session.isDriver) add(Tab(Routes.Admin, R.string.nav_admin, Icons.Default.AdminPanelSettings))
         add(Tab(Routes.Profile, R.string.nav_profile, Icons.Default.Person))
@@ -173,7 +174,9 @@ private fun MainShell(container: AppContainer, session: Session) {
                             selected = backStack?.destination?.hierarchy?.any { it.route == tab.route } == true,
                             onClick = { nav.goToTab(tab.route) },
                             icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(stringResource(tab.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) },
+                            label = { Text(stringResource(tab.label), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                // seven tabs have to share one bar: a hair smaller keeps every word whole
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.sp)) },
                             colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer, selectedTextColor = MaterialTheme.colorScheme.primary,
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer,
