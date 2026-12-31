@@ -56,6 +56,7 @@ fun HomeScreen(
     onOpenWallet: () -> Unit,
     onOpenOffice: () -> Unit = {},
     onOpenBuffets: () -> Unit = {},
+    onOpenWork: () -> Unit = {},
     onOpenQuickOrder: () -> Unit = {},
     onOpenOrder: (String) -> Unit,
     onOpenNotifications: () -> Unit,
@@ -83,11 +84,18 @@ fun HomeScreen(
                     }
                 } else {
                     item { Text(stringResource(R.string.home_greeting, data.me.fullName), style = MaterialTheme.typography.headlineSmall) }
-                    // The office boy opens this app to do the office job: that door comes before the wallet card.
+                    // The office boy opens this app to do the office job: that door comes before anything else.
                     if (session.isOfficeProvider) {
                         item { Button(onClick = onOpenOffice, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(t("Office requests", "طلبات المكتب"), style = MaterialTheme.typography.titleMedium) } }
                     }
-                    data.wallet?.let { w -> item { WalletSummary(w, onOpenWallet) } }
+                    // A vendor, a finance officer or an office provider works here; an allowance card is an employee's
+                    // business, not theirs, so their home leads with their own work instead.
+                    val worksHere = session.isVendorManager || session.isFinanceAdmin || session.isOfficeProvider
+                    if (worksHere && !session.isOfficeProvider) {
+                        item { Button(onClick = onOpenWork, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) {
+                            Text(t("My work today", "شغلي النهاردة"), style = MaterialTheme.typography.titleMedium) } }
+                    }
+                    if (!worksHere) data.wallet?.let { w -> item { WalletSummary(w, onOpenWallet) } }
                     // One obvious action, then the three side doors as a smaller row: a first-timer should not have to
                     // choose between four buttons that all look equally like the way in.
                     item { Button(onClick = onOrderNow, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(stringResource(R.string.order_now), style = MaterialTheme.typography.titleMedium) } }

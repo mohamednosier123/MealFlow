@@ -201,6 +201,7 @@ private fun MainShell(container: AppContainer, session: Session) {
                     onOpenNotifications = { nav.navigate(Routes.Notifications) },
                     onOpenOffice = { nav.navigate(Routes.OfficeHome) },
                     onOpenBuffets = { nav.navigate(Routes.Buffets) },
+                    onOpenWork = { nav.goToTab(Routes.Admin) },
                     onOpenQuickOrder = { nav.navigate(Routes.QuickOrder) },
                 )
             }
