@@ -39,6 +39,8 @@ jobs:
           name: screen-renders
           path: /tmp/shots/*.png
           if-no-files-found: warn
+      - name: Unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.app.mealflow.core.*"
       - name: Build and test
         shell: bash
         run: |

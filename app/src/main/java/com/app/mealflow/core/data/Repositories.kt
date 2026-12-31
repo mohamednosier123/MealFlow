@@ -12,11 +12,18 @@ import retrofit2.HttpException
 
 data class HomeData(val me: EmployeeDto?, val wallet: WalletDto?, val recentOrders: List<OrderDto>)
 
-class AuthRepository(private val api: ApiService, private val store: SessionStore) {
+class AuthRepository(
+    private val api: ApiService,
+    private val store: SessionStore,
+    private val onAccountChanged: suspend () -> Unit = {},
+) {
     val session = store.session
 
     suspend fun login(email: String, password: String) {
         val r = api.login(LoginRequest(email.trim(), password))
+        val previous = store.lastUserId()
+        if (previous != null && previous != r.userId) onAccountChanged()
+        store.setLastUserId(r.userId)
         store.save(r.token, r.roles, r.refreshToken)
     }
 
