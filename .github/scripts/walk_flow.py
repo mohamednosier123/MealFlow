@@ -328,6 +328,31 @@ def main():
         print("VENDOR AFTER ACCEPT:", screen_texts(), flush=True)
         step("vendor-prepare", ["قيد التحضير", "ابدأ التحضير", "Start preparing", "تحضير"], wait=10, exact=True)
         print("VENDOR AFTER PREPARE:", screen_texts(), flush=True)
+        # hand the order to a driver, then follow it there
+        tap_nav(["الإدارة", "Admin"], wait=6)
+        step("vendor-assign-door", ["تعيين التوصيلات", "Assign deliveries"], wait=8)
+        print("ASSIGN SCREEN:", screen_texts(), flush=True)
+        step("vendor-assign-driver", ["تعيين", "Assign", "السواق"], wait=10, exact=True)
+        print("AFTER ASSIGN:", screen_texts(), flush=True)
+
+    # 4. the driver sees it and delivers it
+    adb("shell", "pm", "clear", "com.app.mealflow")
+    adb("shell", "pm", "grant", "com.app.mealflow", "android.permission.POST_NOTIFICATIONS")
+    adb("shell", "am", "start", "-n", "com.app.mealflow/.MainActivity")
+    time.sleep(18)
+    dismiss_system_dialogs()
+    set_field(["البريد الإلكتروني", "Email"], "driver@demo.local")
+    set_field(["كلمة المرور", "Password"], "ChangeMe-123!", masked=True)
+    tap(["تسجيل الدخول", "Sign in"], wait=16)
+    if wait_for(["توصيلاتي", "Deliveries"], seconds=40):
+        print("DRIVER HOME:", screen_texts(), flush=True)
+        shot("driver-home")
+        step("driver-open", ["بشندي", "تفاصيل", "التفاصيل"], wait=8)
+        print("DRIVER ORDER:", screen_texts(), flush=True)
+        step("driver-start", ["بدأت التوصيل", "استلمت", "Start delivery", "بدأ التوصيل"], wait=10, exact=True)
+        print("AFTER START:", screen_texts(), flush=True)
+        step("driver-done", ["تم التسليم", "سلّمت", "Delivered", "إنهاء"], wait=10, exact=True)
+        print("AFTER DELIVER:", screen_texts(), flush=True)
     logcat("vendor")
     print("DONE", flush=True)
 
