@@ -113,7 +113,7 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
                 val excluded = (prefsVm.state.collectAsStateWithLifecycle().value as? UiState.Success)?.data?.excludedAllergens.orEmpty()
                 val offeredTags = offeredDietTags(diet.values)
                 LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item { Text(menuFacts(v), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End) }
+                    item { Text(menuFacts(v), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End, maxLines = 2) }
                     if (!v.active) {
                         item {
                             DesignCard {
@@ -243,7 +243,12 @@ private fun menuFacts(v: VendorDto): String {
 private fun DishItem(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemove: () -> Unit, diet: MenuItemDietDto? = null, excludedAllergens: List<String> = emptyList()) {
     val notes = buildList {
         item.description?.takeIf { it.isNotBlank() }?.let { add(it) }
-        diet?.dietaryTags?.forEach { add(dietTagLabel(it)) }
+        val tagLabels = mutableListOf<String>()
+        diet?.dietaryTags?.forEach { tag ->
+            val label = dietTagLabel(tag)
+            if (label !in tagLabels) tagLabels += label
+        }
+        tagLabels.forEach { add(it) }
         val hits = allergenHits(diet?.allergens.orEmpty(), excludedAllergens)
         if (hits.isNotEmpty()) {
             var names = ""

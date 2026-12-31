@@ -18,10 +18,18 @@ private val LATIN = java.util.Locale.forLanguageTag("en")
  */
 private const val ARABIC_INDIC = true
 
-private fun digits(text: String): String {
+private fun digits(text: String, decimalMark: Boolean = false): String {
     if (!ARABIC_INDIC || !languageIsArabic()) return text
     val out = StringBuilder(text.length)
-    for (c in text) out.append(if (c in '0'..'9') ('\u0660' + (c - '0')) else c)
+    for (c in text) out.append(
+        when {
+            c in '0'..'9' -> '\u0660' + (c - '0')
+            // Arabic has its own decimal separator. Without it a Latin dot between Arabic-Indic digits is swallowed
+            // by the bidi run and 25.00 reads as 2500, which is a hundred times the price.
+            decimalMark && c == '.' -> '\u066B'
+            else -> c
+        },
+    )
     return out.toString()
 }
 
@@ -52,16 +60,19 @@ fun latin(value: Long): String = digits(String.format(LATIN, "%d", value))
 fun latin(value: Int): String = digits(String.format(LATIN, "%d", value))
 
 /** Money as people read it: two decimals, Latin digits. The server sends four; nobody wants to see them. */
-fun money(amount: String): String = digits(try {
+fun money(amount: String): String = digits(plainMoney(amount), decimalMark = true)
+
+/** The amount with two decimals and a Latin point, before any digit or separator conversion. */
+private fun plainMoney(amount: String): String = try {
     java.math.BigDecimal(amount.trim()).setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()
 } catch (e: Exception) {
     amount
-})
+}
 
 /** Money the way the design prints it: no trailing zeros, so 60.00 reads ٦٠ and 95.50 stays ٩٥٫٥٠. */
 fun moneyShort(amount: String): String {
-    val full = money(amount)
-    return if (full.endsWith(".00")) full.dropLast(3) else full
+    val full = plainMoney(amount)
+    return digits(if (full.endsWith(".00")) full.dropLast(3) else full, decimalMark = true)
 }
 
 /** Marks a mixed string so the bidi algorithm keeps its pieces in the order they were written. */

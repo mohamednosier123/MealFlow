@@ -282,7 +282,9 @@ fun BillRow(label: String, value: String, emphasized: Boolean = false, modifier:
 /** A quiet section heading above a group of rows ("ساندويتشات", "مع الجنب"). */
 @Composable
 fun GroupLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+    Box(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), contentAlignment = Alignment.CenterEnd) {
+        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+    }
 }
 
 /** A row of a two-option switch drawn as pills, used for "اطلب مع بعض" / "منيو". */

@@ -100,7 +100,9 @@ fun RestaurantsScreen(container: AppContainer, onOpenVendor: (String) -> Unit, o
                     tone = MaterialTheme.colorScheme.error,
                 )
                 is UiState.Success -> {
-                    val vendors = s.data
+                    // This screen is the food list: a maintenance workshop or a gift shop has its own door, and a place
+                    // that arrives twice from the server is drawn once.
+                    val vendors = s.data.filter { it.type == "RESTAURANT" || it.type == "COFFEE_SHOP" }.distinctBy { it.id }
                     val shown = vendors.filter { v ->
                         (type == null || v.type == type) && (query.isBlank() || v.name.contains(query.trim(), ignoreCase = true) ||
                             v.nameAr.orEmpty().contains(query.trim(), ignoreCase = true) ||
@@ -192,7 +194,7 @@ private fun VendorCard(v: VendorDto, onClick: () -> Unit) {
                     vendorFacts(v),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
                 )
             }
             Spacer(Modifier.width(12.dp))

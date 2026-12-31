@@ -478,4 +478,6 @@
     <string name="menu_closed_body">You can look at the menu, but you cannot order.</string>
     <string name="order_again">Order again</string>
     <string name="price_egp">%1$s EGP</string>
+    <string name="orders_empty_active">No orders in progress</string>
+    <string name="orders_empty_active_body">Order from the restaurants open to your office.</string>
 </resources>

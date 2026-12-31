@@ -469,4 +469,6 @@
     <string name="menu_closed_body">تقدر تبص على المنيو، بس مش هتقدر تطلب.</string>
     <string name="order_again">اطلب تاني</string>
     <string name="price_egp">%1$s ج.م</string>
+    <string name="orders_empty_active">مفيش طلبات جارية</string>
+    <string name="orders_empty_active_body">اطلب من المطاعم اللي متاحة لمكتبك.</string>
 </resources>

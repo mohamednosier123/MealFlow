@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -95,10 +96,17 @@ fun OrdersScreen(container: AppContainer, onOpenOrder: (String) -> Unit, onOpenG
                 item { SectionTitle(stringResource(R.string.orders_title)) }
                 if (orders.isEmpty()) {
                     item {
-                        Text(
-                            stringResource(if (filter.isActive) R.string.filter_no_match else R.string.no_orders),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (filter.isActive) {
+                            Text(stringResource(R.string.filter_no_match), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            com.app.mealflow.core.ui.StatePanel(
+                                icon = androidx.compose.material.icons.Icons.Outlined.ReceiptLong,
+                                title = stringResource(R.string.orders_empty_active),
+                                body = stringResource(R.string.orders_empty_active_body),
+                                actionText = stringResource(R.string.restaurants_title),
+                                onAction = onBrowse,
+                            )
+                        }
                     }
                 }
                 items(orders, key = { it.id }) { OrderRow(it, onClick = { onOpenOrder(it.id) }) }
