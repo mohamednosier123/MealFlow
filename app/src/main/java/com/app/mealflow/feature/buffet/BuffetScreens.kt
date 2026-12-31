@@ -67,7 +67,19 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
             item {
                 StateContent(sessionsVm) { sessions ->
                     val open = sessions.filter { it.status == "OPEN" }
-                    if (open.isEmpty()) EmptyView(t("No open buffet sessions right now.", "مفيش جلسات بوفيه مفتوحة دلوقتي."))
+                    if (open.isEmpty()) {
+                        // A closed buffet is not the end of the story: say when the next one opens, or who to ask.
+                        val next = sessions.filter { it.status != "CANCELLED" }.maxByOrNull { it.startsAt }
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(t("No buffet is open right now.", "مفيش بوفيه مفتوح دلوقتي."), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                next?.let { t("Next session: ${formatInstant(it.startsAt)}", "أقرب جلسة: ${formatInstant(it.startsAt)}") }
+                                    ?: t("Nothing is scheduled yet. The buffet manager sets the next one.",
+                                         "مفيش جلسة متجدولة لسه. مسؤول البوفيه هو اللي بيحدد الجلسة الجاية."),
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                     else Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         open.forEach { s ->
                             SectionCard(Modifier.clickable { onOpenSession(s.id) }) {
