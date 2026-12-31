@@ -254,7 +254,8 @@ def switch_to_english():
     shot("profile-english")
     tap_nav(["Home"], wait=6)
 
-NAV = {"الرئيسية", "Home", "الأكل", "Food", "الطلبات", "Orders", "اسأل", "Ask", "الفريق", "Team", "حسابي", "Profile", "الإدارة", "Admin"}
+NAV = {"الرئيسية", "Home", "الأكل", "Food", "الطلبات", "Orders", "اسأل", "Ask", "الفريق", "Team", "حسابي", "Profile",
+       "الإدارة", "Admin", "Manage", "إدارة"}
 SLUG = {"أوامر الشراء": "purchase-orders"}
 
 def doors():
@@ -264,12 +265,15 @@ def doors():
         t = n["text"].strip()
         if not t or t in NAV or t in seen or len(t) < 3 or len(t) > 40:
             continue
+        # money and counts are not doors: the wallet card is full of them
+        if any(ch.isdigit() for ch in t) or "EGP" in t or "ج.م" in t:
+            continue
         seen.add(t)
         out.append(t)
     return out
 
 def walk_admin(tag):
-    tap_nav(["الإدارة", "Admin"], wait=8)
+    tap_nav(["الإدارة", "Admin", "Manage", "إدارة"], wait=8)
     shot(f"admin-hub-{tag}")
     names = doors()
     print("ADMIN DOORS:", names, flush=True)
@@ -280,7 +284,7 @@ def walk_admin(tag):
         print("ADMIN SCREEN", name, ":", screen_texts()[:14], flush=True)
         adb("shell", "input", "keyevent", "4")
         time.sleep(3)
-        tap_nav(["الإدارة", "Admin"], wait=5)
+        tap_nav(["الإدارة", "Admin", "Manage", "إدارة"], wait=5)
 
 def switch_to_english():
     tap_nav(["حسابي", "Profile"], wait=6)
