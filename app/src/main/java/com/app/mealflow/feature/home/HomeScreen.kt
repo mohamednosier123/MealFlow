@@ -88,39 +88,46 @@ fun HomeScreen(
                     if (session.isOfficeProvider) {
                         item { Button(onClick = onOpenOffice, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(t("Office requests", "طلبات المكتب"), style = MaterialTheme.typography.titleMedium) } }
                     }
-                    // A vendor, a finance officer or an office provider works here; an allowance card is an employee's
-                    // business, not theirs, so their home leads with their own work instead.
+                    // A vendor, a finance officer or an office provider works here: their own work comes first.
                     val worksHere = session.isVendorManager || session.isFinanceAdmin || session.isOfficeProvider
                     if (worksHere && !session.isOfficeProvider) {
                         item { Button(onClick = onOpenWork, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) {
                             Text(t("My work today", "شغلي النهاردة"), style = MaterialTheme.typography.titleMedium) } }
                     }
-                    if (!worksHere) data.wallet?.let { w -> item { WalletSummary(w, onOpenWallet) } }
-                    // One obvious action, then the three side doors as a smaller row: a first-timer should not have to
-                    // choose between four buttons that all look equally like the way in.
-                    item { Button(onClick = onOrderNow, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(stringResource(R.string.order_now), style = MaterialTheme.typography.titleMedium) } }
-                    item {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                            // Only the doors this account can actually open: the Office and Buffet screens are for the
-                            // people who run them, and showing them to everyone else is a dead end at best.
-                            if (session.isOfficeProvider || session.isCompanyAdmin || session.isPlatformAdmin)
-                                SideDoor(t("Office", "المكتب"), onOpenOffice, Modifier.weight(1f))
-                            // Booking a buffet is an employee action, so the door is there for everyone; the operator
-                            // and the admin get the same screen plus the management screen in their own menu.
-                            SideDoor(t("Buffets", "البوفيهات"), onOpenBuffets, Modifier.weight(1f))
-                            SideDoor(t("Again", "اطلب تاني"), onOpenQuickOrder, Modifier.weight(1f))
+                    // Whether this account can order is a fact about the account, not a guess: ordering only makes
+                    // sense when there is an allowance to spend or a bill the company settles. A screen that offers
+                    // "order now" and then has nothing to pay from is the worst kind of dead end.
+                    val allowance = data.wallet?.monthlyAllowance?.amount?.toDoubleOrNull() ?: 0.0
+                    val canOrder = !worksHere || allowance > 0.0
+                    if (data.wallet != null && canOrder) data.wallet.let { w -> item { WalletSummary(w, onOpenWallet) } }
+                    if (canOrder) {
+                        // One obvious action, then the three side doors as a smaller row: a first-timer should not have
+                        // to choose between four buttons that all look equally like the way in.
+                        item { Button(onClick = onOrderNow, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(stringResource(R.string.order_now), style = MaterialTheme.typography.titleMedium) } }
+                        item {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                                if (session.isOfficeProvider || session.isCompanyAdmin || session.isPlatformAdmin)
+                                    SideDoor(t("Office", "المكتب"), onOpenOffice, Modifier.weight(1f))
+                                // Booking a buffet is an employee action, so the door is there for everyone who can order.
+                                SideDoor(t("Buffets", "البوفيهات"), onOpenBuffets, Modifier.weight(1f))
+                                SideDoor(t("Again", "اطلب تاني"), onOpenQuickOrder, Modifier.weight(1f))
+                            }
                         }
                     }
-                    item {
+                    if (canOrder) item {
                         StateContent(dailyNutritionVm) { nutrition ->
                             SectionCard {
                                 Text(stringResource(R.string.nutrition_today), style = MaterialTheme.typography.titleMedium)
                                 // A dash inside a fraction reads as a broken number. With no target, say so in words.
                                 Text(
                                     nutrition.calorieTarget?.let { "${latin(nutrition.caloriesKcal)} / ${latin(it)} kcal" }
-                                        ?: (latin(nutrition.caloriesKcal) + " kcal " + t("· no daily target set", "· مفيش هدف يومي")),
+                                        ?: (latin(nutrition.caloriesKcal) + " kcal"),
                                     style = MaterialTheme.typography.headlineSmall,
                                 )
+                                if (nutrition.calorieTarget == null) {
+                                    Text(t("No daily target set", "مفيش هدف يومي متسجل"),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                                 if (nutrition.calorieTarget != null) {
                                     SoftProgress(nutrition.caloriesKcal.toFloat() / nutrition.calorieTarget.coerceAtLeast(1))
                                 }
