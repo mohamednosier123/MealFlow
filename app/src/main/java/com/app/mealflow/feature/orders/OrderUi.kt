@@ -1,6 +1,7 @@
 package com.app.mealflow.feature.orders
 
 import com.app.mealflow.core.ui.localizedName
+import com.app.mealflow.core.ui.t
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import com.app.mealflow.core.ui.extra

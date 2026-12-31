@@ -355,11 +355,13 @@ fun SmallSpacer() = Spacer(Modifier.size(8.dp))
 @Composable
 fun subsidyNoteText(n: com.app.mealflow.core.network.SubsidyNoteDto): String {
     val amount = n.amount.label()
+    // The company writes the policy in its own language; Arabic app, Arabic wording when the server has it.
+    val policy = t(n.policyName.orEmpty(), n.policyNameAr?.takeIf { it.isNotBlank() } ?: n.policyName.orEmpty())
     return when (n.kind) {
         "LIMIT_CAP" -> stringResource(R.string.subsidy_note_limit, amount)
-        "DELIVERY_FEE_PERCENTAGE" -> stringResource(R.string.subsidy_note_delivery, n.policyName.orEmpty(), percent(n.value), amount)
-        "FIXED_AMOUNT" -> stringResource(R.string.subsidy_note_fixed, n.policyName.orEmpty(), money(n.value?.toString() ?: ""), amount)
-        else -> stringResource(R.string.subsidy_note_percent, n.policyName.orEmpty(), percent(n.value), amount)
+        "DELIVERY_FEE_PERCENTAGE" -> stringResource(R.string.subsidy_note_delivery, policy, percent(n.value), amount)
+        "FIXED_AMOUNT" -> stringResource(R.string.subsidy_note_fixed, policy, money(n.value?.toString() ?: ""), amount)
+        else -> stringResource(R.string.subsidy_note_percent, policy, percent(n.value), amount)
     }
 }
 

@@ -484,12 +484,14 @@ data class StockDto(
 
 /**
  * One line of the subsidy explanation. The server sends the policy and the amount as data; the sentence is built here so
- * it reads in the app's language. policyName is the company's own wording and is shown as typed.
+ * it reads in the app's language. policyName is the company's own wording; policyNameAr is the same wording in
+ * Arabic, and the Arabic app shows that one when the company wrote it.
  */
 @Serializable
 data class SubsidyNoteDto(
     val policyId: String? = null,
     val policyName: String? = null,
+    val policyNameAr: String? = null,
     val scope: String? = null,
     val kind: String? = null,
     val value: Double? = null,
