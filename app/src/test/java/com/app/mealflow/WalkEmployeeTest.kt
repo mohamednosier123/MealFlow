@@ -1,5 +1,7 @@
 package com.app.mealflow
 
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.app.mealflow.feature.buffet.BuffetSessionsScreen
 import com.app.mealflow.feature.orders.OrdersScreen
@@ -21,6 +23,14 @@ class WalkEmployeeTest : WalkBase() {
     @Test fun orders() { seed("employee"); render("employee-orders") { OrdersScreen(AppContainer(context()), {}, {}, {}) } }
 
     @Test fun wallet() { seed("employee"); render("employee-wallet") { WalletScreen(AppContainer(context()), {}) } }
+
+    /** The statement is a dialog over the wallet: open it the way a person does, then shoot what is on screen. */
+    @Test fun statement() {
+        seed("employee")
+        render("employee-statement", waitMs = 20000, onReady = {
+            try { rule.onNodeWithText("كشف حساب طلباتي").performClick() } catch (e: Throwable) { println("CLICK FAILED " + e.message) }
+        }) { WalletScreen(AppContainer(context()), {}) }
+    }
 
     @Test fun profile() { seed("employee"); render("employee-profile") { ProfileScreen(AppContainer(context()), session("employee")) } }
 

@@ -105,7 +105,10 @@ fun OrderStatementDialog(container: AppContainer, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun StatementRow(row: OrderStatementRowDto) {
+internal fun StatementRow(row: OrderStatementRowDto) {
+    // The company's allowance arrives as its own line in the same list, so it reads as part of the statement and not as
+    // an order the employee placed.
+    if (row.type == "COMPANY_SUBSIDY_EXPENSE" || row.type == "ALLOWANCE_APPLIED") { SubsidyExpenseRow(row); return }
     Surface(
         Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -132,6 +135,36 @@ private fun StatementRow(row: OrderStatementRowDto) {
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+        }
+    }
+}
+
+/** The allowance the company covered, in the statement list next to the orders it was counted on. */
+@Composable
+private fun SubsidyExpenseRow(row: OrderStatementRowDto) {
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.tx_COMPANY_SUBSIDY_EXPENSE), Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End,
+                )
+                Text(
+                    stringResource(R.string.price_egp, moneyShort(row.companySubsidy.amount)),
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 10.dp),
+                )
+            }
+            val under = listOf(row.vendorName, if (row.createdAt.isNotBlank()) formatInstant(row.createdAt) else "")
+                .filter { it.isNotBlank() }.joinToString(" · ")
+            if (under.isNotBlank()) {
+                Text(under, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
             }
         }
     }

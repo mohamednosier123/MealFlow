@@ -31,6 +31,8 @@
     <string name="home_platform_admin">أنت مسجّل كمدير للمنصة. يمكنك إنشاء الشركات من تبويب الإدارة.</string>
     <string name="home_no_profile">هذا الحساب ليس له ملف موظف بعد.</string>
     <string name="wallet_title">محفظتي</string>
+    <string name="wallet_owed_by_company">مستحق لك من الشركة</string>
+    <string name="wallet_owed_by_company_note">حصة الشركة في طلبات الجروب اللي دفعتها. بتتسوّى آخر الشهر.</string>
     <string name="spending">إجمالي الإنفاق</string>
     <string name="paid">المدفوع</string>
     <string name="outstanding">المستحق</string>
@@ -50,6 +52,8 @@
     <string name="tx_CANCELLATION_ADJUSTMENT">إلغاء</string>
     <string name="tx_CORRECTION">تصحيح</string>
     <string name="tx_VENDOR_SETTLEMENT">تسوية</string>
+    <string name="tx_COMPANY_SUBSIDY_EXPENSE">بدل اتحسب على طلبك</string>
+    <string name="tx_ALLOWANCE_APPLIED">بدل اتحسب على طلبك</string>
 
     <string name="restaurants_title">المطاعم والمقاهي</string>
     <string name="search_hint">بحث</string>

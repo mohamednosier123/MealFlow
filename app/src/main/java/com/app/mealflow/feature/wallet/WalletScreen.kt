@@ -69,6 +69,11 @@ fun WalletScreen(container: AppContainer, onBack: () -> Unit) {
         StateContent(summary, Modifier.padding(padding)) { wallet ->
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 item { WalletSummary(wallet) }
+                // Money the company still owes him for a group order he paid for: it is his, and it is not part of the
+                // balance above, so it gets its own line instead of being folded into what he owes.
+                if (wallet.companyContributions.amount.toDoubleOrNull()?.let { it > 0.0 } == true) {
+                    item { CompanyOwedCard(wallet.companyContributions) }
+                }
                 item {
                     com.app.mealflow.core.ui.SecondaryPill(
                         t("Statement of my orders", "كشف حساب طلباتي"),
@@ -88,8 +93,7 @@ fun WalletScreen(container: AppContainer, onBack: () -> Unit) {
 
 @Composable
 private fun EntryRow(e: LedgerEntryDto) {
-    val label = stringResource(
-        when (e.type) {
+    val res = when (e.type) {
             "ORDER_CHARGE" -> R.string.tx_ORDER_CHARGE
             "EMPLOYEE_PAYMENT" -> R.string.tx_EMPLOYEE_PAYMENT
             "CASH_COLLECTION" -> R.string.tx_CASH_COLLECTION
@@ -97,9 +101,12 @@ private fun EntryRow(e: LedgerEntryDto) {
             "CANCELLATION_ADJUSTMENT" -> R.string.tx_CANCELLATION_ADJUSTMENT
             "CORRECTION" -> R.string.tx_CORRECTION
             "VENDOR_SETTLEMENT" -> R.string.tx_VENDOR_SETTLEMENT
-            else -> R.string.err_generic
-        },
-    )
+            "COMPANY_SUBSIDY_EXPENSE", "ALLOWANCE_APPLIED" -> R.string.tx_ALLOWANCE_APPLIED
+        else -> null
+    }
+    // A movement type this build has never met still gets a readable name instead of an error in the reader's face:
+    // the server keeps adding types, and a statement line is not a crash.
+    val label = if (res == null) humanizeType(e.type) else stringResource(res)
     val credit = e.amount.amount.startsWith("-")   // money coming off what I owe
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
@@ -113,4 +120,36 @@ private fun EntryRow(e: LedgerEntryDto) {
             modifier = Modifier.padding(start = 10.dp),
         )
     }
+}
+
+/**
+ * What the company still owes him: its share of a group order he paid for out of his own pocket. It is not part of the
+ * balance above, and it is not a discount, so it says both what it is and when it turns into money.
+ */
+@Composable
+internal fun CompanyOwedCard(money: com.app.mealflow.core.network.MoneyDto) {
+    androidx.compose.material3.Surface(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(stringResource(R.string.wallet_owed_by_company), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                Text(
+                    com.app.mealflow.core.ui.bidi(stringResource(R.string.price_egp, com.app.mealflow.core.ui.moneyShort(money.amount))),
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.padding(start = 10.dp),
+                )
+            }
+            Text(stringResource(R.string.wallet_owed_by_company_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Turns a movement code the server added after this build into words: VENDOR_REFUND becomes "Vendor refund". */
+internal fun humanizeType(type: String): String {
+    val words = type.trim().replace('_', ' ').lowercase().split(' ').filter { it.isNotBlank() }
+    if (words.isEmpty()) return "—"
+    return words.mapIndexed { i, w -> if (i == 0) w.replaceFirstChar { it.uppercase() } else w }.joinToString(" ")
 }

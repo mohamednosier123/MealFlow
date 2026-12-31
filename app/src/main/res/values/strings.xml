@@ -35,6 +35,8 @@
     <string name="home_platform_admin">You are signed in as a platform administrator. Create companies from the Manage tab.</string>
     <string name="home_no_profile">This account has no employee profile yet.</string>
     <string name="wallet_title">My wallet</string>
+    <string name="wallet_owed_by_company">Owed to you by the company</string>
+    <string name="wallet_owed_by_company_note">Share of the group orders you paid for. It is settled at the end of the month.</string>
     <string name="spending">Total spending</string>
     <string name="paid">Paid</string>
     <string name="outstanding">Outstanding</string>
@@ -54,6 +56,8 @@
     <string name="tx_CANCELLATION_ADJUSTMENT">Cancellation</string>
     <string name="tx_CORRECTION">Correction</string>
     <string name="tx_VENDOR_SETTLEMENT">Settlement</string>
+    <string name="tx_COMPANY_SUBSIDY_EXPENSE">Allowance on your order</string>
+    <string name="tx_ALLOWANCE_APPLIED">Allowance applied</string>
 
     <!-- restaurants and menu -->
     <string name="restaurants_title">Restaurants and cafes</string>

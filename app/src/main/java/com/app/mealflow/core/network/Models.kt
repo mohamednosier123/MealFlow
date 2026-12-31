@@ -582,6 +582,8 @@ data class StockDto(
     val paymentStatus: String? = null,
     /** Cancelled, rejected and unfinished orders stay in the statement with their state; nothing is hidden. */
     val cancelledReason: String? = null,
+    /** Set on the line that carries the company's allowance for the order (COMPANY_SUBSIDY_EXPENSE); null on an order. */
+    val type: String? = null,
 )
 
 @Serializable data class OrderStatementDto(
