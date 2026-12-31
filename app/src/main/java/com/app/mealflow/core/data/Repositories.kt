@@ -182,6 +182,13 @@ class GroupRepository(private val api: ApiService, private val orders: OrderRepo
     suspend fun nudge(id: String) = api.nudgeGroup(id)
     suspend fun confirm(id: String) = api.confirmGroup(id)
     suspend fun cancel(id: String) = api.cancelGroup(id)
+
+    /**
+     * The owner records that a member paid him his share. The order stays pending until every member is confirmed, and
+     * only the owner can do it: the member's own word is not what settles it.
+     */
+    suspend fun markMemberPaid(groupId: String, employeeId: String, amount: String) =
+        api.markGroupMemberPaid(groupId, employeeId, GroupMemberPaymentRequest(amount))
     suspend fun all(status: String?) = api.allGroups(status, 0, 50)
     suspend fun action(id: String, action: String) = api.groupAction(id, action)
 

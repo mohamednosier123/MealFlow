@@ -188,6 +188,21 @@ data class OrderDto(
 /** A restaurant cancelling an order it has already started preparing. The reason is required. */
 @Serializable data class VendorCancelRequest(val reason: String)
 
+/** The owner confirming he took a member's share. Only the owner can send this. */
+@Serializable data class GroupMemberPaymentRequest(val amount: String, val note: String? = null)
+
+/**
+ * What the order owner has to collect, in the three numbers he asked for: what he paid the restaurant, what the members
+ * owe him after their own allowance, and what the company owes him (settled at the end of the month).
+ */
+@Serializable data class OwnerCollectSummaryDto(
+    val paidToRestaurant: MoneyDto? = null,
+    val membersOweTotal: MoneyDto? = null,
+    val membersPaidTotal: MoneyDto? = null,
+    val companyOwesOwner: MoneyDto? = null,
+    val settledAtMonthEnd: Boolean = true,
+)
+
 @Serializable
 data class PolicyDto(
     val id: String,
@@ -257,6 +272,13 @@ data class GroupMemberDto(
     val deliveryShare: MoneyDto,
     val companySubsidy: MoneyDto,
     val employeePays: MoneyDto,
+    /** How much of this member's own allowance went on his own share. Never the order's allowance as a whole. */
+    val allowanceApplied: MoneyDto? = null,
+    /** What this member owes the order owner after his allowance: his share minus what the company covered. */
+    val amountDueToOwner: MoneyDto? = null,
+    /** The owner is the only one who confirms he received the money. */
+    val paidToOwnerAt: String? = null,
+    val paidToOwnerAmount: MoneyDto? = null,
 )
 
 @Serializable
