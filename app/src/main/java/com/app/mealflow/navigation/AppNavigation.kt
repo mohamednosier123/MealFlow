@@ -129,7 +129,7 @@ private fun MainShell(container: AppContainer, session: Session) {
             add(Tab(Routes.Restaurants, R.string.nav_restaurants, Icons.Default.Restaurant))
             add(Tab(Routes.Orders, R.string.nav_orders, Icons.Default.Receipt))
             add(Tab(Routes.Assistant, R.string.nav_assistant, Icons.Default.Mic))
-            add(Tab(Routes.TeamAutomation, R.string.nav_team, Icons.Default.Groups))
+            add(Tab(Routes.TeamAutomation, R.string.nav_team, Icons.Default.Group))
         }
         if (session.canManage && !session.isDriver) add(Tab(Routes.Admin, R.string.nav_admin, Icons.Default.AdminPanelSettings))
         add(Tab(Routes.Profile, R.string.nav_profile, Icons.Default.Person))
