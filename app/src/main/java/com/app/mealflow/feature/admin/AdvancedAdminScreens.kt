@@ -217,6 +217,11 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit) {
     }) { padding ->
         Column(Modifier.padding(padding)) {
             Text(t("Team food polls", "تصويتات الأكل"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.padding(16.dp))
+            // The tab has to say what it is for in one line, otherwise the person has to guess why they are here.
+            Text(t("Agree with your team on what to order, or set an order to repeat on its own.",
+                   "اتفق مع فريقك على طلب النهاردة، أو خلّي طلبك يتكرر لوحده."),
+                style=MaterialTheme.typography.bodyMedium, color=MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier=Modifier.padding(horizontal=16.dp).padding(bottom=8.dp))
             StateContent(pollsVm) { polls ->
                 if(polls.isEmpty()) EmptyView(stringResource(R.string.admin_empty_polls))
                 else LazyColumn(contentPadding=PaddingValues(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
