@@ -7,7 +7,7 @@ Nothing here calls the API directly: whatever the screens show is what the app a
 """
 import os, re, subprocess, time, xml.etree.ElementTree as ET
 
-OUT = "/tmp/walk"
+OUT = "/tmp/walk/" + os.environ.get("WALK_ROLE", "role")
 SESSION_ID = "11111111-2222-4333-8444-555555555555"
 os.makedirs(OUT, exist_ok=True)
 STEP = [0]
