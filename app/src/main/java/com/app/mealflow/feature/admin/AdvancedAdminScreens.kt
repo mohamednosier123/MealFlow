@@ -122,6 +122,15 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
     val vm=rememberLoader("order-report") { container.reporting.summary() }
     val departmentsVm=rememberLoader("order-report-departments") { container.reporting.byDepartment() }
     val vendorsVm=rememberLoader("order-report-vendors") { container.reporting.byVendor() }
+    // A line in the report is a place, not a label: tapping it opens that department's or that vendor's own page.
+    var openRow by remember { mutableStateOf<Pair<String, ReportDimensionDto>?>(null) }
+    val departmentState by departmentsVm.state.collectAsStateWithLifecycle()
+    val vendorState by vendorsVm.state.collectAsStateWithLifecycle()
+    val open = openRow
+    if (open != null) {
+        ReportDimensionPage(open.first, open.second, onBack = { openRow = null })
+        return
+    }
     ScreenScaffold(title=stringResource(R.string.admin_reports),onBack=onBack) { padding ->
         LazyColumn(Modifier.padding(padding),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item {
@@ -141,35 +150,9 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
                 }
             }
             item { Text(t("By department", "حسب القسم"),style=MaterialTheme.typography.titleLarge) }
-            item {
-                StateContent(departmentsVm) { rows ->
-                    if(rows.isEmpty()) EmptyView(stringResource(R.string.admin_empty_departments))
-                    else Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        rows.forEach { row ->
-                            SectionCard {
-                                Text(row.name,style=MaterialTheme.typography.titleMedium)
-                                Text(stringResource(R.string.report_orders, latin(row.orders.toLong())) + " · " + money(row.amount) + " " + stringResource(R.string.currency_egp))
-                                Text(stringResource(R.string.report_company) + " " + money(row.companySubsidy) + " · " + stringResource(R.string.report_employee) + " " + money(row.employeePays),style=MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                }
-            }
+            departmentRows(departmentState, onOpen = { openRow = "department" to it }, retry = departmentsVm::load)
             item { Text(t("By vendor", "حسب المطعم"),style=MaterialTheme.typography.titleLarge) }
-            item {
-                StateContent(vendorsVm) { rows ->
-                    if(rows.isEmpty()) EmptyView(stringResource(R.string.admin_empty_vendors))
-                    else Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                        rows.forEach { row ->
-                            SectionCard {
-                                Text(row.name,style=MaterialTheme.typography.titleMedium)
-                                Text(stringResource(R.string.report_orders, latin(row.orders.toLong())) + " · " + money(row.amount) + " " + stringResource(R.string.currency_egp))
-                                Text(stringResource(R.string.report_company) + " " + money(row.companySubsidy) + " · " + stringResource(R.string.report_employee) + " " + money(row.employeePays),style=MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                }
-            }
+            vendorRows(vendorState, onOpen = { openRow = "vendor" to it }, retry = vendorsVm::load)
             item {
                 SectionCard {
                     val context = androidx.compose.ui.platform.LocalContext.current
@@ -209,6 +192,87 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
                             Text(stringResource(R.string.export_orders_csv))
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/** One department per line, and the line is the way into that department's page. */
+private fun androidx.compose.foundation.lazy.LazyListScope.departmentRows(
+    state: UiState<List<ReportDimensionDto>>,
+    onOpen: (ReportDimensionDto) -> Unit,
+    retry: () -> Unit,
+) {
+    reportRows(state, empty = R.string.admin_empty_departments, onOpen = onOpen, retry = retry)
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.vendorRows(
+    state: UiState<List<ReportDimensionDto>>,
+    onOpen: (ReportDimensionDto) -> Unit,
+    retry: () -> Unit,
+) {
+    reportRows(state, empty = R.string.admin_empty_vendors, onOpen = onOpen, retry = retry)
+}
+
+/**
+ * The report's sections are lists, not a pile of cards inside one cell: each line is its own row, and a row opens the
+ * page behind it. Reading a report means scanning lines, and tapping the one that looks wrong.
+ */
+private fun androidx.compose.foundation.lazy.LazyListScope.reportRows(
+    state: UiState<List<ReportDimensionDto>>,
+    empty: Int,
+    onOpen: (ReportDimensionDto) -> Unit,
+    retry: () -> Unit = {},
+) {
+    when (val s = state) {
+        is UiState.Loading -> item { SkeletonList(3) }
+        is UiState.Error -> item { ErrorView(s.error.userMessage(androidx.compose.ui.platform.LocalContext.current), onRetry = retry) }
+        is UiState.Success -> {
+            val rows = s.data
+            if (rows.isEmpty()) item { EmptyView(stringResource(empty)) }
+            else items(rows) { row ->
+                SectionCard(Modifier.clickable { onOpen(row) }) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(row.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text(money(row.amount) + " " + stringResource(R.string.currency_egp), style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text(stringResource(R.string.report_orders, latin(row.orders.toLong())) + " · " + t("tap for details", "اضغط للتفاصيل"), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The page behind one line of the report: the same figures the line showed, plus the share split and what an average
+ * order is worth here. Nothing is invented: every number comes from the row the report already returned.
+ */
+@Composable
+private fun ReportDimensionPage(kind: String, row: ReportDimensionDto, onBack: () -> Unit) {
+    val isDepartment = kind == "department"
+    ScreenScaffold(title = if (isDepartment) t("Department", "قسم") else t("Vendor", "مطعم"), onBack = onBack) { padding ->
+        Column(
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SectionCard {
+                Text(row.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    if (isDepartment) t("What this department ordered in the period of the report.", "اللي طلبه القسم ده في فترة التقرير.")
+                    else t("What was ordered from this vendor in the period of the report.", "اللي اتطلب من المطعم ده في فترة التقرير."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            SectionCard {
+                Text(t("The figures", "الأرقام"), style = MaterialTheme.typography.titleSmall)
+                com.app.mealflow.core.ui.LabeledRow(t("Orders", "عدد الطلبات"), stringResource(R.string.report_orders, latin(row.orders.toLong())))
+                com.app.mealflow.core.ui.LabeledRow(t("Value of the orders", "قيمة الطلبات"), money(row.amount) + " " + stringResource(R.string.currency_egp), emphasized = true)
+                com.app.mealflow.core.ui.LabeledRow(t("Of which the allowance", "منها البدل"), money(row.companySubsidy) + " " + stringResource(R.string.currency_egp))
+                com.app.mealflow.core.ui.LabeledRow(t("Of which the employee paid", "منها مساهمة الموظف"), money(row.employeePays) + " " + stringResource(R.string.currency_egp))
+                val average = runCatching { money(row.amount.toBigDecimal().divide(row.orders.toBigDecimal(), 2, java.math.RoundingMode.HALF_UP).toPlainString()) }.getOrNull()
+                if (row.orders > 0 && average != null) {
+                    com.app.mealflow.core.ui.LabeledRow(t("Average order", "متوسط الطلب"), average + " " + stringResource(R.string.currency_egp))
                 }
             }
         }
