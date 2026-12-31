@@ -94,6 +94,8 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
             }
         } else {
             val vm = rememberLoader("quote-$signature") { container.orders.quote(cart) }
+            // What is left of the allowance, next to the price: the person should not discover it is gone after paying.
+            val walletVm = rememberLoader("cart-wallet") { container.wallet.wallet() }
             LazyColumn(Modifier.padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { Text(cart.vendor!!.name.localizedName(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) }
                 items(cart.lines, key = { it.key }) { line -> CartLineRow(line, onChange = { q -> container.cart.setLine(cart.vendor!!, line, q) }) }
@@ -106,6 +108,14 @@ fun CartScreen(container: AppContainer, onBack: () -> Unit, onBrowse: () -> Unit
                 item {
                     StateContent(vm, Modifier.height(160.dp)) { quote ->
                         QuoteCard(quote)
+                    }
+                }
+                item {
+                    StateContent(walletVm, Modifier.height(80.dp)) { wallet ->
+                        SectionCard {
+                            wallet.remainingDailyAllowance?.let { LabeledRow(t("Allowance left today", "فاضل من بدل النهاردة"), it.label()) }
+                            wallet.remainingMonthlyAllowance?.let { LabeledRow(t("Allowance left this month", "فاضل من بدل الشهر"), it.label()) }
+                        }
                     }
                 }
                 item {
