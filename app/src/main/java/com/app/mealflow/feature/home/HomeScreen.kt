@@ -89,8 +89,8 @@ fun HomeScreen(
                         item { Button(onClick = onOpenOffice, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(t("Office requests", "طلبات المكتب"), style = MaterialTheme.typography.titleMedium) } }
                     }
                     // A vendor, a finance officer or an office provider works here: their own work comes first.
-                    val worksHere = session.isVendorManager || session.isFinanceAdmin || session.isOfficeProvider
-                    if (worksHere && !session.isOfficeProvider) {
+                    val worksHere = session.canManage || session.isOfficeProvider
+                    if (session.canManage) {
                         item { Button(onClick = onOpenWork, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) {
                             Text(t("My work today", "شغلي النهاردة"), style = MaterialTheme.typography.titleMedium) } }
                     }
@@ -191,13 +191,8 @@ fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
     HeroCard {
         Text(stringResource(if (credit) R.string.outstanding_credit else R.string.outstanding), style = MaterialTheme.typography.labelLarge)
         Text(w.outstanding.label().removePrefix("-"), style = MaterialTheme.typography.displaySmall)
-        // One fact per line. Three columns on a phone squeezed the labels into each other, and a number a person
-        // cannot read is worse than a number further down the card.
-        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            LabeledRow(stringResource(R.string.spending), w.totalSpending.label())
-            LabeledRow(stringResource(R.string.paid), w.amountPaid.label())
-            LabeledRow(stringResource(R.string.company_pays), w.companyContributions.label())
-        }
+        // The card answers two questions on the home screen: how much is owed, and how much allowance is left today.
+        // The full breakdown lives one tap away in the wallet, so the button a person came for is not pushed off screen.
         AllowanceBar(R.string.allowance_month_left, w.remainingMonthlyAllowance, w.monthlyAllowance)
         if (w.remainingDailyAllowance != null) LabeledRow(stringResource(R.string.allowance_day_left), w.remainingDailyAllowance.label())
         if (onClick != null) TextButton(onClick = onClick) { Text(stringResource(R.string.history_title)) }
