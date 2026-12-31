@@ -477,4 +477,6 @@
     <string name="admin_maintenance">طلبات الصيانة</string>
     <string name="admin_gifts">الهدايا</string>
     <string name="admin_catering">الكاترينج</string>
+    <string name="demo_accounts_title">حسابات الديمو</string>
+    <string name="demo_build_badge">نسخة تست</string>
 </resources>

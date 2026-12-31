@@ -5,6 +5,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,14 +63,18 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
     var resetEmail by rememberSaveable { mutableStateOf("") }
     var resetToken by rememberSaveable { mutableStateOf("") }
     var resetPassword by rememberSaveable { mutableStateOf("") }
-    var server by rememberSaveable { mutableStateOf("") }
+    // The address the build ships with is already in the box, so nobody has to type it to get in. It stays editable:
+    // typing another address and saving still switches the app to it.
+    var server by rememberSaveable { mutableStateOf(com.app.mealflow.BuildConfig.API_BASE_URL) }
     val serverSaved = stringResource(R.string.server_saved)
-    // The field stays empty: what is shown when it is empty is a hint, not a value, so nothing is submitted by accident.
+    // The server this install is talking to right now: the saved one if there is one, otherwise the build's default.
     var currentServer by rememberSaveable { mutableStateOf(com.app.mealflow.BuildConfig.API_BASE_URL) }
     var serverError by rememberSaveable { mutableStateOf<String?>(null) }
     val sessionExpired by container.sessionStore.expired.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(Unit) {
         currentServer = container.sessionStore.serverUrl.first().orEmpty().ifBlank { com.app.mealflow.BuildConfig.API_BASE_URL }
+        // Keep the field showing the address actually in use unless the person has typed something of their own.
+        if (server.isBlank()) server = currentServer
     }
 
     fun submit() {
@@ -124,6 +129,52 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
         androidx.compose.material3.TextButton(onClick = { showReset=true }) { Text(t("I have a reset code", "معايا كود إعادة التعيين")) }
 
         // For testing from a phone: choose which backend to talk to without building the app again.
+        // A test build carries the demo people on the sign-in screen so nobody types a password from memory. The badge
+        // says "test build" so it can never be mistaken for the customer build.
+        if (com.app.mealflow.BuildConfig.DEBUG) {
+            androidx.compose.foundation.layout.Column(
+                androidx.compose.ui.Modifier.fillMaxWidth().padding(top = 8.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            ) {
+                androidx.compose.foundation.layout.Row(
+                    androidx.compose.ui.Modifier.fillMaxWidth(),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.demo_accounts_title), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    com.app.mealflow.core.ui.SoftPill(stringResource(R.string.demo_build_badge), MaterialTheme.colorScheme.error)
+                }
+                androidx.compose.foundation.layout.Row(
+                    androidx.compose.ui.Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+                ) {
+                    DEMO_ACCOUNTS.forEach { account ->
+                        androidx.compose.material3.Surface(
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            onClick = { email = account.email; password = account.password; error = null },
+                        ) {
+                            androidx.compose.foundation.layout.Column(
+                                androidx.compose.ui.Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    com.app.mealflow.core.ui.t(account.roleEn, account.roleAr),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    com.app.mealflow.core.ui.t(account.nameEn, account.nameAr),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if (com.app.mealflow.BuildConfig.DEBUG) androidx.compose.material3.TextButton(onClick = { showServer = !showServer }, modifier = Modifier.padding(top = 8.dp)) {
             Text(stringResource(R.string.server_address))
         }

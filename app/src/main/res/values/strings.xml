@@ -486,4 +486,6 @@
     <string name="admin_maintenance">Maintenance requests</string>
     <string name="admin_gifts">Gifts</string>
     <string name="admin_catering">Catering</string>
+    <string name="demo_accounts_title">Demo accounts</string>
+    <string name="demo_build_badge">Test build</string>
 </resources>
