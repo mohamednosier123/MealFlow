@@ -143,6 +143,10 @@ interface ApiService {
 
     @GET("api/v1/buffets") suspend fun buffets(): List<BuffetSessionDto>
     @GET("api/v1/buffets/me/buffet-reservations") suspend fun myBuffetReservations(): List<MyBuffetReservationDto>
+    @GET("api/v1/buffets/{sessionId}/reservations") suspend fun buffetReservations(@Path("sessionId") sessionId: String): List<BuffetReservationDto>
+    @POST("api/v1/buffets/{sessionId}/reservations/{reservationId}/deliver") suspend fun deliverBuffetReservation(
+        @Path("sessionId") sessionId: String, @Path("reservationId") reservationId: String): BuffetReservationDto
+    @GET("api/v1/buffets/{sessionId}/consumption") suspend fun buffetConsumption(@Path("sessionId") sessionId: String): List<BuffetConsumptionDto>
     @POST("api/v1/buffets/{sessionId}/reservations/{reservationId}/cancel") suspend fun cancelBuffetReservation(
         @Path("sessionId") sessionId: String,@Path("reservationId") reservationId: String
     )

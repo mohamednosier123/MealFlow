@@ -398,7 +398,12 @@ data class StockDto(
 @Serializable data class BuffetQuoteRequest(val headCount: Int, val lines: List<BuffetLineRequest>? = null)
 @Serializable data class BuffetPriceDto(val itemsTotal: Double = 0.0, val companySubsidy: Double = 0.0, val employeePays: Double = 0.0)
 @Serializable data class BuffetReservationDto(val id: String, val sessionId: String, val headCount: Int, val status: String, val createdAt: String,
-    val chargeAmount: Double = 0.0, val companySubsidy: Double = 0.0, val employeePays: Double = 0.0)
+    val chargeAmount: Double = 0.0, val companySubsidy: Double = 0.0, val employeePays: Double = 0.0,
+    /** Who booked it, so the person handing the meal over knows whose it is. */
+    val employeeName: String = "",
+    /** Set the moment the meal is actually handed over. That timestamp is the consumption record. */
+    val deliveredAt: String? = null,
+    val deliveredBy: String? = null)
 @Serializable data class OrderReportSummaryDto(val orders: Long, val amount: String, val companySubsidy: String, val employeePays: String)
 @Serializable data class TeamPollDto(val id: String, val vendorId: String, val title: String, val options: List<String>, val closesAt: String, val status: String)
 @Serializable data class CreateTeamPollRequest(val vendorId: String, val title: String, val options: List<String>, val closesAt: String)
@@ -478,7 +483,15 @@ data class StockDto(
 
 @Serializable data class MyBuffetReservationDto(
     val id: String,val sessionId: String,val sessionName: String,val sessionNameEn: String? = null,val headCount: Int,val status: String,val startsAt: String,val endsAt: String,
-    val chargeAmount: Double = 0.0
+    val chargeAmount: Double = 0.0,
+    /** When the meal was handed over; null means it has not been collected yet. */
+    val deliveredAt: String? = null
+)
+
+/** One line of a buffet session's consumption: who collected, how many, and when. */
+@Serializable data class BuffetConsumptionDto(
+    val reservationId: String, val employeeName: String = "", val headCount: Int,
+    val deliveredAt: String? = null, val deliveredBy: String? = null, val status: String = "",
 )
 
 @Serializable data class OrderRatingDto(val id: String, val orderId: String, val foodStars: Int,

@@ -79,6 +79,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
         var quantity by remember(session.id) { mutableStateOf("20") }
         var selectedStock by rememberSaveable(session.id) { mutableStateOf("") }
         var perPerson by rememberSaveable(session.id) { mutableStateOf("1") }
+        var deliveryFor by remember(session.id) { mutableStateOf(false) }
         val stockVm=rememberLoader("buffet-stock-${session.vendorId}") { container.inventory.list(session.vendorId) }
         val itemVm = rememberLoader("buffet-items-${session.id}") { container.buffets.items(session.id) }
         AlertDialog(onDismissRequest={selected=null}, title={Text(session.name)}, text={
@@ -99,6 +100,8 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
                 OutlinedTextField(itemName,{itemName=it},label={Text(t("New item name", "اسم الصنف الجديد"))})
                 OutlinedTextField(itemPrice,{itemPrice=it},label={Text(t("Price EGP", "السعر بالجنيه"))})
                 OutlinedTextField(quantity,{quantity=it},label={Text(t("Quantity", "الكمية"))})
+                // Handing the meals over is its own job, so it gets its own door rather than living inside "add item".
+                com.app.mealflow.core.ui.SecondaryPill(t("Hand over meals", "تسليم الوجبات"), onClick = { deliveryFor = true })
             }
         }, confirmButton={TextButton(enabled=itemName.isNotBlank()&&itemPrice.toDoubleOrNull()!=null&&quantity.toIntOrNull()!=null&&(selectedStock.isBlank()||perPerson.toDoubleOrNull()?.let{it>0}==true),onClick={
             actions.run(onSuccess={itemName="";itemVm.load();toast(tx("Item added", "تمت إضافة الصنف"))}) {
@@ -106,6 +109,9 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit) {
                     stockItemId=selectedStock.takeIf{it.isNotBlank()},perPersonQuantity=if(selectedStock.isNotBlank()) perPerson.toDoubleOrNull() else null))
             }
         }){Text(t("Add item", "إضافة صنف"))}}, dismissButton={TextButton(onClick={selected=null}){Text(t("Close", "إغلاق"))}})
+        if (deliveryFor) {
+            com.app.mealflow.feature.buffet.BuffetDeliveryDialog(session.id, session.name, container, onDismiss = { deliveryFor = false })
+        }
     }
 }
 

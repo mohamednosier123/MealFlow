@@ -246,6 +246,18 @@ class BuffetRepository(private val api: ApiService) {
     suspend fun list() = api.buffets()
     suspend fun myReservations() = api.myBuffetReservations()
     suspend fun cancelReservation(sessionId: String,reservationId: String) = api.cancelBuffetReservation(sessionId,reservationId)
+
+    /** The reservations of one session, for whoever hands the meals over. */
+    suspend fun reservations(sessionId: String) = api.buffetReservations(sessionId)
+
+    /**
+     * Confirms that a reserved meal was actually handed over. This is the moment that counts as consumption; it is
+     * idempotent on the server so a second tap cannot record the same meal twice.
+     */
+    suspend fun deliver(sessionId: String, reservationId: String) = api.deliverBuffetReservation(sessionId, reservationId)
+
+    /** Who collected, how many and when: the session's consumption log. */
+    suspend fun consumption(sessionId: String) = api.buffetConsumption(sessionId)
     suspend fun create(request: CreateBuffetRequest) = api.createBuffet(request)
     suspend fun items(id: String) = api.buffetItems(id)
     suspend fun addItem(id: String, request: CreateBuffetItemRequest) = api.addBuffetItem(id, request)
