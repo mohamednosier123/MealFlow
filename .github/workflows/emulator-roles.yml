@@ -34,12 +34,21 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm clear com.app.mealflow || true
             adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
-            for role in office coordinator finance vendor driver; do
-              adb shell pm clear com.app.mealflow || true
-              adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
-              WALK_ROLE=$role WALK_EMAIL=$role@demo.local python3 .github/scripts/walk_role.py || true
-            done
+            WALK_ROLE=office WALK_EMAIL=office@demo.local python3 .github/scripts/walk_role.py || true
+            adb shell pm clear com.app.mealflow || true
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            WALK_ROLE=coordinator WALK_EMAIL=coordinator@demo.local python3 .github/scripts/walk_role.py || true
+            adb shell pm clear com.app.mealflow || true
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            WALK_ROLE=finance WALK_EMAIL=finance@demo.local python3 .github/scripts/walk_role.py || true
+            adb shell pm clear com.app.mealflow || true
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            WALK_ROLE=vendor WALK_EMAIL=vendor@demo.local python3 .github/scripts/walk_role.py || true
+            adb shell pm clear com.app.mealflow || true
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            WALK_ROLE=driver WALK_EMAIL=driver@demo.local python3 .github/scripts/walk_role.py || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
