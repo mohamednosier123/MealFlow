@@ -42,6 +42,7 @@ interface PendingOrderDao {
     @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun enqueue(value: PendingOrderEntity)
     @Query("select * from pending_orders order by createdAt asc") suspend fun pending(): List<PendingOrderEntity>
     @Query("delete from pending_orders where idempotencyKey=:key") suspend fun remove(key: String)
+    @Query("delete from pending_orders") suspend fun clear()
 }
 
 @Database(entities=[CachedCatalogPayload::class,PendingOrderEntity::class],version=2,exportSchema=false)

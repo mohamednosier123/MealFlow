@@ -120,7 +120,8 @@ class AppContainer(context: Context) {
                     val refreshResponse = refreshClient.newCall(refreshRequest).execute()
                     if (!refreshResponse.isSuccessful) {
                         refreshResponse.close()
-                        runBlocking { sessionStore.expire() }
+                        // A busy or restarting server is not a refused session: keep it and let the person retry.
+                        if (com.app.mealflow.core.network.refreshRefused(refreshResponse.code)) runBlocking { sessionStore.expire() }
                         return@synchronized response
                     }
                     val payload = refreshResponse.body?.string()
@@ -133,7 +134,8 @@ class AppContainer(context: Context) {
                     response.close()
                     chain.proceed(request.newBuilder().header("Authorization", "Bearer ${refreshed.token}").build())
                 } catch (failure: Exception) {
-                    runBlocking { sessionStore.expire() }
+                    // No network or an unreadable answer says nothing about the session, so it is kept.
+                    android.util.Log.w("MealFlowNet", "session refresh failed: ${failure.javaClass.simpleName}")
                     response
                 }
             }
@@ -147,7 +149,11 @@ class AppContainer(context: Context) {
         .build()
         .create(ApiService::class.java)
 
-    val auth = AuthRepository(api, sessionStore)
+    val auth = AuthRepository(api, sessionStore) {
+        // Someone else signed in on this phone: their cart and unsent orders must not carry over.
+        cart.clear()
+        catalogCache.pendingOrders.clear()
+    }
     val catalog = CatalogRepository(api,catalogCache)
     val offlineOrders = com.app.mealflow.core.data.OfflineOrderQueue(catalogCache)
     val wallet = WalletRepository(api)

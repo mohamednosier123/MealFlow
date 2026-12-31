@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.nio.ByteBuffer
 import java.security.KeyStore
@@ -42,6 +43,7 @@ class SessionStore(private val context: Context) {
     private val rolesKey = stringPreferencesKey("roles")
     private val refreshKey = stringPreferencesKey("refresh_token")
     private val serverKey = stringPreferencesKey("server_url")
+    private val lastUserKey = stringPreferencesKey("last_user_id")
     private val alias = "mealflow.session.aes.v1"
 
     val session: Flow<Session?> = context.dataStore.data.map { prefs ->
@@ -55,6 +57,11 @@ class SessionStore(private val context: Context) {
 
     /** True when the last session ended because the server refused it, so the login screen can say why. */
     val expired: kotlinx.coroutines.flow.StateFlow<Boolean> = _expired
+
+    /** Kept after sign-out so the next sign-in can tell whether it is the same person. */
+    suspend fun lastUserId(): String? = context.dataStore.data.first()[lastUserKey]
+
+    suspend fun setLastUserId(id: String) { context.dataStore.edit { it[lastUserKey] = id } }
 
     val serverUrl: Flow<String?> = context.dataStore.data.map { it[serverKey] }
 
