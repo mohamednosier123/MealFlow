@@ -291,12 +291,15 @@ def walk_admin(tag):
     shot(f"admin-hub-{tag}")
     # The hub is longer than the screen: scroll once and add the doors that were below the fold.
     names = doors()
-    adb("shell", "input", "swipe", "160", "480", "160", "200", "400")
-    time.sleep(1.5)
-    shot(f"admin-hub-bottom-{tag}")
-    for extra in doors():
-        if extra not in names:
-            names.append(extra)
+    # The hub scrolls: three swipes reach the last group (finance), and each swipe adds what it reveals.
+    for i in range(3):
+        adb("shell", "input", "swipe", "160", "480", "160", "200", "400")
+        time.sleep(1.5)
+        shot(f"admin-hub-scroll{i}-{tag}")
+        for extra in doors():
+            if extra not in names:
+                names.append(extra)
+    print("ADMIN DOORS AFTER SCROLL:", names, flush=True)
     print("ADMIN DOORS:", names, flush=True)
     for i, name in enumerate(names):
         if not tap([name], wait=6):
