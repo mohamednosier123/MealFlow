@@ -13,6 +13,10 @@ object Routes {
 
     const val QuickOrder = "quick-order"
 
+    const val Catering = "catering"
+    const val CateringEvent = "catering/{eventId}"
+    fun cateringEvent(id: String) = "catering/$id"
+
     const val Buffets = "buffets"
     const val BuffetSession = "buffets/{sessionId}"
     fun buffetSession(id: String) = "buffets/$id"

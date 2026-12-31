@@ -188,6 +188,42 @@ data class OrderDto(
 /** A restaurant cancelling an order it has already started preparing. The reason is required. */
 @Serializable data class VendorCancelRequest(val reason: String)
 
+// ---- catering ----
+/**
+ * A company event the office feeds: the service coordinator opens it with a date, a headcount and a budget per person,
+ * the company owner approves and pays, the office receives the food, and the invoice is on the company. Never on the
+ * employee and never out of an allowance.
+ */
+@Serializable data class CateringEventDto(
+    val id: String,
+    val title: String,
+    val date: String,
+    val headcount: Int,
+    val perPersonBudget: MoneyDto,
+    val status: String,
+    val vendorName: String? = null,
+    val offerId: String? = null,
+    val offerTotal: MoneyDto? = null,
+    val invoiceNumber: String? = null,
+    val approvedBy: String? = null,
+    val approvedAt: String? = null,
+    val receivedAt: String? = null,
+    val offers: List<CateringOfferDto> = emptyList(),
+)
+
+@Serializable data class CateringOfferDto(
+    val id: String,
+    val vendorId: String,
+    val vendorName: String,
+    val perPerson: MoneyDto,
+    val total: MoneyDto,
+    val menuSummary: String? = null,
+    val selected: Boolean = false,
+)
+
+@Serializable data class CreateCateringEventRequest(val title: String, val date: String, val headcount: Int, val perPersonBudget: String)
+@Serializable data class CreateCateringOfferRequest(val vendorId: String, val perPerson: String, val menuSummary: String? = null)
+
 /** The owner confirming he took a member's share. Only the owner can send this. */
 @Serializable data class GroupMemberPaymentRequest(val amount: String, val note: String? = null)
 

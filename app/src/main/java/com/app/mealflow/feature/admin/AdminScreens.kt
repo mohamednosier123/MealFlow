@@ -121,6 +121,8 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
         // A service coordinator is not staff, not finance and not an admin, but the app gives him the management tab
         // because he answers for office services. Without these tiles his tab was an empty white screen: the work he
         // actually does is the office requests and the maintenance queue.
+        // Catering is a company bill the coordinator runs and the owner approves, so it sits with the management work.
+        if (session.isServiceCoordinator || session.isCompanyAdmin || session.isPlatformAdmin) add(R.string.admin_catering to Routes.Catering)
         if (session.isServiceCoordinator) {
             add(R.string.office_services to Routes.OfficeOrders)
             add(R.string.admin_maintenance to Routes.Maintenance)

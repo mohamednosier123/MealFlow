@@ -11,6 +11,13 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
+    @GET("api/v1/catering/events") suspend fun cateringEvents(): List<CateringEventDto>
+    @GET("api/v1/catering/events/{id}") suspend fun cateringEvent(@Path("id") id: String): CateringEventDto
+    @POST("api/v1/catering/events") suspend fun createCateringEvent(@Body request: CreateCateringEventRequest): CateringEventDto
+    @POST("api/v1/catering/events/{id}/offers") suspend fun addCateringOffer(@Path("id") id: String, @Body request: CreateCateringOfferRequest): CateringEventDto
+    @POST("api/v1/catering/events/{id}/offers/{offerId}/select") suspend fun selectCateringOffer(@Path("id") id: String, @Path("offerId") offerId: String): CateringEventDto
+    @POST("api/v1/catering/events/{id}/approve") suspend fun approveCateringEvent(@Path("id") id: String): CateringEventDto
+    @POST("api/v1/catering/events/{id}/receive") suspend fun receiveCateringEvent(@Path("id") id: String): CateringEventDto
     @POST("api/v1/orders/{id}/vendor-cancel") suspend fun vendorCancelOrder(@Path("id") id: String, @Body request: VendorCancelRequest): OrderDto
     @GET("api/v1/me/orders/statement") suspend fun ordersStatement(@Query("from") from: String?, @Query("to") to: String?): OrderStatementDto
     @PUT("api/v1/orders/{id}/lines") suspend fun updateOrderLines(@Path("id") id: String, @Body request: UpdateOrderLinesRequest): OrderDto

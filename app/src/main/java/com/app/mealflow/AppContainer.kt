@@ -1,5 +1,6 @@
 package com.app.mealflow
 
+import com.app.mealflow.core.data.CateringRepository
 import android.content.Context
 import com.app.mealflow.core.data.AdminRepository
 import com.app.mealflow.core.data.AssistantRepository
@@ -161,6 +162,7 @@ class AppContainer(context: Context) {
     val delivery = DeliveryRepository(api)
     val nutrition = NutritionRepository(api)
     val payments = PaymentRepository(api)
+    val catering = CateringRepository(api)
     val office = OfficeRepository(api)
     val gifts = GiftRepository(api)
     val audit = AuditRepository(api)

@@ -305,6 +305,10 @@ private fun MainShell(container: AppContainer, session: Session) {
             }
             composable(Routes.AdminOrders) { AdminOrdersScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminInventory) { AdminInventoryScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.Catering) { com.app.mealflow.feature.catering.CateringEventsScreen(container, onBack = { nav.popBackStack() }, onOpenEvent = { nav.navigate(Routes.cateringEvent(it)) }) }
+            composable(Routes.CateringEvent) { entry ->
+                com.app.mealflow.feature.catering.CateringEventScreen(entry.arguments?.getString("eventId").orEmpty(), container, onBack = { nav.popBackStack() })
+            }
             composable(Routes.AdminBuffets) { AdminBuffetsScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminDeliveries) { AdminDeliveriesScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.AdminVendorSettlements) { AdminVendorSettlementsScreen(container, onBack = { nav.popBackStack() }) }

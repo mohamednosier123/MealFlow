@@ -318,6 +318,19 @@ class NutritionRepository(private val api: ApiService) {
     suspend fun verifyNutrition(itemId: String) = api.verifyNutrition(itemId)
 }
 
+/** Company events: the coordinator opens them, the owner approves and pays, the office receives, the company is billed. */
+class CateringRepository(private val api: ApiService) {
+    suspend fun events() = api.cateringEvents()
+    suspend fun event(id: String) = api.cateringEvent(id)
+    suspend fun create(title: String, date: String, headcount: Int, perPersonBudget: String) =
+        api.createCateringEvent(CreateCateringEventRequest(title, date, headcount, perPersonBudget))
+    suspend fun addOffer(id: String, vendorId: String, perPerson: String, menuSummary: String?) =
+        api.addCateringOffer(id, CreateCateringOfferRequest(vendorId, perPerson, menuSummary))
+    suspend fun selectOffer(id: String, offerId: String) = api.selectCateringOffer(id, offerId)
+    suspend fun approve(id: String) = api.approveCateringEvent(id)
+    suspend fun receive(id: String) = api.receiveCateringEvent(id)
+}
+
 class PaymentRepository(private val api: ApiService) {
     suspend fun create(provider: String,amount: Double,orderId: String) =
         api.createPayment(CreatePaymentRequest(provider,amount,"payment-$orderId-$provider",orderId))
