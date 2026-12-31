@@ -83,6 +83,10 @@ fun HomeScreen(
                     }
                 } else {
                     item { Text(stringResource(R.string.home_greeting, data.me.fullName), style = MaterialTheme.typography.headlineSmall) }
+                    // The office boy opens this app to do the office job: that door comes before the wallet card.
+                    if (session.isOfficeProvider) {
+                        item { Button(onClick = onOpenOffice, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(t("Office requests", "طلبات المكتب"), style = MaterialTheme.typography.titleMedium) } }
+                    }
                     data.wallet?.let { w -> item { WalletSummary(w, onOpenWallet) } }
                     // One obvious action, then the three side doors as a smaller row: a first-timer should not have to
                     // choose between four buttons that all look equally like the way in.

@@ -50,7 +50,7 @@ fun DriverDeliveriesScreen(container: AppContainer) {
                     liveLocation=true
                 }else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION))
             }
-        }){Text(if(liveLocation) "Stop live GPS" else "Start live GPS")}
+        }){Text(if(liveLocation) t("Stop live GPS", "وقّف الموقع المباشر") else t("Start live GPS", "شغّل الموقع المباشر"))}
     }) { padding ->
         StateContent(vm,Modifier.padding(padding)) { deliveries ->
             if(deliveries.isEmpty()) EmptyView(stringResource(R.string.driver_no_deliveries))
