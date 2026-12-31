@@ -131,7 +131,8 @@ internal fun StatementRow(row: OrderStatementRowDto) {
             BillRow(t("You paid", "دفعت"), stringResource(R.string.price_egp, moneyShort(row.employeePays.amount)), emphasized = true)
             row.paymentMethod?.takeIf { it.isNotBlank() }?.let { method ->
                 Text(
-                    t("Paid by ", "طريقة الدفع ") + paymentLabel(row.paymentStatus.orEmpty()) + " · " + method,
+                    t("Paid by ", "طريقة الدفع ") + com.app.mealflow.core.ui.paymentMethodLabel(method) +
+                        " · " + com.app.mealflow.core.ui.paymentStateLabel(row.paymentStatus),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth(),
                 )

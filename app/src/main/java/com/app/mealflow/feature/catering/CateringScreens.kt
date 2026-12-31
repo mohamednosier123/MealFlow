@@ -146,7 +146,7 @@ private fun cateringStatus(status: String): String = when (status) {
     "RECEIVED" -> t("Received by the office", "اتستلمت في المكتب")
     "REJECTED" -> t("Rejected", "مرفوضة")
     "CANCELLED" -> t("Cancelled", "ملغية")
-    else -> status
+    else -> com.app.mealflow.core.ui.humanizeCode(status)
 }
 
 /** One event: its offers, the company's approval, and the office's receipt with the invoice. */

@@ -1,0 +1,48 @@
+package com.app.mealflow.core.ui
+
+/**
+ * Every code the server sends ends up on a screen, and the server keeps adding codes after a build ships. A code this
+ * build has no label for must never reach the reader as "something went wrong" or as raw English shouting in an Arabic
+ * screen: it becomes words ("ALLOWANCE_APPLIED" -> "Allowance applied") and the build keeps working.
+ */
+fun humanizeCode(code: String?): String {
+    val words = code?.trim()?.replace('-', '_')?.split('_')?.filter { it.isNotBlank() }.orEmpty()
+    if (words.isEmpty()) return "—"
+    return words.mapIndexed { i, w ->
+        val lower = w.lowercase()
+        if (i == 0) lower.replaceFirstChar { it.uppercase() } else lower
+    }.joinToString(" ")
+}
+
+/** How the employee paid. Cash and deferred are the only ways; the rest are here so an older or newer server still reads. */
+@androidx.compose.runtime.Composable
+fun paymentMethodLabel(method: String?): String {
+    val code = method?.trim()?.uppercase().orEmpty()
+    return when (code) {
+        "", "NULL", "UNKNOWN" -> t("Not recorded", "غير مسجّلة")
+        "CASH" -> t("Cash", "كاش")
+        "DEFERRED" -> t("Deferred", "آجل")
+        "ALLOWANCE" -> t("From the allowance", "من البدل")
+        "WALLET" -> t("Wallet", "المحفظة")
+        "CARD" -> t("Card", "بطاقة")
+        "TAB" -> t("On my account", "على حسابي")
+        "CREDIT" -> t("On credit", "آجل")
+        else -> humanizeCode(method)
+    }
+}
+
+/** The state of the money on an order, whoever is reading it. */
+@androidx.compose.runtime.Composable
+fun paymentStateLabel(status: String?): String {
+    val code = status?.trim()?.uppercase().orEmpty()
+    return when (code) {
+        "", "NULL", "UNKNOWN" -> t("Not recorded", "غير مسجّلة")
+        "UNPAID", "PENDING" -> t("Not paid yet", "لسه ما اتدفعتش")
+        "PARTIALLY_PAID" -> t("Partly paid", "متدفعش جزء منها")
+        "PAID", "SETTLED" -> t("Paid", "اتدفعت")
+        "REFUND_PENDING" -> t("Refund on the way", "الاسترداد في الطريق")
+        "REFUNDED" -> t("Refunded", "اتردّت")
+        "FAILED" -> t("Payment failed", "الدفع فشل")
+        else -> humanizeCode(status)
+    }
+}

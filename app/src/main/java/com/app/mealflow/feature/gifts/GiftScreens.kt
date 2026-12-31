@@ -481,7 +481,7 @@ private fun statusLabel(status: String): String = when (status) {
     "RECEIVED" -> t("Goods arrived", "الهدايا وصلت")
     "COMPLETED" -> t("Everyone received", "الكل استلم")
     "CANCELLED" -> t("Cancelled", "ملغاة")
-    else -> status
+    else -> com.app.mealflow.core.ui.humanizeCode(status)
 }
 
 /** The message the server sent, without the HTTP noise. The server writes these in English with a code in front. */

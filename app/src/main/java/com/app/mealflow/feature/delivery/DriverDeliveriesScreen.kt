@@ -125,7 +125,7 @@ private fun deliveryStatusLabel(status: String): String = when (status.uppercase
     "ARRIVED" -> t("arrived", "وصل")
     "DELIVERED" -> t("delivered", "تم التسليم")
     "FAILED" -> t("failed", "فشل")
-    else -> status.lowercase()
+    else -> com.app.mealflow.core.ui.humanizeCode(status)
 }
 
 /** The next step as an action a driver would say out loud. */

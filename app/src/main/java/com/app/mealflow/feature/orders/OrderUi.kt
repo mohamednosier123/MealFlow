@@ -26,32 +26,25 @@ import com.app.mealflow.core.ui.formatInstant
 import com.app.mealflow.core.ui.label
 
 @Composable
-fun statusLabel(status: String): String = stringResource(
-    when (status) {
-        "OPEN" -> R.string.status_OPEN
-        "SHARED" -> R.string.status_SHARED
-        "SUBMITTED" -> R.string.status_SUBMITTED
-        "ACCEPTED" -> R.string.status_ACCEPTED
-        "REJECTED" -> R.string.status_REJECTED
-        "CANCELLED" -> R.string.status_CANCELLED
-        "PREPARING" -> R.string.status_PREPARING
-        "READY" -> R.string.status_READY
-        "DELIVERED" -> R.string.status_DELIVERED
-        else -> R.string.err_generic
-    },
-)
+fun statusLabel(status: String): String {
+    val code = status.trim().uppercase()
+    return when (code) {
+        "OPEN" -> stringResource(R.string.status_OPEN)
+        "SHARED" -> stringResource(R.string.status_SHARED)
+        "SUBMITTED" -> stringResource(R.string.status_SUBMITTED)
+        "ACCEPTED" -> stringResource(R.string.status_ACCEPTED)
+        "REJECTED" -> stringResource(R.string.status_REJECTED)
+        "CANCELLED" -> stringResource(R.string.status_CANCELLED)
+        "PREPARING" -> stringResource(R.string.status_PREPARING)
+        "READY" -> stringResource(R.string.status_READY)
+        "DELIVERED" -> stringResource(R.string.status_DELIVERED)
+        else -> com.app.mealflow.core.ui.humanizeCode(status)
+    }
+}
 
+/** The money state of an order, in the reader's language; a code this build has not met still reads as words. */
 @Composable
-fun paymentLabel(status: String): String = stringResource(
-    when (status) {
-        "UNPAID" -> R.string.pay_UNPAID
-        "PARTIALLY_PAID" -> R.string.pay_PARTIALLY_PAID
-        "PAID" -> R.string.pay_PAID
-        "REFUND_PENDING" -> R.string.pay_REFUND_PENDING
-        "REFUNDED" -> R.string.pay_REFUNDED
-        else -> R.string.err_generic
-    },
-)
+fun paymentLabel(status: String): String = com.app.mealflow.core.ui.paymentStateLabel(status)
 
 @Composable
 fun statusColor(status: String): Color = when (status) {
