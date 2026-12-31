@@ -354,10 +354,15 @@ def main():
         shot("driver-home")
         step("driver-open", ["بشندي", "تفاصيل", "التفاصيل"], wait=8)
         print("DRIVER ORDER:", screen_texts(), flush=True)
-        step("driver-start", ["علّم: استلمت الطلب", "Mark picked up", "علّم: في الطريق", "Mark on the way"], wait=8, exact=True)
-        print("AFTER START:", screen_texts(), flush=True)
-        step("driver-done", ["علّم: وصلت", "Mark arrived"], wait=8, exact=True)
-        print("AFTER DELIVER:", screen_texts(), flush=True)
+        # the delivery moves one step at a time: picked up, on the way, arrived, delivered
+        for step_name, labels in (
+            ("driver-pickup", ["علّم: استلمت الطلب", "Mark picked up"]),
+            ("driver-enroute", ["علّم: في الطريق", "Mark on the way"]),
+            ("driver-arrived", ["علّم: وصلت", "Mark arrived"]),
+            ("driver-delivered", ["علّم: سلّمت", "Mark delivered"]),
+        ):
+            step(step_name, labels, wait=8, exact=True)
+            print(f"AFTER {step_name}:", screen_texts()[:8], flush=True)
 
     # 5. finance sees the money side of the same order
     adb("shell", "pm", "clear", "com.app.mealflow")
