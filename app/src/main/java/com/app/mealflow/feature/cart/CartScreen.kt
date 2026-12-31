@@ -49,6 +49,7 @@ import com.app.mealflow.core.ui.FormField
 import com.app.mealflow.core.ui.LabeledRow
 import com.app.mealflow.core.ui.ScreenScaffold
 import com.app.mealflow.core.ui.t
+import com.app.mealflow.core.ui.money
 import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.SectionTitle
 import com.app.mealflow.core.ui.StateContent
@@ -192,6 +193,21 @@ private fun QuoteCard(q: OrderQuoteDto) {
         LabeledRow(stringResource(R.string.company_subsidy), "- " + q.companySubsidy.label())
         Divider()
         LabeledRow(stringResource(R.string.you_pay), q.employeePays.label(), emphasized = true)
+        // One sentence in plain words: what the policies came to, and why the company ends up paying less.
+        val limitNote = q.notes.firstOrNull { it.kind == "LIMIT_CAP" }
+        val policiesTotal = q.notes.filter { it !== limitNote && it.amount != null }
+            .sumOf { it.amount!!.amount.toDoubleOrNull() ?: 0.0 }
+        val full = (q.itemsTotal.amount.toDoubleOrNull() ?: 0.0) + (q.deliveryFee.amount.toDoubleOrNull() ?: 0.0)
+        if (policiesTotal > 0.0) {
+            Text(t("The company pays ${money(policiesTotal.toString())} of ${money(full.toString())} EGP",
+                   "الشركة بتدفع ${money(policiesTotal.toString())} من ${money(full.toString())} ج.م"),
+                style = MaterialTheme.typography.bodyMedium)
+            if (limitNote != null) {
+                Text(t("but the allowance is used up, so you pay ${q.employeePays.label()} in full",
+                       "بس البدل خلص، فبتدفع أنت ${q.employeePays.label()} كاملة"),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            }
+        }
         if (q.notes.isNotEmpty()) {
             SectionTitle(stringResource(R.string.how_calculated))
             q.notes.forEach { note -> Text(subsidyNoteText(note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
