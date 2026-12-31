@@ -68,6 +68,13 @@ fun OfficeAccountsScreen(container: AppContainer, onBack: () -> Unit) {
                         LabeledRow(t("Charged", "اتسجل عليه"), egp(s.totalCharged))
                         LabeledRow(t("Collected", "اتحصّل"), egp(s.totalPaid))
                         LabeledRow(t("Still owed", "لسه عليه"), egp(s.totalOutstanding), emphasized = true)
+                        // A period with nothing in it says so, instead of three zeros that look like a fault.
+                        if (s.totalCharged == 0.0 && s.totalPaid == 0.0) {
+                            Text(
+                                t("Nothing was bought on the pantry account in this period.", "مفيش مشتريات على حساب المكتب في الفترة دي."),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
