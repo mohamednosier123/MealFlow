@@ -336,7 +336,8 @@ def main():
         print("ASSIGN SCREEN:", screen_texts(), flush=True)
         step("vendor-assign-driver", ["إسناد سواق", "تعيين", "Assign"], wait=8, exact=True)
         print("ASSIGN PICKER:", screen_texts(), flush=True)
-        step("vendor-pick-driver", ["سواق تجريبي", "Demo Driver"], wait=8)
+        step("vendor-pick-driver", ["سواق تجريبي", "Demo Driver"], wait=4)
+        step("vendor-confirm-assign", ["إسناد", "Assign"], wait=8, exact=True)
         print("AFTER ASSIGN:", screen_texts(), flush=True)
 
     # 4. the driver sees it and delivers it
