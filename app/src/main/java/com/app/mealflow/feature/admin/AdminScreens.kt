@@ -810,7 +810,8 @@ private fun InventoryStockList(container: AppContainer, vendorId: String, refres
                         Column(Modifier.weight(1f)) {
                             Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(stringResource(R.string.inventory_available, "${item.available} ${item.unit}", item.reserved.toString(), item.onHand.toString()), style = MaterialTheme.typography.bodySmall)
-                            Text("${item.status.replace('_', ' ')} · ${item.menuItemId?.take(8)?.let { "Menu item $it" } ?: "Reusable ingredient"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${stockStatusLabel(item.status)} · " + (item.menuItemId?.take(8)?.let { t("Menu item $it", "صنف منيو $it") } ?: t("Reusable ingredient", "مكوّن يُستخدم أكتر من مرة")),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             TextButton(onClick = {
@@ -893,4 +894,13 @@ fun ItemSubsidySection(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/** Stock states come from the server in English; say them in the reader's language. */
+@androidx.compose.runtime.Composable
+private fun stockStatusLabel(status: String): String = when (status.uppercase()) {
+    "OK", "IN_STOCK" -> t("in stock", "متاح")
+    "LOW", "LOW_STOCK" -> t("running low", "قرب يخلص")
+    "OUT", "OUT_OF_STOCK" -> t("out of stock", "خلص")
+    else -> status.lowercase().replace('_', ' ')
 }
