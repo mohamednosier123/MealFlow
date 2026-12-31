@@ -11,6 +11,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
+    @POST("api/v1/orders/{id}/vendor-cancel") suspend fun vendorCancelOrder(@Path("id") id: String, @Body request: VendorCancelRequest): OrderDto
     @GET("api/v1/me/orders/statement") suspend fun ordersStatement(@Query("from") from: String?, @Query("to") to: String?): OrderStatementDto
     @PUT("api/v1/orders/{id}/lines") suspend fun updateOrderLines(@Path("id") id: String, @Body request: UpdateOrderLinesRequest): OrderDto
     @POST("api/v1/payments") suspend fun createPayment(@Body request: CreatePaymentRequest): PaymentIntentDto

@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.app.mealflow.core.ui.extra
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -149,6 +150,26 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                     }
                 }
                 order.note?.let { note -> item { SectionCard { Text(note, style = MaterialTheme.typography.bodyMedium) } } }
+                // The record of what happened to this order, including who closed it and why. Nothing is ever dropped.
+                if (order.history.isNotEmpty()) {
+                    item {
+                        SectionCard {
+                            Text(t("Order history", "سجل الطلب"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            order.history.forEach { event ->
+                                Column(Modifier.padding(vertical = 4.dp)) {
+                                    Text(
+                                        statusLabel(event.status) + (event.by?.takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    Text(
+                                        formatInstant(event.at) + (event.reason?.takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 // Cancelling stays open until the cutoff (pickup minus preparation) even if the kitchen started
                 // early, and the person is told the exact moment rather than finding a dead button.
                 if (OrderTiming.isOpen(order)) {

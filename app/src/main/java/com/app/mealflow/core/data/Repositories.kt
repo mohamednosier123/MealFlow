@@ -116,6 +116,12 @@ class OrderRepository(private val api: ApiService) {
     /** The employee's own statement for restaurant orders: every order, what the company covered and what he paid. */
     suspend fun statement(from: String?, to: String?) = api.ordersStatement(from, to)
 
+    /**
+     * A restaurant cancelling after preparation has started. The order is not deleted: it is closed as cancelled with
+     * the reason and who did it, and the server unwinds the allowance, the deferred amount and the cash.
+     */
+    suspend fun vendorCancel(id: String, reason: String) = api.vendorCancelOrder(id, VendorCancelRequest(reason))
+
     suspend fun updateLines(id: String, lines: List<OrderLineRequest>, note: String? = null) =
         api.updateOrderLines(id, UpdateOrderLinesRequest(lines, note))
 

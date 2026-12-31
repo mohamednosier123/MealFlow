@@ -170,7 +170,23 @@ data class OrderDto(
     /** The server's own answer. Null means "work it out from the cutoff". */
     val canCancel: Boolean? = null,
     val canEdit: Boolean? = null,
+    /**
+     * Every state this order has been through, with the time and who did it. A cancelled or rejected order keeps its
+     * whole history here: the record is never deleted, it is closed with a state.
+     */
+    val history: List<OrderStatusEventDto> = emptyList(),
 )
+
+/** One entry of an order's history: what happened, when, and who did it. */
+@Serializable data class OrderStatusEventDto(
+    val at: String,
+    val status: String,
+    val by: String? = null,
+    val reason: String? = null,
+)
+
+/** A restaurant cancelling an order it has already started preparing. The reason is required. */
+@Serializable data class VendorCancelRequest(val reason: String)
 
 @Serializable
 data class PolicyDto(
