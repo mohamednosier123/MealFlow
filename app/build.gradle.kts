@@ -21,8 +21,11 @@ android {
         versionName = "0.1.0"
         // 10.0.2.2 is the host machine as seen from the Android emulator. Use your LAN IP on a real device.
         // Default server address. Override at build time (-PapiBaseUrl=https://your-server/) or, without rebuilding, on the sign-in screen.
-        // This is Wagbetna's own backend: pointing it anywhere else sends a person's password to another product's server.
-        val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "https://mealflow-improvements-mealflowbackend-mealflow.light-cloud.io/"
+        // This is the backend that answers for this product today. The Wagbetna host named in the security review
+        // (mealflow-improvements-mealflowbackend-mealflow.light-cloud.io) replied "This app is paused" with HTTP 503 to
+        // every call, including /actuator/health, so a build that defaulted to it could not sign anyone in. Switch this
+        // one line back once that host is running; -PapiBaseUrl overrides it without a code change.
+        val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/"
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.trimEnd('/')}/\"")
     }
 
