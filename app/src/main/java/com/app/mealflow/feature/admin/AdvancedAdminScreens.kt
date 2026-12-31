@@ -442,11 +442,11 @@ fun AdminAuditScreen(container: AppContainer,onBack:()->Unit) {
                 else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                     items(events,key={it.id}) { event ->
                         SectionCard {
-                            Text(event.action.replace('_',' '),style=MaterialTheme.typography.titleMedium)
-                            Text("${event.resourceType} · ${event.resourceId}",style=MaterialTheme.typography.bodySmall)
-                            Text(t("Actor: ", "الفاعل: ") + "${event.actorId}",style=MaterialTheme.typography.bodySmall)
-                            Text(event.createdAt,style=MaterialTheme.typography.labelSmall)
-                            if(event.details!="{}") Text(event.details,style=MaterialTheme.typography.bodySmall)
+                            Text(auditActionLabel(event.action),style=MaterialTheme.typography.titleMedium)
+                            Text("${event.resourceType.replace('_',' ').lowercase()} · " + event.resourceId.take(8),style=MaterialTheme.typography.bodySmall)
+                            Text(t("Actor: ", "الفاعل: ") + event.actorId.take(8),style=MaterialTheme.typography.bodySmall)
+                            Text(com.app.mealflow.core.ui.formatInstant(event.createdAt),style=MaterialTheme.typography.labelSmall)
+                            if(event.details!="{}") Text(event.details,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -633,4 +633,18 @@ private fun paymentStatusLabel(status: String): String = when (status.uppercase(
     "SETTLED" -> t("settled", "اتسوّى")
     "FAILED" -> t("failed", "فشل")
     else -> status.lowercase().replace('_', ' ')
+}
+
+/** Audit actions arrive as server codes; the common ones get a plain sentence, the rest keep their words. */
+@androidx.compose.runtime.Composable
+private fun auditActionLabel(action: String): String = when (action.uppercase()) {
+    "PAYMENT_SETTLED" -> t("Payment settled", "تم تحصيل دفعة")
+    "PAYMENT_CONFIRMED" -> t("Payment confirmed", "تم تأكيد دفعة")
+    "OFFICE_REFUND" -> t("Pantry refund", "استرداد من المكتب")
+    "ORDER_ACCEPTED" -> t("Order accepted", "تم قبول طلب")
+    "ORDER_REJECTED" -> t("Order rejected", "تم رفض طلب")
+    "DRIVER_ASSIGNED" -> t("Driver assigned", "تم إسناد سواق")
+    "SUBSIDY_POLICY_CREATED" -> t("Subsidy policy added", "تمت إضافة سياسة دعم")
+    "LOGIN" -> t("Sign in", "تسجيل دخول")
+    else -> action.replace('_',' ').lowercase()
 }
