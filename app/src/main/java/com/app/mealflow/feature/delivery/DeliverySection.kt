@@ -79,7 +79,14 @@ fun DeliverySection(container: AppContainer, orderId: String, orderStatus: Strin
             is UiState.Success -> {
                 val d = st.data
                 if (d == null) {
-                    Text(stringResource(R.string.delivery_none_yet), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // The line has to match where the order actually is. Telling someone a driver is assigned "when the
+                    // order is ready" while the card underneath already says it is ready reads like a mistake.
+                    val noDriver = when (orderStatus) {
+                        "READY" -> stringResource(R.string.delivery_waiting_driver)
+                        "SUBMITTED", "ACCEPTED", "PREPARING" -> stringResource(R.string.delivery_none_yet)
+                        else -> stringResource(R.string.delivery_no_driver)
+                    }
+                    Text(noDriver, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (session?.isStaff == true && orderStatus == "READY") {
                         Button(onClick = { assigning = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.delivery_assign)) }
                     }

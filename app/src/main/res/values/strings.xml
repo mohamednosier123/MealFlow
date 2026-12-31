@@ -371,7 +371,9 @@
     <string name="recommended_empty">Add food preferences or browse the menu to get suggestions.</string>
     <string name="contact_waiting">Waiting for the vendor. We will notify you as soon as the restaurant responds.</string>
     <string name="delivery_title">Delivery</string>
-    <string name="delivery_none_yet">No driver has been assigned yet. A driver is assigned when the order is ready.</string>
+    <string name="delivery_none_yet">No driver has been assigned yet. One is assigned when the order is ready.</string>
+    <string name="delivery_waiting_driver">Waiting for a driver. The restaurant has finished the order.</string>
+    <string name="delivery_no_driver">No driver is on this order.</string>
     <string name="delivery_assign">Assign a driver</string>
     <string name="delivery_pick_driver">Choose a driver</string>
     <string name="delivery_no_drivers">No drivers in this company yet.</string>
