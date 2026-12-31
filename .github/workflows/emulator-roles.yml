@@ -24,7 +24,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Walk the office, coordinator, finance, vendor and driver roles
+      - name: Walk all seven roles
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -49,6 +49,12 @@ jobs:
             adb shell pm clear com.app.mealflow || true
             adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
             WALK_ROLE=driver WALK_EMAIL=driver@demo.local python3 .github/scripts/walk_role.py || true
+            adb shell pm clear com.app.mealflow || true
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            WALK_ROLE=employee WALK_EMAIL=employee@demo.local python3 .github/scripts/walk_role.py || true
+            adb shell pm clear com.app.mealflow || true
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            WALK_ROLE=buffet WALK_EMAIL=buffet@demo.local python3 .github/scripts/walk_role.py || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
