@@ -177,13 +177,22 @@ def type_text(value):
         time.sleep(0.4)
     time.sleep(0.6)
 
+def type_slowly(value):
+    for ch in value:
+        adb("shell", "input", "text", ch.replace("@", "\\@").replace("!", "\\!"))
+        time.sleep(0.18)
+    time.sleep(0.5)
+
 def set_field(labels, value, masked=False):
     for attempt in range(3):
         ensure_app()
         if not tap(labels, wait=2):
             return False
         clear_field()
-        type_text(value)
+        if masked:
+            type_slowly(value)
+        else:
+            type_text(value)
         hide_keyboard()
         time.sleep(1)
         shown = " ".join(screen_texts())
@@ -211,7 +220,12 @@ def sign_in():
     if not set_field(["كلمة المرور", "Password"], "ChangeMe-123!", masked=True):
         shot("password-not-typed")
     shot("filled")
-    tap(["تسجيل الدخول", "Sign in"], wait=18)
+    for attempt in range(3):
+        tap(["تسجيل الدخول", "Sign in"], wait=16)
+        if not find(["غير صحيحة", "Incorrect", "incorrect", "wrong"], exact=False):
+            break
+        print("SIGN-IN REFUSED, retyping", attempt + 1, flush=True)
+        set_field(["كلمة المرور", "Password"], "ChangeMe-123!", masked=True)
 
 def open_buffet():
     tap_scroll(["البوفيهات", "Buffets"], wait=8)
@@ -295,7 +309,12 @@ def main():
         shot(f"{ROLE}-email-failed")
     if not set_field(["كلمة المرور", "Password"], "ChangeMe-123!", masked=True):
         shot(f"{ROLE}-password-failed")
-    tap(["تسجيل الدخول", "Sign in"], wait=18)
+    for attempt in range(3):
+        tap(["تسجيل الدخول", "Sign in"], wait=16)
+        if not find(["غير صحيحة", "Incorrect", "incorrect", "wrong"], exact=False):
+            break
+        print("SIGN-IN REFUSED, retyping", attempt + 1, flush=True)
+        set_field(["كلمة المرور", "Password"], "ChangeMe-123!", masked=True)
     if not wait_for(["الرئيسية", "Home", "التوصيلات", "Deliveries"], seconds=45):
         shot(f"{ROLE}-login-failed"); logcat(ROLE)
         print("LOGIN FAILED:", screen_texts(), flush=True)
