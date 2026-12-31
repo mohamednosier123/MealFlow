@@ -358,7 +358,7 @@ fun AdminDeliveriesScreen(container: AppContainer,onBack:()->Unit) {
                 items(candidates,key={it.id}) { order ->
                     SectionCard {
                         Text("${order.vendorName} · ${order.employeeName}",style=MaterialTheme.typography.titleMedium)
-                        Text(tx("Order ", "طلب ") + "${order.id.take(8)} · ${order.status}")
+                        Text(tx("Order ", "طلب ") + "${order.id.take(8)} · " + com.app.mealflow.feature.orders.statusLabel(order.status))
                         TextButton(onClick={selectedOrder=order}) { Text(t("Assign driver", "إسناد سواق")) }
                     }
                 }
@@ -392,7 +392,10 @@ fun AdminPaymentsScreen(container: AppContainer,onBack:()->Unit) {
     val vm=rememberLoader("pending-payment-settlements") { container.payments.pending() }
     val actions=rememberActions()
     val toast=toastOf()
-    ScreenScaffold(title=t("Payment settlements", "تسويات المدفوعات"),onBack=onBack) { padding ->
+    ScreenScaffold(title=t("Payment settlements", "تسويات المدفوعات"),onBack=onBack,actions={
+        // After a confirmation the list must be re-read, so give it a door of its own too.
+        TextButton(onClick={vm.load()}){Text(t("Refresh", "تحديث"))}
+    }) { padding ->
         StateContent(vm,Modifier.padding(padding)) { pending ->
             if(pending.isEmpty()) EmptyView(stringResource(R.string.admin_empty_settlements))
             else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {

@@ -397,7 +397,7 @@ def main():
         before = pending_count()
         print("PENDING BEFORE CONFIRM:", before, flush=True)
         step("finance-confirm", ["تأكيد التسوية", "Confirm settlement"], wait=10, exact=True)
-        time.sleep(4)
+        time.sleep(15)   # the list re-reads itself after the server answers
         after = pending_count()
         print("AFTER SETTLEMENT CONFIRM:", screen_texts(), flush=True)
         print("SETTLEMENT CONFIRMED:" if after < before else "SETTLEMENT NOT CONFIRMED:", before, "->", after, flush=True)
