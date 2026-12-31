@@ -41,14 +41,14 @@ class WalletShotTest {
 
     private val outDir = File("/tmp/walk").apply { mkdirs() }
 
-    private fun arabic() {
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
-        com.app.mealflow.core.ui.AppLanguage.arabic = true
-        org.robolectric.RuntimeEnvironment.setQualifiers("+ar-rEG")
+    private fun language(arabic: Boolean) {
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(if (arabic) "ar" else "en"))
+        com.app.mealflow.core.ui.AppLanguage.arabic = arabic
+        org.robolectric.RuntimeEnvironment.setQualifiers(if (arabic) "+ar-rEG" else "+en-rEG")
     }
 
-    private fun shot(name: String, content: @Composable () -> Unit) {
-        arabic()
+    private fun shot(name: String, arabic: Boolean = true, content: @Composable () -> Unit) {
+        language(arabic)
         rule.setContent { MealFlowTheme { Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) { content() } } }
         val end = System.currentTimeMillis() + 3000
         while (System.currentTimeMillis() < end) { rule.waitForIdle(); Thread.sleep(60) }
@@ -68,6 +68,36 @@ class WalletShotTest {
     @Test fun owedCard() = shot("wallet-owed") {
         Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
             CompanyOwedCard(MoneyDto("245.50", "EGP"))
+        }
+    }
+
+    @Test fun statementWithAllowanceLineEnglish() = shot("statement-allowance-en", arabic = false) {
+        Column(Modifier.padding(14.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatementRow(
+                OrderStatementRowDto(
+                    orderId = "o-1", vendorName = "Coffee Corner", createdAt = "2026-12-30T12:24:00Z", status = "DELIVERED",
+                    itemsTotal = MoneyDto("95.00"), deliveryFee = MoneyDto("10.00"),
+                    companySubsidy = MoneyDto("60.00"), employeePays = MoneyDto("45.00"),
+                    paymentMethod = "DEFERRED", paymentStatus = "PENDING",
+                ),
+            )
+            StatementRow(
+                OrderStatementRowDto(
+                    orderId = "o-1", vendorName = "Coffee Corner", createdAt = "2026-12-30T12:24:00Z",
+                    itemsTotal = MoneyDto("0.00"), deliveryFee = MoneyDto("0.00"),
+                    companySubsidy = MoneyDto("60.00"), employeePays = MoneyDto("0.00"),
+                    type = "ALLOWANCE_APPLIED",
+                ),
+            )
+            // a code this build has no label for: it must read as words in the app's own language, never as an error
+            StatementRow(
+                OrderStatementRowDto(
+                    orderId = "o-9", vendorName = "Coffee Corner", createdAt = "2026-12-30T12:24:00Z",
+                    itemsTotal = MoneyDto("0.00"), deliveryFee = MoneyDto("0.00"),
+                    companySubsidy = MoneyDto("12.00"), employeePays = MoneyDto("0.00"),
+                    type = "SOMETHING_NEW_FROM_THE_SERVER",
+                ),
+            )
         }
     }
 

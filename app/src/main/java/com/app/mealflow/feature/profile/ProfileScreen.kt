@@ -160,9 +160,9 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                         }
                     }
                     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                        Text("رمز الإشعارات", style = MaterialTheme.typography.titleSmall)
+                        Text(t("Notification token", "رمز الإشعارات"), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            pushToken ?: "غير متاح بعد",
+                            pushToken ?: t("Not available yet", "غير متاح بعد"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -171,7 +171,7 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("push token", pushToken))
                                 copied = true
-                            }) { Text(if (copied) "تم النسخ" else "نسخ الرمز") }
+                            }) { Text(if (copied) t("Copied", "تم النسخ") else t("Copy the code", "نسخ الرمز")) }
                         }
                     }
                 }

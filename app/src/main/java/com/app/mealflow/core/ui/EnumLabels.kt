@@ -46,3 +46,11 @@ fun paymentStateLabel(status: String?): String {
         else -> humanizeCode(status)
     }
 }
+
+/**
+ * A code with no label yet, said in the reader's language: the frame is translated, the code stays as the server sent
+ * it so support can act on it. Never a raw code alone and never an error.
+ */
+@androidx.compose.runtime.Composable
+fun unknownCodeLabel(code: String?): String =
+    if (code.isNullOrBlank()) t("Unknown", "غير معروف") else t("Other", "أخرى") + ": " + humanizeCode(code)

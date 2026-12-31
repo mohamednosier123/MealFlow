@@ -223,5 +223,5 @@ private fun statusLabel(status: String): String = when (status.uppercase()) {
     "CANCELLED" -> t("cancelled", "ملغي")
     "CONFIRMED" -> t("confirmed", "مؤكد")
     "COMPLETED" -> t("completed", "مكتمل")
-    else -> com.app.mealflow.core.ui.humanizeCode(status)
+    else -> com.app.mealflow.core.ui.unknownCodeLabel(status)
 }

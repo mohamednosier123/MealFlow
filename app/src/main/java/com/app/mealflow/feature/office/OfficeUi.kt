@@ -67,7 +67,7 @@ fun statusLabel(status: String): String = when (status) {
     "PURCHASING" -> t("Being bought", "جاري الشراء")
     "READY" -> t("Ready", "جاهز")
     "UNAVAILABLE" -> t("Not available", "غير متاح")
-    else -> com.app.mealflow.core.ui.humanizeCode(status)
+    else -> com.app.mealflow.core.ui.unknownCodeLabel(status)
 }
 
 @Composable

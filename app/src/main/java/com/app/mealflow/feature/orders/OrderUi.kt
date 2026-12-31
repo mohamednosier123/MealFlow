@@ -38,7 +38,7 @@ fun statusLabel(status: String): String {
         "PREPARING" -> stringResource(R.string.status_PREPARING)
         "READY" -> stringResource(R.string.status_READY)
         "DELIVERED" -> stringResource(R.string.status_DELIVERED)
-        else -> com.app.mealflow.core.ui.humanizeCode(status)
+        else -> com.app.mealflow.core.ui.unknownCodeLabel(status)
     }
 }
 

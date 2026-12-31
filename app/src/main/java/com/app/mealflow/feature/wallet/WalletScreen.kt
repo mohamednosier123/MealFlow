@@ -106,7 +106,7 @@ private fun EntryRow(e: LedgerEntryDto) {
     }
     // A movement type this build has never met still gets a readable name instead of an error in the reader's face:
     // the server keeps adding types, and a statement line is not a crash.
-    val label = if (res == null) humanizeType(e.type) else stringResource(res)
+    val label = if (res == null) com.app.mealflow.core.ui.unknownCodeLabel(e.type) else stringResource(res)
     val credit = e.amount.amount.startsWith("-")   // money coming off what I owe
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
@@ -147,9 +147,4 @@ internal fun CompanyOwedCard(money: com.app.mealflow.core.network.MoneyDto) {
     }
 }
 
-/** Turns a movement code the server added after this build into words: VENDOR_REFUND becomes "Vendor refund". */
-internal fun humanizeType(type: String): String {
-    val words = type.trim().replace('_', ' ').lowercase().split(' ').filter { it.isNotBlank() }
-    if (words.isEmpty()) return "—"
-    return words.mapIndexed { i, w -> if (i == 0) w.replaceFirstChar { it.uppercase() } else w }.joinToString(" ")
-}
+
