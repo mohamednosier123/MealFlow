@@ -35,10 +35,13 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
-            python3 .github/scripts/walk_flow.py
+            WALK_LANG=ar python3 .github/scripts/walk_flow.py || true
+            adb shell pm clear com.app.mealflow || true
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            WALK_LANG=en python3 .github/scripts/walk_flow.py || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: flow-shots
-          path: /tmp/walk/flow/**
+          path: /tmp/walk/flow-*/*
           if-no-files-found: warn

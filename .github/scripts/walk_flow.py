@@ -7,7 +7,8 @@ Nothing here calls the API directly: whatever the screens show is what the app a
 """
 import os, re, subprocess, time, xml.etree.ElementTree as ET
 
-OUT = "/tmp/walk/flow"
+LANG = os.environ.get("WALK_LANG", "ar")
+OUT = "/tmp/walk/flow-" + LANG
 
 os.makedirs(OUT, exist_ok=True)
 STEP = [0]
@@ -284,6 +285,16 @@ def step(name, labels, wait=6, shot_name=None, exact=False):
     shot(shot_name or name)
     return ok
 
+def ensure_language():
+    """The app opens in Arabic; the English pass switches it once and then walks the same steps in English."""
+    if LANG != "en":
+        return
+    tap_nav(["حسابي", "Profile"], wait=5)
+    tap(["اللغة", "Language"], wait=4)
+    tap(["English"], wait=7)
+    tap_nav(["Home"], wait=5)
+    print("LANGUAGE SET TO ENGLISH:", screen_texts()[:6], flush=True)
+
 def main():
     adb("shell", "am", "start", "-n", "com.app.mealflow/.MainActivity")
     time.sleep(20)
@@ -293,6 +304,7 @@ def main():
     tap(["تسجيل الدخول", "Sign in"], wait=16)
     if not wait_for(["الرئيسية", "Home"], seconds=40):
         shot("login-failed"); logcat("login"); return
+    ensure_language()
     # 1. pick a restaurant and a dish
     step("food-tab", ["الأكل", "Food"])
     step("restaurant", ["بشندي"])
@@ -377,6 +389,8 @@ def main():
         step("finance-work", ["شغلي النهاردة", "My work today"])
         step("finance-settlements", ["تسويات المدفوعات", "Payment settlements"], wait=8)
         print("FINANCE SETTLEMENTS:", screen_texts(), flush=True)
+        step("finance-confirm", ["تأكيد التسوية", "Confirm settlement"], wait=10, exact=True)
+        print("AFTER SETTLEMENT CONFIRM:", screen_texts(), flush=True)
         adb("shell", "input", "keyevent", "4")
         time.sleep(3)
         step("finance-reports", ["التقارير والتحليلات", "Reports & analytics"], wait=8)
