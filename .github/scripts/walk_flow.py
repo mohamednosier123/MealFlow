@@ -268,8 +268,18 @@ def switch_to_english():
     shot("profile-english")
     tap_nav(["Home"], wait=6)
 
-def step(name, labels, wait=6, shot_name=None):
-    ok = tap(labels, wait=wait)
+def step(name, labels, wait=6, shot_name=None, exact=False):
+    if exact:
+        ok = False
+        for label in (labels if isinstance(labels, list) else [labels]):
+            n = find([label], exact=True)
+            if n:
+                adb("shell", "input", "tap", str(n["x"]), str(n["y"]))
+                time.sleep(wait)
+                ok = True
+                break
+    else:
+        ok = tap(labels, wait=wait)
     print(("STEP OK " if ok else "STEP MISS ") + name, "->", screen_texts()[:16], flush=True)
     shot(shot_name or name)
     return ok
@@ -286,16 +296,16 @@ def main():
     # 1. pick a restaurant and a dish
     step("food-tab", ["الأكل", "Food"])
     step("restaurant", ["بشندي"])
-    step("add-dish", ["+", "أضف", "Add"], wait=5)
-    step("open-cart", ["السلة", "Cart", "الطلب"], wait=6)
+    step("add-dish", ["إضافة", "Add"], wait=5, exact=True)
+    step("open-cart", ["طلبك", "Your order"], wait=6, exact=True)
     # 2. see the price, then confirm
     print("CART:", screen_texts(), flush=True)
-    step("checkout", ["إتمام الطلب", "Checkout", "متابعة", "Continue"], wait=8)
+    step("checkout", ["إتمام الطلب", "Checkout", "متابعة", "Continue", "الدفع"], wait=8, exact=True)
     print("CHECKOUT:", screen_texts(), flush=True)
-    step("confirm", ["تأكيد الطلب", "تأكيد", "Confirm order", "Confirm", "اطلب"], wait=18)
+    step("confirm", ["تأكيد الطلب", "تأكيد", "Confirm order", "Confirm", "اطلب الآن"], wait=18, exact=True)
     print("AFTER CONFIRM:", screen_texts(), flush=True)
     shot("order-placed")
-    step("orders-tab", ["الطلبات", "Orders"])
+    tap_nav(["الطلبات", "Orders"], wait=6)
     print("ORDERS:", screen_texts(), flush=True)
     logcat("end")
     print("DONE", flush=True)
