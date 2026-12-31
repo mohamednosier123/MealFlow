@@ -31,6 +31,7 @@ import com.app.mealflow.core.ui.EmptyView
 import com.app.mealflow.core.ui.FormField
 import com.app.mealflow.core.ui.LabeledRow
 import com.app.mealflow.core.ui.formatDay
+import com.app.mealflow.core.ui.numberText
 import com.app.mealflow.core.ui.ScreenScaffold
 import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.SectionTitle
@@ -54,6 +55,19 @@ fun OfficeAccountsScreen(container: AppContainer, onBack: () -> Unit) {
     var open by remember { mutableStateOf<OfficeAccountRowDto?>(null) }
     ScreenScaffold(title = t("Pantry accounts", "حسابات المكتب"), onBack = onBack) { padding ->
         LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.padding(padding)) {
+            item {
+                // The screen opened on numbers with no word about what they are. One line, then the numbers.
+                SectionCard(Modifier.fillMaxWidth()) {
+                    Text(t("What you do here", "بتعمل إيه هنا"), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        t(
+                            "The pantry account is money the office paid on someone's behalf. Here you see what each person still owes, and you record the payment when he hands it over.",
+                            "حساب المكتب هو فلوس دفعها المكتب عن حد. هنا تشوف كل واحد لسه عليه كام، وتسجّل الدفعة لما يدفعها.",
+                        ),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             item {
                 // What the period came to, before the per-person list: charged, collected, still owed.
                 StateContent(settlement) { s ->
@@ -85,11 +99,12 @@ fun OfficeAccountsScreen(container: AppContainer, onBack: () -> Unit) {
                 rows.forEach { row ->
                     SectionCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(row.fullName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Text(numberText(row.fullName), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                             Text(egp(row.balance), style = MaterialTheme.typography.titleMedium)
                         }
                         if (row.overdue > 0.0) Text(t("Late ", "متأخر ") + egp(row.overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { open = row }) { Text(t("Open the account", "افتح الحساب")) }
+                        // A full button, not a word at the end of the card: this is the one thing to do with an account.
+                        OutlinedButton(onClick = { open = row }, modifier = Modifier.fillMaxWidth()) { Text(t("Open the account", "افتح الحساب")) }
                     }
                 }
             }
@@ -110,7 +125,7 @@ private fun AccountDialog(container: AppContainer, row: OfficeAccountRowDto, onD
     var amount by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(row.fullName) },
+        title = { Text(numberText(row.fullName)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 StateContent(account) { a ->
@@ -128,7 +143,7 @@ private fun AccountDialog(container: AppContainer, row: OfficeAccountRowDto, onD
                     LabeledRow(t("Closing", "رصيد آخر"), egp(s.closingBalance), emphasized = true)
                     s.entries.take(20).forEach { e -> LabeledRow((e.memo ?: entryKind(e.kind)) + " · " + dayOr(e.at.take(10)), egp(e.amount)) }
                 }
-                FormField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, t("Amount received (EGP)", "المبلغ المستلم (جنيه)"), keyboard = KeyboardType.Number)
+                com.app.mealflow.core.ui.NumberField(amount, { amount = it }, t("Amount received (EGP)", "المبلغ المستلم (جنيه)"))
             }
         },
         confirmButton = {

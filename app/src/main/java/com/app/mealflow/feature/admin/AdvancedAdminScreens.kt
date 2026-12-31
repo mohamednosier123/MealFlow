@@ -141,7 +141,7 @@ fun AdminReportsScreen(container: AppContainer, onBack: () -> Unit) {
                         Text(t("Order totals", "إجمالي الطلبات"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         com.app.mealflow.core.ui.LabeledRow(
                             t("Orders", "عدد الطلبات"),
-                            if (r.orders == 0L) t("None yet", "مفيش طلبات") else stringResource(R.string.report_orders, latin(r.orders)),
+                            if (r.orders == 0L) t("None yet", "مفيش طلبات") else latin(r.orders),
                         )
                         com.app.mealflow.core.ui.LabeledRow(t("Value of the orders", "قيمة الطلبات"), egp(r.amount.toString()), emphasized = true)
                         com.app.mealflow.core.ui.LabeledRow(t("Of which the allowance", "منها البدل"), egp(r.companySubsidy.toString()))
@@ -266,7 +266,7 @@ private fun ReportDimensionPage(kind: String, row: ReportDimensionDto, onBack: (
             }
             SectionCard {
                 Text(t("The figures", "الأرقام"), style = MaterialTheme.typography.titleSmall)
-                com.app.mealflow.core.ui.LabeledRow(t("Orders", "عدد الطلبات"), stringResource(R.string.report_orders, latin(row.orders.toLong())))
+                com.app.mealflow.core.ui.LabeledRow(t("Orders", "عدد الطلبات"), latin(row.orders.toLong()))
                 com.app.mealflow.core.ui.LabeledRow(t("Value of the orders", "قيمة الطلبات"), money(row.amount) + " " + stringResource(R.string.currency_egp), emphasized = true)
                 com.app.mealflow.core.ui.LabeledRow(t("Of which the allowance", "منها البدل"), money(row.companySubsidy) + " " + stringResource(R.string.currency_egp))
                 com.app.mealflow.core.ui.LabeledRow(t("Of which the employee paid", "منها مساهمة الموظف"), money(row.employeePays) + " " + stringResource(R.string.currency_egp))
