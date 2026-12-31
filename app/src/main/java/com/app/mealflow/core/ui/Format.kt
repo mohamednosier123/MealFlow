@@ -89,3 +89,20 @@ fun formatTime(iso: String): String = digits(try {
 } catch (e: Exception) {
     iso.take(16).takeLast(5)
 })
+
+/** A number typed or sent as text, printed the way every other number on the screen is printed. */
+fun numberText(text: String): String = digits(text, decimalMark = true)
+
+/** Reads a number a person typed, whether the phone's keyboard gave Latin digits or Arabic-Indic ones. */
+fun parseNumber(text: String): Double? {
+    val latinText = buildString {
+        for (c in text.trim()) append(
+            when (c) {
+                in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+                '\u066B', '\u060C', ',' -> '.'
+                else -> c
+            },
+        )
+    }
+    return latinText.toDoubleOrNull()
+}

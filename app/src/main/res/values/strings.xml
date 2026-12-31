@@ -142,7 +142,7 @@
     <string name="allowance_monthly">Monthly (EGP)</string>
     <string name="allowance_daily">Daily (EGP)</string>
     <string name="allowance_per_order">Per order cap (EGP)</string>
-    <string name="allowance_hint">Limits what the company contributes per employee. Leave empty for no limit.</string>
+    <string name="allowance_hint">What the company contributes to employee orders: a share of the food, a share of the delivery, and caps. What you save applies to new orders.</string>
     <string name="vendor_name">Vendor name</string>
     <string name="delivery_fee_input">Delivery fee (EGP)</string>
     <string name="add_vendor">Add vendor</string>

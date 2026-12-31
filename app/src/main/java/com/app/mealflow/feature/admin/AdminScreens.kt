@@ -288,28 +288,36 @@ fun AdminAllowanceScreen(container: AppContainer, onBack: () -> Unit) {
             Column(Modifier.padding(padding)) {
                 FormColumn {
                     Text(stringResource(R.string.allowance_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FormField(foodPct, { foodPct = it }, t("Food percentage", "نسبة الأكل"), keyboard = KeyboardType.Decimal, placeholder = "20")
-                    FormField(deliveryPct, { deliveryPct = it }, t("Delivery percentage", "نسبة التوصيل"), keyboard = KeyboardType.Decimal, placeholder = "50")
-                    FormField(daily, { daily = it }, t("Daily cap", "السقف اليومي"), keyboard = KeyboardType.Decimal)
-                    FormField(monthly, { monthly = it }, t("Monthly cap", "السقف الشهري"), keyboard = KeyboardType.Decimal)
-                    FormField(perOrder, { perOrder = it }, stringResource(R.string.allowance_per_order), keyboard = KeyboardType.Decimal)
+                    // The share is a percentage, so the field says so; and every number here is printed the way the rest
+                    // of the app prints numbers, Arabic-Indic digits on an Arabic screen.
+                    FormField(com.app.mealflow.core.ui.numberText(foodPct), { foodPct = com.app.mealflow.core.ui.numberText(it) }, t("Food %", "نسبة الأكل ٪"), keyboard = KeyboardType.Decimal, placeholder = com.app.mealflow.core.ui.numberText("20"))
+                    FormField(com.app.mealflow.core.ui.numberText(deliveryPct), { deliveryPct = com.app.mealflow.core.ui.numberText(it) }, t("Delivery %", "نسبة التوصيل ٪"), keyboard = KeyboardType.Decimal, placeholder = com.app.mealflow.core.ui.numberText("50"))
+                    FormField(com.app.mealflow.core.ui.numberText(daily), { daily = com.app.mealflow.core.ui.numberText(it) }, t("Daily cap", "السقف اليومي"), keyboard = KeyboardType.Decimal)
+                    Text(t("Most the company pays in one day. Leave it empty for no cap.", "أقصى حاجة الشركة بتدفعها في اليوم. سيبه فارغ لو مفيش حد."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FormField(com.app.mealflow.core.ui.numberText(monthly), { monthly = com.app.mealflow.core.ui.numberText(it) }, t("Monthly cap", "السقف الشهري"), keyboard = KeyboardType.Decimal)
+                    Text(t("Most the company pays in one month. Leave it empty for no cap.", "أقصى حاجة الشركة بتدفعها في الشهر. سيبه فارغ لو مفيش حد."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FormField(com.app.mealflow.core.ui.numberText(perOrder), { perOrder = com.app.mealflow.core.ui.numberText(it) }, stringResource(R.string.allowance_per_order), keyboard = KeyboardType.Decimal)
                     Button(
                         onClick = {
                             actions.run(onSuccess = { toast(savedText); vm.load() }) {
                                 // The server has no update for a policy: a new one goes in first, then the old one is
                                 // switched off, so there is never a moment with no policy at all.
-                                val newFood = foodPct.toDoubleOrNull()
+                                val newFood = com.app.mealflow.core.ui.parseNumber(foodPct)
                                 if (newFood != null && newFood != food?.value) {
                                     container.admin.createPolicy(CreatePolicyRequest(food?.name ?: "Company pays ${plainPercent(newFood)}% of meals", "COMPANY", "PERCENTAGE", newFood))
                                     food?.let { container.admin.deactivatePolicy(it.id) }
                                 }
-                                val newDelivery = deliveryPct.toDoubleOrNull()
+                                val newDelivery = com.app.mealflow.core.ui.parseNumber(deliveryPct)
                                 if (newDelivery != null && newDelivery != delivery?.value) {
                                     container.admin.createPolicy(CreatePolicyRequest(delivery?.name ?: "Company pays ${plainPercent(newDelivery)}% of delivery", "COMPANY", "DELIVERY_FEE_PERCENTAGE", newDelivery))
                                     delivery?.let { container.admin.deactivatePolicy(it.id) }
                                 }
                                 container.admin.setCompanyAllowance(
-                                    AllowanceRequest(monthly.toDoubleOrNull(), daily.toDoubleOrNull(), perOrder.toDoubleOrNull()),
+                                    AllowanceRequest(
+                                        com.app.mealflow.core.ui.parseNumber(monthly),
+                                        com.app.mealflow.core.ui.parseNumber(daily),
+                                        com.app.mealflow.core.ui.parseNumber(perOrder),
+                                    ),
                                 )
                             }
                         },

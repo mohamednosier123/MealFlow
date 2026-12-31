@@ -134,7 +134,7 @@
     <string name="allowance_monthly">شهري (ج.م)</string>
     <string name="allowance_daily">يومي (ج.م)</string>
     <string name="allowance_per_order">الحد الأقصى للطلب (ج.م)</string>
-    <string name="allowance_hint">يحدّ ما تساهم به الشركة لكل موظف. اتركه فارغاً لعدم وجود حد.</string>
+    <string name="allowance_hint">ده اللي بتساهم بيه الشركة في طلبات الموظفين: نسبة من الأكل، ونسبة من التوصيل، وسقوف. اللي تحفظه بيسري على الطلبات الجديدة.</string>
     <string name="vendor_name">اسم المورد</string>
     <string name="delivery_fee_input">رسوم التوصيل (ج.م)</string>
     <string name="add_vendor">إضافة مورد</string>
