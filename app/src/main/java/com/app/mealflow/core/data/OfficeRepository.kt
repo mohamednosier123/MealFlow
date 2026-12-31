@@ -113,6 +113,7 @@ class OfficeRepository(private val api: ApiService) {
     suspend fun patchProduct(id: String, price: Double?, available: Boolean?) = api.patchOfficeProduct(id, OfficeProductPatch(price, available))
     suspend fun changeStock(id: String, delta: Int, reason: String) = api.changeOfficeStock(id, OfficeStockRequest(delta, reason))
     suspend fun accounts() = api.providerOfficeAccounts()
+    suspend fun settlements(period: String) = api.officeSettlements(period)
     suspend fun employeeAccount(employeeId: String) = api.officeEmployeeAccount(employeeId)
     suspend fun employeeStatement(employeeId: String, period: String) = api.officeEmployeeStatement(employeeId, period)
     suspend fun collect(employeeId: String, amount: Double, method: String, reference: String?, key: String) =

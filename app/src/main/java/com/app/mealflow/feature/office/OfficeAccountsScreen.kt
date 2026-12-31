@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import com.app.mealflow.core.network.OfficeAccountRowDto
 import com.app.mealflow.core.ui.EmptyView
 import com.app.mealflow.core.ui.FormField
 import com.app.mealflow.core.ui.LabeledRow
+import com.app.mealflow.core.ui.formatDay
 import com.app.mealflow.core.ui.ScreenScaffold
 import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.SectionTitle
@@ -47,12 +49,33 @@ import java.util.UUID
 @Composable
 fun OfficeAccountsScreen(container: AppContainer, onBack: () -> Unit) {
     val vm = rememberLoader("office-accounts") { container.office.accounts() }
+    var period by rememberSaveable { mutableStateOf("WEEKLY") }
+    val settlement = rememberLoader("office-settlement-$period") { container.office.settlements(period) }
     var open by remember { mutableStateOf<OfficeAccountRowDto?>(null) }
     ScreenScaffold(title = t("Pantry accounts", "حسابات المكتب"), onBack = onBack) { padding ->
-        StateContent(vm, Modifier.padding(padding)) { rows ->
+        LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.padding(padding)) {
+            item {
+                // What the period came to, before the per-person list: charged, collected, still owed.
+                StateContent(settlement) { s ->
+                    SectionCard(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                            listOf("WEEKLY" to t("This week", "الأسبوع ده"), "MONTHLY" to t("This month", "الشهر ده")).forEach { (key, label) ->
+                                if (key == period) Button(onClick = { period = key }, modifier = Modifier.weight(1f)) { Text(label) }
+                                else OutlinedButton(onClick = { period = key }, modifier = Modifier.weight(1f)) { Text(label) }
+                            }
+                        }
+                        Text(dayOr(s.start) + " → " + dayOr(s.end), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        LabeledRow(t("Charged", "اتسجل عليه"), egp(s.totalCharged))
+                        LabeledRow(t("Collected", "اتحصّل"), egp(s.totalPaid))
+                        LabeledRow(t("Still owed", "لسه عليه"), egp(s.totalOutstanding), emphasized = true)
+                    }
+                }
+            }
+            item {
+                StateContent(vm) { rows ->
             if (rows.isEmpty()) EmptyView(t("Nobody owes the pantry anything.", "محدش عليه حاجة للمكتب."))
-            else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                items(rows, key = { it.employeeId }) { row ->
+            else Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                rows.forEach { row ->
                     SectionCard(Modifier.fillMaxWidth()) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(row.fullName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
@@ -61,6 +84,8 @@ fun OfficeAccountsScreen(container: AppContainer, onBack: () -> Unit) {
                         if (row.overdue > 0.0) Text(t("Late ", "متأخر ") + egp(row.overdue), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         TextButton(onClick = { open = row }) { Text(t("Open the account", "افتح الحساب")) }
                     }
+                }
+            }
                 }
             }
         }
@@ -89,12 +114,12 @@ private fun AccountDialog(container: AppContainer, row: OfficeAccountRowDto, onD
                     a.creditLimit?.let { LabeledRow(t("Credit limit", "حد الائتمان"), egp(it)) }
                 }
                 StateContent(statement) { s ->
-                    SectionTitle(t("Statement", "كشف الحساب") + " · " + s.start + " → " + s.end)
+                    SectionTitle(t("Statement", "كشف الحساب") + " · " + dayOr(s.start) + " → " + dayOr(s.end))
                     LabeledRow(t("Opening", "رصيد أول"), egp(s.openingBalance))
                     LabeledRow(t("Charges", "مستحق"), egp(s.charges))
                     LabeledRow(t("Payments", "مدفوع"), egp(s.payments))
                     LabeledRow(t("Closing", "رصيد آخر"), egp(s.closingBalance), emphasized = true)
-                    s.entries.take(20).forEach { e -> LabeledRow((e.memo ?: e.kind) + " · " + e.at.take(10), egp(e.amount)) }
+                    s.entries.take(20).forEach { e -> LabeledRow((e.memo ?: entryKind(e.kind)) + " · " + dayOr(e.at.take(10)), egp(e.amount)) }
                 }
                 FormField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, t("Amount received (EGP)", "المبلغ المستلم (جنيه)"), keyboard = KeyboardType.Number)
             }
@@ -112,4 +137,20 @@ private fun AccountDialog(container: AppContainer, row: OfficeAccountRowDto, onD
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Close", "إغلاق")) } },
     )
+}
+
+/** A date the server sends as yyyy-mm-dd, said the way a person reads it. */
+private fun dayOr(iso: String): String = try {
+    formatDay(java.time.LocalDate.parse(iso.take(10)))
+} catch (e: Exception) {
+    iso.take(10)
+}
+
+/** Ledger kinds come from the server in English; say them in the reader's language. */
+@androidx.compose.runtime.Composable
+private fun entryKind(kind: String): String = when (kind.uppercase()) {
+    "CHARGE" -> t("purchase", "مشتريات")
+    "PAYMENT" -> t("payment", "دفعة")
+    "REFUND" -> t("refund", "مرتجع")
+    else -> kind.lowercase().replace('_', ' ')
 }

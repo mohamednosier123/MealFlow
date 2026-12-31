@@ -110,6 +110,13 @@ import kotlinx.serialization.Serializable
     val closingBalance: Double = 0.0, val outstandingFromPeriod: Double = 0.0, val entries: List<OfficeEntryDto> = emptyList(),
 )
 @Serializable data class OfficeAccountRowDto(val employeeId: String, val fullName: String, val balance: Double = 0.0, val overdue: Double = 0.0)
+@Serializable data class OfficeSettlementRowDto(
+    val employeeId: String = "", val fullName: String = "", val charged: Double = 0.0, val paid: Double = 0.0, val refunded: Double = 0.0, val balance: Double = 0.0,
+)
+@Serializable data class OfficeSettlementDto(
+    val period: String = "WEEKLY", val start: String = "", val end: String = "", val totalCharged: Double = 0.0, val totalPaid: Double = 0.0,
+    val totalOutstanding: Double = 0.0, val employees: List<OfficeSettlementRowDto> = emptyList(),
+)
 @Serializable data class OfficePaymentRequest(val amount: Double, val method: String, val reference: String? = null, val idempotencyKey: String)
 @Serializable data class OfficePaymentResultDto(val paymentId: String = "", val amount: Double = 0.0, val replay: Boolean = false, val balanceAfter: Double = 0.0)
 @Serializable data class OfficePerformanceDto(
