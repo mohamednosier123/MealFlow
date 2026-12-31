@@ -401,8 +401,8 @@ fun AdminPaymentsScreen(container: AppContainer,onBack:()->Unit) {
                     SectionCard {
                         Text(payment.employeeName,style=MaterialTheme.typography.titleMedium)
                         Text(payment.employeeEmail,style=MaterialTheme.typography.bodySmall)
-                        Text("${payment.provider} · " + egp(payment.amount.toString()))
-                        Text(tx("Order ", "طلب ") + "${payment.orderId.take(8)} · ${payment.status}",style=MaterialTheme.typography.bodySmall)
+                        Text(paymentMethodLabel(payment.provider) + " · " + egp(payment.amount.toString()))
+                        Text(tx("Order ", "طلب ") + "${payment.orderId.take(8)} · " + paymentStatusLabel(payment.status),style=MaterialTheme.typography.bodySmall)
                         OutlinedTextField(reference,{reference=it},label={Text(t("Settlement reference", "مرجع التسوية"))},modifier=Modifier.fillMaxWidth())
                         Button(enabled=reference.isNotBlank(),onClick={
                             actions.run(onSuccess={vm.load();toast(tx("Settlement posted to employee ledger", "تم ترحيل التسوية على حساب الموظف"))}) {
@@ -428,10 +428,10 @@ fun AdminAuditScreen(container: AppContainer,onBack:()->Unit) {
     ScreenScaffold(title=t("Audit log", "سجل التغييرات"),onBack=onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             SectionCard(Modifier.padding(12.dp)) {
-                FormField(action,{action=it},"Action contains")
-                FormField(resource,{resource=it},"Resource type contains")
-                FormField(from,{from=it},"From (ISO-8601 offset date-time)")
-                FormField(to,{to=it},"To (ISO-8601 offset date-time)")
+                FormField(action,{action=it},t("Action contains", "نوع الحركة فيه"))
+                FormField(resource,{resource=it},t("Resource type contains", "نوع العنصر فيه"))
+                FormField(from,{from=it},t("From (date and time)", "من (تاريخ ووقت)"))
+                FormField(to,{to=it},t("To (date and time)", "إلى (تاريخ ووقت)"))
                 Button(onClick={refresh++},modifier=Modifier.fillMaxWidth()){Text(t("Apply filters", "تطبيق الفلاتر"))}
             }
             StateContent(vm,Modifier.weight(1f)) { events ->
@@ -609,4 +609,25 @@ private fun pollStatusLabel(status: String): String = when (status.uppercase()) 
     "OPEN" -> t("open", "مفتوح")
     "CLOSED" -> t("closed", "مقفول")
     else -> status.lowercase()
+}
+
+/** How the money arrived, said plainly instead of the server's code. */
+@androidx.compose.runtime.Composable
+private fun paymentMethodLabel(provider: String): String = when (provider.uppercase()) {
+    "CASH" -> t("cash", "كاش")
+    "TRANSFER", "BANK_TRANSFER" -> t("transfer", "تحويل")
+    "WALLET" -> t("wallet", "محفظة")
+    "PAYROLL", "SALARY" -> t("from salary", "من الراتب")
+    else -> provider.lowercase().replace('_', ' ')
+}
+
+/** Where the settlement stands, in words: what the finance person has to do next. */
+@androidx.compose.runtime.Composable
+private fun paymentStatusLabel(status: String): String = when (status.uppercase()) {
+    "PENDING_CASH_CONFIRMATION" -> t("cash waiting for confirmation", "كاش مستني تأكيد")
+    "PENDING" -> t("waiting", "مستني")
+    "CONFIRMED" -> t("confirmed", "متأكد")
+    "SETTLED" -> t("settled", "اتسوّى")
+    "FAILED" -> t("failed", "فشل")
+    else -> status.lowercase().replace('_', ' ')
 }

@@ -55,13 +55,29 @@ fun DriverDeliveriesScreen(container: AppContainer) {
         StateContent(vm,Modifier.padding(padding)) { deliveries ->
             if(deliveries.isEmpty()) EmptyView(stringResource(R.string.driver_no_deliveries))
             else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                items(deliveries,key={it.id}) { delivery ->
+                items(deliveries.sortedBy { it.status in setOf("DELIVERED", "FAILED", "CANCELLED") },key={it.id}) { delivery ->
                     var latitude by rememberSaveable(delivery.id) { mutableStateOf("") }
                     var longitude by rememberSaveable(delivery.id) { mutableStateOf("") }
                     SectionCard {
                         Text(t("Order ", "طلب ") + delivery.orderId.take(8),style=MaterialTheme.typography.titleMedium)
                         Text(t("Status: ", "الحالة: ") + deliveryStatusLabel(delivery.status))
-                        Text(t("ETA: ", "الوصول المتوقع: ") + (delivery.estimatedAt ?: t("Not set", "غير محدد")),style=MaterialTheme.typography.bodySmall)
+                        // A finished delivery has nothing left to do, so it says so and keeps no controls.
+                        val finished = delivery.status in setOf("DELIVERED", "FAILED", "CANCELLED")
+                        if (finished) {
+                            Text(
+                                when (delivery.status) {
+                                    "DELIVERED" -> t("Done. Nothing else to do here.", "خلصت. مفيش حاجة تانية عليك هنا.")
+                                    "FAILED" -> t("Recorded as failed. The office will call you.", "اتسجلت كفاشلة. المكتب هيكلمك.")
+                                    else -> t("Cancelled before pickup.", "اتلغت قبل الاستلام.")
+                                },
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            Text(
+                                delivery.estimatedAt?.let { t("ETA: $it", "الوصول المتوقع: $it") } ?: t("The kitchen has not set a time yet.", "المطبخ لسه ما حدّدش وقت الوصول."),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         val nextStatus=when(delivery.status){
                             "ASSIGNED" -> "PICKED_UP"
                             "PICKED_UP" -> "EN_ROUTE"
@@ -81,16 +97,18 @@ fun DriverDeliveriesScreen(container: AppContainer) {
                                 }
                             }) { Text(t("Failed", "فشل")) }
                         }
-                        Text(t("Update GPS coordinates", "تحديث إحداثيات GPS"),style=MaterialTheme.typography.labelLarge)
-                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(latitude,{latitude=it},label={Text(t("Latitude", "خط العرض"))},modifier=Modifier.weight(1f))
-                            OutlinedTextField(longitude,{longitude=it},label={Text(t("Longitude", "خط الطول"))},modifier=Modifier.weight(1f))
-                        }
-                        Button(enabled=latitude.toDoubleOrNull()?.let { it in -90.0..90.0 } == true && longitude.toDoubleOrNull()?.let { it in -180.0..180.0 } == true,onClick={
-                            actions.run(onSuccess={toast(tx("Location updated", "تم تحديث الموقع"))}) {
-                                container.delivery.updateLocation(delivery.id,latitude.toDouble(),longitude.toDouble())
+                        if (!finished) {
+                            Text(t("Update GPS coordinates", "تحديث إحداثيات GPS"),style=MaterialTheme.typography.labelLarge)
+                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(latitude,{latitude=it},label={Text(t("Latitude", "خط العرض"))},modifier=Modifier.weight(1f))
+                                OutlinedTextField(longitude,{longitude=it},label={Text(t("Longitude", "خط الطول"))},modifier=Modifier.weight(1f))
                             }
-                        },modifier=Modifier.fillMaxWidth()){Text(t("Send location", "أرسل الموقع"))}
+                            Button(enabled=latitude.toDoubleOrNull()?.let { it in -90.0..90.0 } == true && longitude.toDoubleOrNull()?.let { it in -180.0..180.0 } == true,onClick={
+                                actions.run(onSuccess={toast(tx("Location updated", "تم تحديث الموقع"))}) {
+                                    container.delivery.updateLocation(delivery.id,latitude.toDouble(),longitude.toDouble())
+                                }
+                            },modifier=Modifier.fillMaxWidth()){Text(t("Send location", "أرسل الموقع"))}
+                        }
                     }
                 }
             }

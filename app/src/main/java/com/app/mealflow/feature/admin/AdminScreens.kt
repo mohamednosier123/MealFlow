@@ -589,7 +589,8 @@ private val FILTERS = listOf("SUBMITTED", "ACCEPTED", "PREPARING", "READY", null
 
 @Composable
 fun AdminOrdersScreen(container: AppContainer, onBack: () -> Unit) {
-    var filter by rememberSaveable { mutableStateOf<String?>("SUBMITTED") }
+    // Everything by default: an order the kitchen already accepted must not disappear from the list that showed it.
+    var filter by rememberSaveable { mutableStateOf<String?>(null) }
     val vm = rememberLoader("admin-orders-${filter ?: "all"}") {
         coroutineScope {
             val single = async { container.orders.all(filter) }
