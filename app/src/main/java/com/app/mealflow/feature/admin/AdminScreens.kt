@@ -1,5 +1,8 @@
 package com.app.mealflow.feature.admin
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.foundation.layout.fillMaxSize
 import com.app.mealflow.core.ui.tx
 import com.app.mealflow.core.ui.displayName
 
@@ -114,6 +117,14 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
             add(R.string.admin_buffets to Routes.AdminBuffets)
             add(R.string.admin_orders to Routes.AdminOrders)
         }
+        // A service coordinator is not staff, not finance and not an admin, but the app gives him the management tab
+        // because he answers for office services. Without these tiles his tab was an empty white screen: the work he
+        // actually does is the office requests and the maintenance queue.
+        if (session.isServiceCoordinator) {
+            add(R.string.office_services to Routes.OfficeOrders)
+            add(R.string.admin_maintenance to Routes.Maintenance)
+            add(R.string.admin_gifts to Routes.Gifts)
+        }
         // Finance answers for the money, so it reads the reports too; the server allows it (ReportingController).
         // A buffet operator runs their own buffet and sees nothing else here; the server refuses anything else.
         if (session.isBuffetOperator && !session.isStaff) add(R.string.admin_buffets to Routes.AdminBuffets)
@@ -123,12 +134,26 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
         if (session.isFinanceAdmin || session.isCompanyAdmin) add(R.string.admin_office_accounts to Routes.OfficeAccounts)
         if (session.isFinanceAdmin || session.isCompanyAdmin) add(R.string.admin_vendor_settlements to Routes.AdminVendorSettlements)
         if (session.isPlatformAdmin) add(R.string.admin_companies to Routes.AdminCompany)
-    }
+    }.distinctBy { it.second }
     ScreenScaffold(title = stringResource(R.string.admin_title)) { padding ->
-        LazyColumn(Modifier.padding(padding), contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (tiles.isEmpty()) {
+            // Never a blank tab: if this account has nothing to manage, say so and offer the way back.
+            Column(Modifier.padding(padding).fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                com.app.mealflow.core.ui.StatePanel(
+                    icon = androidx.compose.material.icons.Icons.Outlined.AdminPanelSettings,
+                    title = stringResource(R.string.admin_empty_title),
+                    body = stringResource(R.string.admin_empty_body),
+                    actionText = stringResource(R.string.admin_empty_action),
+                    onAction = { onNavigate(Routes.Home) },
+                )
+            }
+        } else LazyColumn(Modifier.padding(padding), contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(tiles) { (label, route) ->
-                SectionCard(Modifier.clickable { onNavigate(route) }) {
-                    Text(stringResource(label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                com.app.mealflow.core.ui.DesignCard(Modifier.clickable { onNavigate(route) }) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }

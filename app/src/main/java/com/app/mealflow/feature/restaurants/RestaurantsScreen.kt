@@ -102,7 +102,12 @@ fun RestaurantsScreen(container: AppContainer, onOpenVendor: (String) -> Unit, o
                 is UiState.Success -> {
                     // This screen is the food list: a maintenance workshop or a gift shop has its own door, and a place
                     // that arrives twice from the server is drawn once.
-                    val vendors = s.data.filter { it.type == "RESTAURANT" || it.type == "COFFEE_SHOP" }.distinctBy { it.id }
+                    // The server can hold the same place twice under two ids (two seeded coffee corners with one
+                    // Arabic name), so the de-duplication key is the Arabic name, the one the list actually shows.
+                    val seenNames = mutableSetOf<String>()
+                    val vendors = s.data
+                        .filter { it.type == "RESTAURANT" || it.type == "COFFEE_SHOP" }
+                        .filter { seenNames.add((it.nameAr?.takeIf { n -> n.isNotBlank() } ?: it.name).trim()) }
                     val shown = vendors.filter { v ->
                         (type == null || v.type == type) && (query.isBlank() || v.name.contains(query.trim(), ignoreCase = true) ||
                             v.nameAr.orEmpty().contains(query.trim(), ignoreCase = true) ||

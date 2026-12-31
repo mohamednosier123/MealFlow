@@ -108,6 +108,7 @@ abstract class WalkBase {
         }
         file.writeBytes(top.toByteArray())
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
+        com.app.mealflow.core.ui.AppLanguage.arabic = true
         org.robolectric.RuntimeEnvironment.setQualifiers("+ar-rEG")
         println("SEED $role ${s.roles}")
     }

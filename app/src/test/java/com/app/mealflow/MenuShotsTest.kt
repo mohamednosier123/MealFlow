@@ -106,6 +106,7 @@ class MenuShotsTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         seed(tokenFor("employee"), context)
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
+        com.app.mealflow.core.ui.AppLanguage.arabic = true
         // The activity already exists by the time the test runs, so the app-locale switch alone does not reach the
         // resources this render reads. Robolectric's qualifiers do.
         org.robolectric.RuntimeEnvironment.setQualifiers("+ar-rEG")
@@ -125,6 +126,10 @@ class MenuShotsTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         seed(tokenFor("employee"), context)
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
+        // The app keeps its own language flag (MealFlowApp sets it from the same app locale), and every name, label
+        // and digit decision reads it. The test application is a plain Application, so set it here or the English
+        // render keeps Arabic names, Arabic wording and Arabic-Indic digits.
+        com.app.mealflow.core.ui.AppLanguage.arabic = false
         val container = AppContainer(context)
         // The API client takes its token from the session store, so wait for the seeded session before the first call.
         runBlocking { container.sessionStore.session.first() }
@@ -141,6 +146,7 @@ class MenuShotsTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         seed(tokenFor("admin"), context)
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ar"))
+        com.app.mealflow.core.ui.AppLanguage.arabic = true
         val container = AppContainer(context)
         // The API client takes its token from the session store, so wait for the seeded session before the first call.
         runBlocking { container.sessionStore.session.first() }

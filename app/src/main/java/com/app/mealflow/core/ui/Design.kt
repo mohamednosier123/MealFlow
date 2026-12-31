@@ -282,8 +282,10 @@ fun BillRow(label: String, value: String, emphasized: Boolean = false, modifier:
 /** A quiet section heading above a group of rows ("ساندويتشات", "مع الجنب"). */
 @Composable
 fun GroupLabel(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), contentAlignment = Alignment.CenterEnd) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End)
+    // Start, not End: the label sits on the right in Arabic and on the left in English, because "start" follows
+    // the layout direction. Alignment.End put it on the wrong side in both.
+    Box(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), contentAlignment = Alignment.CenterStart) {
+        Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start)
     }
 }
 

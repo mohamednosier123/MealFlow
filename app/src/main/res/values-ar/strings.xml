@@ -471,4 +471,9 @@
     <string name="price_egp">%1$s ج.م</string>
     <string name="orders_empty_active">مفيش طلبات جارية</string>
     <string name="orders_empty_active_body">اطلب من المطاعم اللي متاحة لمكتبك.</string>
+    <string name="admin_empty_title">مفيش حاجة للإدارة في الحساب ده</string>
+    <string name="admin_empty_body">الحساب ده مش مسؤول عن مطاعم ولا موظفين ولا طلبات. لو المفروض يكون منسّق، خلّي الأدمن يضيف الصلاحية.</string>
+    <string name="admin_empty_action">روح للرئيسية</string>
+    <string name="admin_maintenance">طلبات الصيانة</string>
+    <string name="admin_gifts">الهدايا</string>
 </resources>

@@ -480,4 +480,9 @@
     <string name="price_egp">%1$s EGP</string>
     <string name="orders_empty_active">No orders in progress</string>
     <string name="orders_empty_active_body">Order from the restaurants open to your office.</string>
+    <string name="admin_empty_title">Nothing to manage on this account</string>
+    <string name="admin_empty_body">This account is not responsible for restaurants, people or orders. If it should be a coordinator, ask an admin to add that permission.</string>
+    <string name="admin_empty_action">Go to home</string>
+    <string name="admin_maintenance">Maintenance requests</string>
+    <string name="admin_gifts">Gifts</string>
 </resources>

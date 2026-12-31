@@ -243,8 +243,12 @@ private fun menuFacts(v: VendorDto): String {
 private fun DishItem(item: MenuItemDto, quantity: Int, onAdd: () -> Unit, onRemove: () -> Unit, diet: MenuItemDietDto? = null, excludedAllergens: List<String> = emptyList()) {
     val notes = buildList {
         item.description?.takeIf { it.isNotBlank() }?.let { add(it) }
+        // One label per dish, and no label that another one already implies: a vegan dish is vegetarian, so
+        // printing both tells the reader nothing twice.
+        val tags = diet?.dietaryTags.orEmpty().map { it.lowercase() }.toSet()
+        val shownTags = tags.filterNot { tag -> tag == "vegetarian" && "vegan" in tags }
         val tagLabels = mutableListOf<String>()
-        diet?.dietaryTags?.forEach { tag ->
+        shownTags.forEach { tag ->
             val label = dietTagLabel(tag)
             if (label !in tagLabels) tagLabels += label
         }

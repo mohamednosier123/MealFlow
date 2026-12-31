@@ -30,7 +30,10 @@ data class Session(val token: String, val roles: Set<String>, val refreshToken: 
     val isOfficeProvider get() = "OFFICE_PROVIDER" in roles
     val isStaff get() = isCompanyAdmin || isVendorManager
     /** Anyone whose job has a management side: the admin tab and the "my work" door both follow this one flag. */
-    val canManage get() = isStaff || isPlatformAdmin || isFinanceAdmin || isBuffetOperator || "SERVICE_COORDINATOR" in roles
+    val canManage get() = isStaff || isPlatformAdmin || isFinanceAdmin || isBuffetOperator || isServiceCoordinator
+
+    /** The person who answers for office services. He gets the management tab, so it must have his work in it. */
+    val isServiceCoordinator get() = "SERVICE_COORDINATOR" in roles
 }
 
 /** Access and refresh credentials are encrypted with an AES-256 key protected by Android Keystore. */
