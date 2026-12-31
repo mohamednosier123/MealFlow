@@ -18,6 +18,9 @@ jobs:
       - run: chmod +x gradlew
       - name: Build the app
         run: ./gradlew --no-daemon :app:assembleDebug -PapiBaseUrl=https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/
+      # The build people are actually sent: R8 can strip what Compose needs, so it is installed and walked too.
+      - name: Build the release APK
+        run: ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" :app:assembleRelease -PapiBaseUrl=https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -38,6 +41,11 @@ jobs:
             adb shell pm clear com.app.mealflow || true
             adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
             python3 .github/scripts/walk_admin.py
+            # The same walk on the minified release APK: if R8 stripped something Compose needs, this is where it shows.
+            adb uninstall com.app.mealflow || true
+            adb install -r app/build/outputs/apk/release/app-release.apk
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            WALK_ROLE=release WALK_EMAIL=employee@demo.local python3 .github/scripts/walk_role.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
