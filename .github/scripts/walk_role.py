@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Walks the installed debug APK on the CI emulator and photographs every step.
+"""Walks one role's own tabs on the installed debug APK on the CI emulator and photographs every step.
 
 Every element is located in the phone's own UI dump, so a layout change moves the tap with it. The app opens in Arabic
 on a fresh install, so each label has an Arabic and an English wording and the walk takes whichever is on screen.
