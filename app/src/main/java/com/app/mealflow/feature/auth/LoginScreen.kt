@@ -110,6 +110,11 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
         }
         Spacer(Modifier.height(32.dp))
 
+        if (com.app.mealflow.BuildConfig.DEBUG) {
+            DemoAccountsStrip(onPick = { account -> email = account.email; password = account.password; error = null })
+            Spacer(Modifier.height(16.dp))
+        }
+
         OutlinedTextField(
             value = email, onValueChange = { email = it; error = null }, label = { Text(stringResource(R.string.email)) },
             singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth(),
@@ -125,56 +130,22 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
         Button(onClick = ::submit, enabled = !loading && email.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth().height(52.dp)) {
             if (loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.sign_in))
         }
+        // The address this build talks to, shown so nobody wonders whether it is set. Changing it is still the
+        // "server address" control below.
+        Text(
+            // The right-to-left mark first keeps the Arabic label on the right of the address instead of being pushed
+            // to the left end of the line by the Latin host.
+            "\u200F" + t("Server: ", "السيرفر: ") + currentServer.removePrefix("https://").removePrefix("http://").trimEnd('/'),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
         androidx.compose.material3.TextButton(onClick = { resetEmail=email; showForgot=true }) { Text(t("Forgot password?", "نسيت كلمة السر؟")) }
         androidx.compose.material3.TextButton(onClick = { showReset=true }) { Text(t("I have a reset code", "معايا كود إعادة التعيين")) }
 
         // For testing from a phone: choose which backend to talk to without building the app again.
-        // A test build carries the demo people on the sign-in screen so nobody types a password from memory. The badge
-        // says "test build" so it can never be mistaken for the customer build.
-        if (com.app.mealflow.BuildConfig.DEBUG) {
-            androidx.compose.foundation.layout.Column(
-                androidx.compose.ui.Modifier.fillMaxWidth().padding(top = 8.dp),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-            ) {
-                androidx.compose.foundation.layout.Row(
-                    androidx.compose.ui.Modifier.fillMaxWidth(),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.demo_accounts_title), style = MaterialTheme.typography.titleSmall, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                    com.app.mealflow.core.ui.SoftPill(stringResource(R.string.demo_build_badge), MaterialTheme.colorScheme.error)
-                }
-                androidx.compose.foundation.layout.Row(
-                    androidx.compose.ui.Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
-                ) {
-                    DEMO_ACCOUNTS.forEach { account ->
-                        androidx.compose.material3.Surface(
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            onClick = { email = account.email; password = account.password; error = null },
-                        ) {
-                            androidx.compose.foundation.layout.Column(
-                                androidx.compose.ui.Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                            ) {
-                                Text(
-                                    com.app.mealflow.core.ui.t(account.roleEn, account.roleAr),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    com.app.mealflow.core.ui.t(account.nameEn, account.nameAr),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
         if (com.app.mealflow.BuildConfig.DEBUG) androidx.compose.material3.TextButton(onClick = { showServer = !showServer }, modifier = Modifier.padding(top = 8.dp)) {
             Text(stringResource(R.string.server_address))
         }
@@ -250,5 +221,40 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
             }){Text(t("Update password", "حدّث كلمة السر"))}},
             dismissButton={androidx.compose.material3.TextButton(onClick={showReset=false}){Text(t("Cancel", "إلغاء"))}}
         )
+    }
+}
+
+/**
+ * The demo people of a test build, on one line above the sign-in fields: the role first, the name under it. Tapping one
+ * fills the email and the password. The badge sits next to the heading, so the whole strip reads as one block and can
+ * never be mistaken for part of the customer build.
+ */
+@Composable
+private fun DemoAccountsStrip(onPick: (DemoAccount) -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.demo_accounts_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            com.app.mealflow.core.ui.SoftPill(stringResource(R.string.demo_build_badge), MaterialTheme.colorScheme.error)
+        }
+        androidx.compose.foundation.lazy.LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp),
+        ) {
+            items(DEMO_ACCOUNTS.size) { index ->
+                val account = DEMO_ACCOUNTS[index]
+                androidx.compose.material3.Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    onClick = { onPick(account) },
+                ) {
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(t(account.roleEn, account.roleAr), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                        Text(t(account.nameEn, account.nameAr), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
     }
 }
