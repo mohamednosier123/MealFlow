@@ -176,14 +176,30 @@ fun AdminEmployeesScreen(container: AppContainer, onBack: () -> Unit, onOpenEmpl
     val toast = toastOf()
     val savedText = stringResource(R.string.saved)
 
+    var tab by rememberSaveable { mutableStateOf(0) }
     ScreenScaffold(title = stringResource(R.string.admin_employees), onBack = onBack, actions = { AddAction { showAdd = true } }) { padding ->
         StateContent(vm, Modifier.padding(padding)) { employees ->
+            // serviceRole decides, not the role list: a driver also carries EMPLOYEE, so the list alone cannot tell who
+            // is a person ordering lunch and who works for the company.
+            val shown = employees.filter { if (tab == 0) !it.serviceRole else it.serviceRole }
             LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(employees, key = { it.id }) { e ->
+                item {
+                    com.app.mealflow.core.ui.PillTabs(
+                        listOf(stringResource(R.string.admin_employees), t("Service roles", "الأدوار الخدمية")),
+                        tab, { tab = it },
+                    )
+                }
+                if (shown.isEmpty()) item { EmptyView(stringResource(R.string.admin_empty_departments), Modifier.padding(24.dp)) }
+                items(shown, key = { it.id }) { e ->
                     SectionCard(Modifier.clickable { onOpenEmployee(e.id) }) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(numberText(e.fullName), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                if (e.serviceRole) {
+                                    com.app.mealflow.core.ui.primaryRoleCode(e.roles)?.let {
+                                        Text(com.app.mealflow.core.ui.roleLabel(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
                                 Text(e.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (!e.active) StatusChip(stringResource(R.string.inactive), MaterialTheme.colorScheme.error)
@@ -262,7 +278,7 @@ fun AdminDepartmentsScreen(container: AppContainer, onBack: () -> Unit, onOpenDe
             LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val all = (peopleState as? UiState.Success)?.data.orEmpty()
                 items(list, key = { it.id }) { department ->
-                    val count = all.count { it.departmentId == department.id }
+                    val count = all.count { it.departmentId == department.id && !it.serviceRole }
                     SectionCard(Modifier.clickable { onOpenDepartment(department.id) }) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -371,7 +387,7 @@ fun AdminDepartmentDetailScreen(container: AppContainer, departmentId: String, o
 
     ScreenScaffold(title = department?.name ?: stringResource(R.string.admin_departments), onBack = onBack) { padding ->
         StateContent(people, Modifier.padding(padding)) { all ->
-            val mine = all.filter { it.departmentId == departmentId }
+            val mine = all.filter { it.departmentId == departmentId && !it.serviceRole }
             LazyColumn(contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { Text(stringResource(R.string.admin_department_people, com.app.mealflow.core.ui.latin(mine.size)), style = MaterialTheme.typography.titleSmall) }
                 if (mine.isEmpty()) item { EmptyView(stringResource(R.string.admin_empty_departments), Modifier.padding(24.dp)) }

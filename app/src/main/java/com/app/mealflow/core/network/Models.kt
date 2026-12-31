@@ -25,6 +25,10 @@ data class EmployeeDto(
     val fullName: String,
     val email: String,
     val active: Boolean = true,
+    /** The role codes the server assigns. A driver also carries EMPLOYEE, so this list is not a way to tell people apart. */
+    val roles: List<String> = emptyList(),
+    /** True for a service role (driver, office boy, buffet operator, vendor, finance, admin): not a person who orders. */
+    val serviceRole: Boolean = false,
 )
 
 @Serializable data class DepartmentDto(val id: String, val name: String)

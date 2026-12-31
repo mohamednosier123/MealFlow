@@ -54,3 +54,21 @@ fun paymentStateLabel(status: String?): String {
 @androidx.compose.runtime.Composable
 fun unknownCodeLabel(code: String?): String =
     if (code.isNullOrBlank()) t("Unknown", "غير معروف") else t("Other", "أخرى") + ": " + humanizeCode(code)
+
+/** What a person's role is called on screen. Unknown codes fall back to readable words, never to a raw code. */
+@androidx.compose.runtime.Composable
+fun roleLabel(code: String?): String = when (code?.trim()?.uppercase().orEmpty()) {
+    "COMPANY_ADMIN" -> t("Admin", "أدمن")
+    "VENDOR_MANAGER" -> t("Vendor", "مورد")
+    "FINANCE_ADMIN" -> t("Finance", "مالية")
+    "DRIVER" -> t("Driver", "سواق")
+    "OFFICE_PROVIDER" -> t("Office boy", "أوفيس بوي")
+    "BUFFET_OPERATOR" -> t("Buffet operator", "مشرف بوفيه")
+    "COORDINATOR" -> t("Service coordinator", "منسق خدمة")
+    "EMPLOYEE" -> t("Employee", "موظف")
+    else -> humanizeCode(code)
+}
+
+/** The role worth naming on a row: the service one, since EMPLOYEE rides along with every driver and office boy. */
+fun primaryRoleCode(roles: List<String>): String? =
+    roles.firstOrNull { it.uppercase() != "EMPLOYEE" } ?: roles.firstOrNull()
