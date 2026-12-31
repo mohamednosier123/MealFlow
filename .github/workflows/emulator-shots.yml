@@ -43,6 +43,15 @@ jobs:
             adb shell pm clear com.app.mealflow || true
             adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
             WALK_ROLE=coordinator WALK_EMAIL=coordinator@demo.local python3 .github/scripts/walk_role.py
+            adb shell pm clear com.app.mealflow || true
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            WALK_ROLE=finance WALK_EMAIL=finance@demo.local python3 .github/scripts/walk_role.py
+            adb shell pm clear com.app.mealflow || true
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            WALK_ROLE=vendor WALK_EMAIL=vendor@demo.local python3 .github/scripts/walk_role.py
+            adb shell pm clear com.app.mealflow || true
+            adb shell pm grant com.app.mealflow android.permission.POST_NOTIFICATIONS || true
+            WALK_ROLE=driver WALK_EMAIL=driver@demo.local python3 .github/scripts/walk_role.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
