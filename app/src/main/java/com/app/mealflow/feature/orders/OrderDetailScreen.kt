@@ -81,6 +81,13 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                     item { com.app.mealflow.feature.delivery.DeliverySection(container, order.id, order.status) }
                 }
                 item { Timeline(order) }
+                // Where the order is and what happens next, in one line: a status chip alone leaves the person guessing.
+                item {
+                    SectionCard {
+                        Text(nextStepTitle(order.status), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(nextStepBody(order.status, order.vendorName.localizedName()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 if (order.status == "DELIVERED") {
                     item { RatingCard(container, order.id) }
                 }
@@ -233,4 +240,34 @@ private fun RatingCard(container: AppContainer, orderId: String) {
             else -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         }
     }
+}
+
+/** The one sentence that answers "what now?" for every state an order can be in. */
+@androidx.compose.runtime.Composable
+private fun nextStepTitle(status: String): String = when (status) {
+    "SUBMITTED" -> t("Waiting for the restaurant", "مستنيين المطعم يرد")
+    "ACCEPTED" -> t("The restaurant accepted your order", "المطعم قبل طلبك")
+    "PREPARING" -> t("Being prepared", "بيتحضّر دلوقتي")
+    "READY" -> t("Ready, waiting for a driver", "جاهز، مستني السواق")
+    "OUT_FOR_DELIVERY" -> t("On the way to you", "في الطريق إليك")
+    "DELIVERED" -> t("Delivered", "تم التسليم")
+    "REJECTED" -> t("The restaurant could not take it", "المطعم ماقدرش ينفذ الطلب")
+    "CANCELLED" -> t("Cancelled", "الطلب ملغي")
+    else -> t("Order status", "حالة الطلب")
+}
+
+@androidx.compose.runtime.Composable
+private fun nextStepBody(status: String, vendor: String): String = when (status) {
+    "SUBMITTED" -> t("$vendor has a few minutes to accept. This screen updates on its own.",
+                     "$vendor عنده كام دقيقة يقبل الطلب. الشاشة بتتحدث لوحدها.")
+    "ACCEPTED" -> t("Next: the kitchen starts preparing it.", "الخطوة الجاية: المطبخ يبدأ التحضير.")
+    "PREPARING" -> t("Next: it is packed and handed to a driver.", "الخطوة الجاية: يتجهز ويتسلم لسواق.")
+    "READY" -> t("Next: a driver picks it up and heads to you.", "الخطوة الجاية: السواق يستلمه ويطلع لك.")
+    "OUT_FOR_DELIVERY" -> t("The driver is on the way. You can follow the location above.",
+                            "السواق في الطريق. تقدر تتابع الموقع فوق.")
+    "DELIVERED" -> t("Enjoy it. You can rate it below.", "بالهنا والشفا. تقدر تقيّمه تحت.")
+    "REJECTED" -> t("Nothing was charged. Order from another restaurant?",
+                    "مفيش أي مبلغ اتخصم. تحب تطلب من مطعم تاني؟")
+    "CANCELLED" -> t("This order is closed. You can order again any time.", "الطلب ده اتقفل. تقدر تطلب تاني في أي وقت.")
+    else -> ""
 }
