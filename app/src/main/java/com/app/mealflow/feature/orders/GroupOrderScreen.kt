@@ -1,5 +1,8 @@
 package com.app.mealflow.feature.orders
 
+import com.app.mealflow.core.ui.formatInstant
+import com.app.mealflow.core.ui.t
+import com.app.mealflow.core.ui.tx
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -112,7 +115,41 @@ fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Uni
                 }
 
                 item { SectionTitle(stringResource(R.string.by_person)) }
-                items(g.members, key = { it.employeeId }) { MemberCard(it, isMe = it.employeeId == g.me) }
+                items(g.members, key = { it.employeeId }) { member ->
+                    MemberCard(
+                        member,
+                        isMe = member.employeeId == g.me,
+                        isOwner = g.me == g.organizerId,
+                        onConfirmPaid = {
+                            val amount = member.amountDueToOwner?.amount ?: member.employeePays.amount
+                            actions.run(onSuccess = { toast(tx("Recorded", "اتسجل")); vm.load() }) {
+                                container.groups.markMemberPaid(g.id, member.employeeId, amount)
+                            }
+                        },
+                    )
+                }
+
+                // The owner's three numbers: what he paid, what the members owe him, what the company owes him.
+                if (g.me == g.organizerId && g.members.any { it.amountDueToOwner != null }) {
+                    item {
+                        SectionCard {
+                            Text(t("Collection", "التحصيل"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            val oweTotal = g.members.sumOf { it.amountDueToOwner?.amount?.toDoubleOrNull() ?: 0.0 }
+                            val paidTotal = g.members.sumOf { it.paidToOwnerAmount?.amount?.toDoubleOrNull() ?: 0.0 }
+                            LabeledRow(t("Members owe you", "الأعضاء عليهم لك"), com.app.mealflow.core.ui.egp(oweTotal.toString()), emphasized = true)
+                            LabeledRow(t("You have collected", "اللي استلمته"), com.app.mealflow.core.ui.egp(paidTotal.toString()))
+                            LabeledRow(t("The company owes you", "الشركة عليها لك"), com.app.mealflow.core.ui.egp(g.companySubsidy.amount))
+                            Text(
+                                t("The company's share comes back to you in the month-end settlement.", "حصة الشركة بترجع لك في تسوية آخر الشهر."),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                t("The order stays pending until you confirm every member has paid.", "الطلب بيفضل معلق لحد ما تأكد إن كل عضو دفع."),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
 
                 item {
                     SectionCard {
@@ -163,7 +200,7 @@ fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Uni
 
 /** One person's items and exactly what they pay: their items + their share of delivery - the company's part. */
 @Composable
-private fun MemberCard(m: GroupMemberDto, isMe: Boolean) {
+private fun MemberCard(m: GroupMemberDto, isMe: Boolean, isOwner: Boolean = false, onConfirmPaid: () -> Unit = {}) {
     SectionCard {
         Text(
             m.employeeName + if (isMe) " " + stringResource(R.string.you_suffix) else "",
@@ -179,6 +216,25 @@ private fun MemberCard(m: GroupMemberDto, isMe: Boolean) {
             LabeledRow(stringResource(R.string.delivery_share), m.deliveryShare.label())
             LabeledRow(stringResource(R.string.company_subsidy), "- " + m.companySubsidy.label())
             LabeledRow(stringResource(if (isMe) R.string.you_pay else R.string.member_pays), m.employeePays.label(), emphasized = true)
+            // The member's own allowance covers his own share, never the order as a whole.
+            m.allowanceApplied?.let { LabeledRow(t("His allowance covered", "بدله غطى"), "- " + it.label()) }
+            m.amountDueToOwner?.let { due ->
+                Divider()
+                LabeledRow(t("Owes the owner", "عليه لصاحب الطلب"), due.label(), emphasized = true)
+            }
+            // Only the owner confirms he took the money; the member's own word does not settle it.
+            if (isOwner && m.amountDueToOwner != null) {
+                if (m.paidToOwnerAt != null) {
+                    Text(
+                        t("Received ", "اتستلم ") + formatInstant(m.paidToOwnerAt),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    OutlinedButton(onClick = onConfirmPaid, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        Text(t("I received it", "استلمت"))
+                    }
+                }
+            }
         }
     }
 }
