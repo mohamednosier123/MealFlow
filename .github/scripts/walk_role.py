@@ -282,10 +282,17 @@ def tabs():
             found[t] = n
     return [found[k] for k in sorted(found, key=lambda k: found[k]["x"])]
 
+def allowance_card_on_home():
+    """Whether the employee allowance card is on this role's home: a kitchen or a finance desk should not carry one."""
+    words = " ".join(screen_texts())
+    marks = ["المتبقي من البدل", "allowance left"]
+    return any(m in words for m in marks)
+
 def walk_tabs(tag):
     tap_nav(["الرئيسية", "Home"], wait=5)
     shot(f"{tag}-home")
     print(f"{tag.upper()} HOME:", screen_texts()[:12], flush=True)
+    print(f"{tag.upper()} ALLOWANCE CARD:", "yes" if allowance_card_on_home() else "no", flush=True)
     names = [t["text"] for t in tabs()]
     print(f"{tag.upper()} TABS:", names, flush=True)
     for i, t in enumerate(tabs()):
