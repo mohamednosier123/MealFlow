@@ -135,12 +135,14 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
         Text(
             // The right-to-left mark first keeps the Arabic label on the right of the address instead of being pushed
             // to the left end of the line by the Latin host.
-            "\u200F" + t("Server: ", "السيرفر: ") + currentServer.removePrefix("https://").removePrefix("http://").trimEnd('/'),
+            // The address is long and Latin: it breaks after the dots so the whole host is readable on two lines
+            // instead of disappearing behind an ellipsis that says nothing about where the app is pointed.
+            "\u200F" + t("Server: ", "السيرفر: ") +
+                currentServer.removePrefix("https://").removePrefix("http://").trimEnd('/').replace(".", ".\u200B"),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            maxLines = 2,
         )
         androidx.compose.material3.TextButton(onClick = { resetEmail=email; showForgot=true }) { Text(t("Forgot password?", "نسيت كلمة السر؟")) }
         androidx.compose.material3.TextButton(onClick = { showReset=true }) { Text(t("I have a reset code", "معايا كود إعادة التعيين")) }
@@ -229,6 +231,7 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
  * fills the email and the password. The badge sits next to the heading, so the whole strip reads as one block and can
  * never be mistaken for part of the customer build.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun DemoAccountsStrip(onPick: (DemoAccount) -> Unit) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -236,13 +239,14 @@ private fun DemoAccountsStrip(onPick: (DemoAccount) -> Unit) {
             Text(stringResource(R.string.demo_accounts_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             com.app.mealflow.core.ui.SoftPill(stringResource(R.string.demo_build_badge), MaterialTheme.colorScheme.error)
         }
-        androidx.compose.foundation.lazy.LazyRow(
+        // Wrapped, not scrolled: a row of chips that runs off the edge hides the last role behind a gesture nobody is
+        // told about, and a chip cut in half reads as a broken screen on the very first thing a person sees.
+        androidx.compose.foundation.layout.FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            items(DEMO_ACCOUNTS.size) { index ->
-                val account = DEMO_ACCOUNTS[index]
+            DEMO_ACCOUNTS.forEach { account ->
                 androidx.compose.material3.Surface(
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
                     color = MaterialTheme.colorScheme.surface,
