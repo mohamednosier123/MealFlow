@@ -69,6 +69,10 @@ class OfficeRepository(private val api: ApiService) {
     /** The assigned vendor says no; the request keeps its visit date and waits for another vendor. */
     suspend fun maintenanceDecline(id: String, reason: String?) =
         api.maintenanceDecline(id, com.app.mealflow.core.network.MaintenanceReasonRequest(reason?.ifBlank { null }))
+
+    /** The company refuses the request with its reason. The server keeps the reason on the record. */
+    suspend fun maintenanceReject(id: String, reason: String) =
+        api.maintenanceReject(id, com.app.mealflow.core.network.MaintenanceReasonRequest(reason.trim()))
     /** The vendor sends the price. */
     suspend fun maintenanceQuote(id: String, amount: Double, note: String?) =
         api.maintenanceQuote(id, com.app.mealflow.core.network.MaintenanceQuoteRequest(amount, note?.ifBlank { null }))

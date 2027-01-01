@@ -20,7 +20,8 @@ interface ApiService {
     @POST("api/v1/catering/events/{id}/receive") suspend fun receiveCateringEvent(@Path("id") id: String): CateringEventDto
     @POST("api/v1/orders/{id}/vendor-cancel") suspend fun vendorCancelOrder(@Path("id") id: String, @Body request: VendorCancelRequest): OrderDto
     @GET("api/v1/me/orders/statement") suspend fun ordersStatement(@Query("from") from: String?, @Query("to") to: String?): OrderStatementDto
-    @PUT("api/v1/orders/{id}/lines") suspend fun updateOrderLines(@Path("id") id: String, @Body request: UpdateOrderLinesRequest): OrderDto
+    /** The signed-in employee changes his own order. The server's path is /mine: /lines never existed and answered 404. */
+    @PUT("api/v1/orders/{id}/mine") suspend fun updateOrderLines(@Path("id") id: String, @Body request: UpdateOrderLinesRequest): OrderDto
     @POST("api/v1/payments") suspend fun createPayment(@Body request: CreatePaymentRequest): PaymentIntentDto
     @GET("api/v1/payments/orders/{orderId}/balance") suspend fun paymentBalance(@Path("orderId") orderId: String): PaymentBalanceDto
     @POST("api/v1/payments/orders/{orderId}/cancel-pending") suspend fun cancelPendingPayment(@Path("orderId") orderId: String)
@@ -272,6 +273,8 @@ interface ApiService {
     @POST("api/v1/maintenance/requests/{id}/approve") suspend fun maintenanceApprove(@Path("id") id: String): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/assign") suspend fun maintenanceAssign(@Path("id") id: String, @Body request: MaintenanceAssignRequest): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/decline") suspend fun maintenanceDecline(@Path("id") id: String, @Body request: MaintenanceReasonRequest): MaintenanceRequestDto
+    /** The company turns the request down, with the reason on record. Only while the work has not started. */
+    @POST("api/v1/maintenance/requests/{id}/reject") suspend fun maintenanceReject(@Path("id") id: String, @Body request: MaintenanceReasonRequest): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/quote") suspend fun maintenanceQuote(@Path("id") id: String, @Body request: MaintenanceQuoteRequest): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/offers/{offerId}/select") suspend fun maintenanceSelectOffer(@Path("id") id: String, @Path("offerId") offerId: String): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/approve-price") suspend fun maintenanceApprovePrice(@Path("id") id: String): MaintenanceRequestDto

@@ -339,6 +339,20 @@ class Actions(private val context: android.content.Context, private val scope: C
             }
         }
     }
+
+    /**
+     * The same call, but the failure comes back to the caller instead of a toast. A dialog uses this: it keeps its
+     * buttons quiet until the server answers, and a refusal is written inside the dialog where the person is looking.
+     */
+    suspend fun attempt(block: suspend () -> Unit): String? =
+        try {
+            block()
+            null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.userMessage(context)
+        }
 }
 
 @Composable

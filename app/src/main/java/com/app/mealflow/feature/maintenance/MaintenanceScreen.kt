@@ -18,6 +18,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +36,7 @@ import com.app.mealflow.core.network.MaintenanceCreateRequest
 import com.app.mealflow.core.network.MaintenanceRequestDto
 import com.app.mealflow.core.network.VendorDto
 import com.app.mealflow.core.ui.CameraPhotoField
+import com.app.mealflow.core.ui.Actions
 import com.app.mealflow.core.ui.DateTimeField
 import com.app.mealflow.core.ui.EmptyView
 import com.app.mealflow.core.ui.FormField
@@ -62,6 +66,7 @@ import com.app.mealflow.core.ui.tx
  * <p>Every role sees the buttons that belong to it and nothing else: the administrator never types a vendor name or a
  * price, and a vendor only ever sees what was assigned to him.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
     val session = container.sessionStore.session.collectAsStateWithLifecycle(initialValue = null).value
@@ -74,7 +79,6 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
     val isFinance = session.isFinanceAdmin
     val isCoordinator = "SERVICE_COORDINATOR" in roles
     val isVendor = session.isVendorManager
-    val isOffice = session.isOfficeProvider
     val canAssign = isAdmin || isCoordinator
 
     val vm = rememberLoader("maintenance") { container.office.maintenance() }
@@ -84,6 +88,7 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
     var quoting by remember { mutableStateOf<MaintenanceRequestDto?>(null) }
     var declining by remember { mutableStateOf<MaintenanceRequestDto?>(null) }
     var completing by remember { mutableStateOf<MaintenanceRequestDto?>(null) }
+    var rejecting by remember { mutableStateOf<MaintenanceRequestDto?>(null) }
 
     ScreenScaffold(title = t("Maintenance", "الصيانة"), onBack = onBack, actions = {
         TextButton(onClick = { creating = true }) { Text(t("New request", "طلب جديد")) }
@@ -151,7 +156,7 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                             }
                         }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             when {
                                 isAdmin && m.status == "REQUESTED" -> {
                                     Button(onClick = { actions.run(onSuccess = vm::load) { container.office.maintenanceApprove(m.id) } }) {
@@ -175,7 +180,7 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                                 isVendor && m.status == "PRICE_APPROVED" -> {
                                     Button(onClick = { completing = m }) { Text(t("Work finished", "خلصت الشغل")) }
                                 }
-                                (isAdmin || isOffice) && m.status == "DONE" -> {
+                                (isAdmin || m.mine) && m.status == "DONE" -> {
                                     Button(onClick = { actions.run(onSuccess = vm::load) { container.office.maintenanceConfirm(m.id) } }) {
                                         Text(t("Confirm the work", "تأكيد الشغل"))
                                     }
@@ -185,6 +190,11 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                                         Text(t("Record the payment", "تسجيل الدفع"))
                                     }
                                 }
+                            }
+                            // Turning a request down belongs to the administrator or the person who raised it, and only
+                            // while the work has not started: from PRICE_APPROVED the workshop is already on the job.
+                            if ((isAdmin || m.mine) && m.status in REJECTABLE_STATUSES) {
+                                OutlinedButton(onClick = { rejecting = m }) { Text(t("Reject", "رفض")) }
                             }
                         }
                     }
@@ -200,48 +210,55 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
     }
 
     quoting?.let { m ->
+        val save = rememberSave()
         var amount by rememberSaveable { mutableStateOf("") }
         var note by rememberSaveable { mutableStateOf("") }
         AlertDialog(
-            onDismissRequest = { quoting = null },
+            onDismissRequest = { if (!save.saving) quoting = null },
             title = { Text(t("Your price for ", "سعرك لـ ") + m.title) },
             text = {
                 Column {
                     FormField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, t("Price (EGP)", "السعر (جنيه)"), keyboard = KeyboardType.Number)
                     FormField(note, { note = it }, t("What it covers (optional)", "بيشمل إيه (اختياري)"))
+                    save.message()
                 }
             },
             confirmButton = {
-                TextButton(enabled = amount.toDoubleOrNull() != null, onClick = {
+                TextButton(enabled = !save.saving && amount.toDoubleOrNull() != null, onClick = {
                     val value = amount.toDouble()
-                    quoting = null
-                    actions.run(onSuccess = vm::load) { container.office.maintenanceQuote(m.id, value, note) }
-                }) { Text(t("Send", "إرسال")) }
+                    save.submit(actions, onDone = { quoting = null; vm.load() }) { container.office.maintenanceQuote(m.id, value, note) }
+                }) { Text(if (save.saving) t("Sending…", "بيتبعت…") else t("Send", "إرسال")) }
             },
-            dismissButton = { TextButton(onClick = { quoting = null }) { Text(t("Cancel", "إلغاء")) } },
+            dismissButton = { TextButton(enabled = !save.saving, onClick = { quoting = null }) { Text(t("Cancel", "إلغاء")) } },
         )
     }
 
     declining?.let { m ->
+        val save = rememberSave()
         var reason by rememberSaveable { mutableStateOf("") }
         AlertDialog(
-            onDismissRequest = { declining = null },
+            onDismissRequest = { if (!save.saving) declining = null },
             title = { Text(t("Why can't you take it?", "ليه مش هتقدر تستلم؟")) },
-            text = { FormField(reason, { reason = it }, t("Reason (optional)", "السبب (اختياري)")) },
-            confirmButton = {
-                TextButton(onClick = {
-                    declining = null
-                    actions.run(onSuccess = vm::load) { container.office.maintenanceDecline(m.id, reason) }
-                }) { Text(t("Decline", "اعتذار")) }
+            text = {
+                Column {
+                    FormField(reason, { reason = it }, t("Reason (optional)", "السبب (اختياري)"))
+                    save.message()
+                }
             },
-            dismissButton = { TextButton(onClick = { declining = null }) { Text(t("Cancel", "إلغاء")) } },
+            confirmButton = {
+                TextButton(enabled = !save.saving, onClick = {
+                    save.submit(actions, onDone = { declining = null; vm.load() }) { container.office.maintenanceDecline(m.id, reason) }
+                }) { Text(if (save.saving) t("Sending…", "بيتبعت…") else t("Decline", "اعتذار")) }
+            },
+            dismissButton = { TextButton(enabled = !save.saving, onClick = { declining = null }) { Text(t("Cancel", "إلغاء")) } },
         )
     }
 
     completing?.let { m ->
+        val save = rememberSave()
         var photo by rememberSaveable { mutableStateOf("") }
         AlertDialog(
-            onDismissRequest = { completing = null },
+            onDismissRequest = { if (!save.saving) completing = null },
             title = { Text(t("Finished work", "تم الشغل")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -251,15 +268,40 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                         label = t("After photo", "صورة بعد الشغل"),
                         upload = { bytes -> container.office.uploadPhoto(bytes) },
                     )
+                    save.message()
                 }
             },
             confirmButton = {
-                TextButton(enabled = photo.isNotBlank(), onClick = {
-                    completing = null
-                    actions.run(onSuccess = vm::load) { container.office.maintenanceComplete(m.id, photo) }
-                }) { Text(t("Done", "تم")) }
+                TextButton(enabled = !save.saving && photo.isNotBlank(), onClick = {
+                    save.submit(actions, onDone = { completing = null; vm.load() }) { container.office.maintenanceComplete(m.id, photo) }
+                }) { Text(if (save.saving) t("Sending…", "بيتبعت…") else t("Done", "تم")) }
             },
-            dismissButton = { TextButton(onClick = { completing = null }) { Text(t("Cancel", "إلغاء")) } },
+            dismissButton = { TextButton(enabled = !save.saving, onClick = { completing = null }) { Text(t("Cancel", "إلغاء")) } },
+        )
+    }
+
+    rejecting?.let { m ->
+        val save = rememberSave()
+        var reason by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { if (!save.saving) rejecting = null },
+            title = { Text(t("Reject this request?", "ترفض الطلب ده؟")) },
+            text = {
+                Column {
+                    Text(
+                        t("Say why. The reason stays on the request for everyone who reads it.", "اكتب السبب. هيفضل على الطلب لكل اللي هيقراه."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FormField(reason, { reason = it }, t("Reason", "السبب"))
+                    save.message()
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !save.saving && reason.isNotBlank(), onClick = {
+                    save.submit(actions, onDone = { rejecting = null; vm.load() }) { container.office.maintenanceReject(m.id, reason) }
+                }) { Text(if (save.saving) t("Sending…", "بيتبعت…") else t("Reject", "رفض")) }
+            },
+            dismissButton = { TextButton(enabled = !save.saving, onClick = { rejecting = null }) { Text(t("Cancel", "إلغاء")) } },
         )
     }
 }
@@ -268,6 +310,7 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
 @Composable
 private fun AssignDialog(container: AppContainer, request: MaintenanceRequestDto, onDismiss: () -> Unit, onAssigned: () -> Unit) {
     val actions = rememberActions()
+    val save = rememberSave()
     val vendorsVm = rememberLoader("maintenance-vendors") { container.catalog.vendors() }
     var vendorId by rememberSaveable { mutableStateOf(request.vendorId.orEmpty()) }
     // Empty unless a visit was already booked. A date that arrives pre-filled is a date nobody chose, and the button
@@ -275,7 +318,7 @@ private fun AssignDialog(container: AppContainer, request: MaintenanceRequestDto
     var visitAt by rememberSaveable { mutableStateOf(request.scheduledAt.orEmpty()) }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!save.saving) onDismiss() },
         title = { Text(t("Who does the work", "مين هيعمل الشغل")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -303,27 +346,28 @@ private fun AssignDialog(container: AppContainer, request: MaintenanceRequestDto
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                save.message()
             }
         },
         confirmButton = {
-            TextButton(enabled = vendorId.isNotBlank() && visitAt.isNotBlank(), onClick = {
-                onAssigned()
-                actions.run { container.office.maintenanceAssign(request.id, vendorId, visitAt) }
-            }) { Text(t("Assign", "تعيين")) }
+            TextButton(enabled = !save.saving && vendorId.isNotBlank() && visitAt.isNotBlank(), onClick = {
+                save.submit(actions, onDone = onAssigned) { container.office.maintenanceAssign(request.id, vendorId, visitAt) }
+            }) { Text(if (save.saving) t("Saving…", "بيتحفظ…") else t("Assign", "تعيين")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel", "إلغاء")) } },
+        dismissButton = { TextButton(enabled = !save.saving, onClick = onDismiss) { Text(t("Cancel", "إلغاء")) } },
     )
 }
 
 @Composable
 private fun CreateDialog(container: AppContainer, onDismiss: () -> Unit, onCreated: () -> Unit) {
     val actions = rememberActions()
+    val save = rememberSave()
     var title by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var photo by rememberSaveable { mutableStateOf("") }
     var urgency by rememberSaveable { mutableStateOf("NORMAL") }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!save.saving) onDismiss() },
         title = { Text(t("New maintenance request", "طلب صيانة جديد")) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -342,21 +386,70 @@ private fun CreateDialog(container: AppContainer, onDismiss: () -> Unit, onCreat
                     upload = { bytes -> container.office.uploadPhoto(bytes) },
                     modifier = Modifier.padding(top = 8.dp),
                 )
+                save.message()
             }
         },
         confirmButton = {
-            TextButton(enabled = title.isNotBlank(), onClick = {
-                onCreated()
-                actions.run {
+            TextButton(enabled = !save.saving && title.isNotBlank(), onClick = {
+                save.submit(actions, onDone = onCreated) {
                     container.office.createMaintenance(
                         MaintenanceCreateRequest(title.trim(), description.ifBlank { null }, photo.ifBlank { null }, null, null, urgency)
                     )
                 }
-            }) { Text(t("Create", "إنشاء")) }
+            }) { Text(if (save.saving) t("Saving…", "بيتحفظ…") else t("Create", "إنشاء")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel", "إلغاء")) } },
+        dismissButton = { TextButton(enabled = !save.saving, onClick = onDismiss) { Text(t("Cancel", "إلغاء")) } },
     )
 }
+
+/**
+ * A dialog's own submit state: the button goes quiet the moment it is pressed, the dialog stays open until the server has
+ * answered, and a refusal is written inside the dialog instead of a toast behind it. A dialog that closes first cancels
+ * the request it was making, which is the bug this exists to stop.
+ */
+private class Save(private val scope: CoroutineScope) {
+    var saving by mutableStateOf(false)
+        private set
+    var failure by mutableStateOf<String?>(null)
+        private set
+
+    fun submit(actions: Actions, onDone: () -> Unit, block: suspend () -> Unit) {
+        if (saving) return
+        saving = true
+        failure = null
+        scope.launch {
+            val message = actions.attempt(block)
+            saving = false
+            if (message == null) onDone() else failure = message
+        }
+    }
+}
+
+@Composable
+private fun rememberSave(): Save {
+    val scope = rememberCoroutineScope()
+    return remember(scope) { Save(scope) }
+}
+
+/** The server's refusal, said inside the dialog in the reader's language. */
+@Composable
+private fun Save.message() {
+    failure?.let {
+        Text(
+            it,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+/**
+ * Before the workshop is authorised the request can still be turned down. From PRICE_APPROVED the price is agreed and the
+ * vendor is on the job, so a complaint takes over from a rejection. The server accepts a rejection from any status, so
+ * this list is the only guard: the button is not offered where the answer would be wrong.
+ */
+private val REJECTABLE_STATUSES = setOf("REQUESTED", "APPROVED", "DECLINED", "ASSIGNED", "QUOTED", "SELECTED")
 
 private fun statusLabel(status: String): String = when (status) {
     "REQUESTED" -> tx("Waiting for approval", "مستني الموافقة")
