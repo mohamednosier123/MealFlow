@@ -185,6 +185,8 @@ data class OrderDto(
     /** The server's own answer. Null means "work it out from the cutoff". */
     val canCancel: Boolean? = null,
     val canEdit: Boolean? = null,
+    /** Where the person asked for it: the office, the room, a word for the driver. The server sends it with the order. */
+    val deliveryLabel: String? = null,
     /**
      * Every state this order has been through, with the time and who did it. A cancelled or rejected order keeps its
      * whole history here: the record is never deleted, it is closed with a state.
