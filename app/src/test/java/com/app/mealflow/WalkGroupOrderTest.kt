@@ -12,7 +12,7 @@ import java.net.URL
 /** A shared order in both settlement modes: cash among the members, and deferred to the company. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w411dp-h2600dp-xxhdpi", application = android.app.Application::class)
+@Config(sdk = [34], qualifiers = "w411dp-h3200dp-xxhdpi", application = android.app.Application::class)
 class WalkGroupOrderTest : WalkBase() {
 
     private val group = "f447fe74-fce9-4eb8-86da-04f222bc1e51"
