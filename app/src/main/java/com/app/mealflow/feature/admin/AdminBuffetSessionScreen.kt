@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.mealflow.AppContainer
 import com.app.mealflow.core.ui.EmptyView
+import com.app.mealflow.core.ui.LabeledRow
 import com.app.mealflow.core.ui.ScreenScaffold
 import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.SecondaryPill
@@ -113,6 +114,8 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                                         style = MaterialTheme.typography.bodySmall,
                                     )
                                 }
+                                // How this booking is paid, on the row itself: deferred and week cash look identical otherwise.
+                                LabeledRow(t("Payment", "الدفع"), com.app.mealflow.core.ui.paymentMethodLabel(r.paymentMode))
                                 // Attendance is the moment the meal changes hands; the record keeps who and when.
                                 if (r.deliveredAt != null) {
                                     Text(
