@@ -32,6 +32,34 @@ fun paymentMethodLabel(method: String?): String {
     }
 }
 
+/**
+ * The categories a person can switch notifications on and off for, said in their language. The server sends its own
+ * code (ORDER_STATUS, GROUP_NUDGE ...); a screen that prints the code turned into lowercase English words is an Arabic
+ * screen with an English line in the middle of it.
+ */
+@androidx.compose.runtime.Composable
+fun notificationCategoryLabel(category: String?): String {
+    val code = category?.trim()?.uppercase().orEmpty()
+    return when (code) {
+        "ORDER_STATUS" -> t("Order status", "حالة طلبك")
+        "GROUP_INVITED" -> t("An invitation to a shared order", "دعوة لطلب جماعي")
+        "GROUP_JOINED" -> t("Someone joined your order", "حد انضم لطلبك")
+        "GROUP_ITEMS_CHANGED" -> t("A member changed his items", "عضو غيّر أصنافه")
+        "GROUP_CONFIRMED" -> t("The shared order was confirmed", "الطلب الجماعي اتأكد")
+        "GROUP_STATUS" -> t("Shared order status", "حالة الطلب الجماعي")
+        "GROUP_NUDGE" -> t("A reminder about a shared order", "تنبيه في الطلب الجماعي")
+        "GROUP_MESSAGE" -> t("Messages on a shared order", "رسائل الطلب الجماعي")
+        "VENDOR_NEW_ORDER" -> t("A new order for the kitchen", "طلب جديد للمطبخ")
+        "VENDOR_ORDER_UPDATED" -> t("An order was updated", "طلب اتعدّل")
+        "VENDOR_CALL" -> t("The kitchen is calling", "المطبخ بيتصل")
+        "CALL_OUTCOME" -> t("The result of a call", "نتيجة اتصال")
+        "LOW_STOCK" -> t("Stock is running low", "المخزون قرّب يخلص")
+        "OFFICE_UPDATE" -> t("Office request update", "تحديث على طلب المكتب")
+        "OFFICE_LOCATION_MISSING" -> t("A delivery place is missing", "مكان التسليم ناقص")
+        else -> t("Other notifications", "إشعارات أخرى")
+    }
+}
+
 /** The state of the money on an order, whoever is reading it. */
 @androidx.compose.runtime.Composable
 fun paymentStateLabel(status: String?): String {

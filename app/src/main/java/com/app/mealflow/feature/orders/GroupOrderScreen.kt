@@ -172,13 +172,16 @@ fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Uni
                         Divider()
                         LabeledRow(stringResource(R.string.total_to_pay), g.employeesPay.label(), emphasized = true)
                         Divider()
-                        // The two sides must match: what the order costs is exactly what the members and the company put in.
+                        // The two sides must match: what the order costs is exactly what the members and the company put
+                        // in. An order that adds up says nothing at all; one that does not says so, in red, with both numbers.
                         val cost = (g.itemsTotal.amount.toDoubleOrNull() ?: 0.0) + (g.deliveryFee.amount.toDoubleOrNull() ?: 0.0)
                         val funded = (g.employeesPay.amount.toDoubleOrNull() ?: 0.0) + (g.companySubsidy.amount.toDoubleOrNull() ?: 0.0)
-                        LabeledRow(t("Items + delivery", "الطلبات + التوصيل"), com.app.mealflow.core.ui.egp(cost.toString()))
-                        LabeledRow(t("Members + company", "الموظفين + الشركة"), com.app.mealflow.core.ui.egp(funded.toString()))
                         if (kotlin.math.abs(cost - funded) > 0.01) {
-                            Text(t("The two sides do not match", "الطرفين مش متساويين"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            Text(
+                                t("This order does not add up: it costs ", "الطلب ده مش متوازن: تكلفته ") + com.app.mealflow.core.ui.egp(cost.toString()) +
+                                    t(" while the members and the company put in ", " والموظفين والشركة دفعوا ") + com.app.mealflow.core.ui.egp(funded.toString()),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                            )
                         }
                         // Each member's card has to add up to the order's own numbers, or the screen is telling two stories.
                         fun sum(amounts: List<String>) = amounts.sumOf { it.toDoubleOrNull() ?: 0.0 }
@@ -267,20 +270,19 @@ private fun MemberCard(
             val share = com.app.mealflow.core.ui.egp(
                 ((m.itemsTotal.amount.toDoubleOrNull() ?: 0.0) + (m.deliveryShare.amount.toDoubleOrNull() ?: 0.0)).toString(),
             )
-            LabeledRow(if (isMe) t("Your share", "نصيبك") else t("His share", "نصيبه"), share)
-            LabeledRow(t("The allowance covered", "غطّاه البدل"), "- " + m.companySubsidy.label())
+            // Two money lines per person, not four: his share with the allowance already taken off it, and what stays on
+            // his own wallet. The arithmetic is still all on the first line, so nothing is hidden.
+            val subsidy = m.companySubsidy.amount.toDoubleOrNull() ?: 0.0
+            LabeledRow(
+                if (isMe) t("Your share", "نصيبك") else t("His share", "نصيبه"),
+                if (subsidy > 0.0) share + " − " + m.companySubsidy.label() + " " + t("allowance", "بدل") else share,
+            )
             LabeledRow(
                 if (isMe) t("On your wallet", "عليك في محفظتك") else t("On his wallet", "عليه في محفظته"),
                 m.employeePays.label(), emphasized = true,
             )
             if (cash) {
                 Divider()
-                m.amountDueToOwner?.let {
-                    LabeledRow(
-                        if (isMe) t("You owe the owner", "اللي عليك لصاحب الطلب") else t("Owes the owner", "اللي عليه لصاحب الطلب"),
-                        it.label(), emphasized = true,
-                    )
-                }
                 when {
                     paid -> Text(
                         t("paid", "دفع"),

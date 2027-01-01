@@ -93,10 +93,8 @@ fun HomeScreen(
                     }
                     // A vendor, a finance officer or an office provider works here: their own work comes first.
                     val worksHere = session.canManage || session.isOfficeProvider
-                    if (session.canManage) {
-                        item { Button(onClick = onOpenWork, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) {
-                            Text(t("My work today", "شغلي النهاردة"), style = MaterialTheme.typography.titleMedium) } }
-                    }
+                    // The management tab is already one press away at the bottom of the screen, so a second door to it at
+                    // the top only made the home screen longer without taking anyone anywhere new.
                     // Whether this account can order is a fact about the account, not a guess: ordering only makes
                     // sense when there is an allowance to spend or a bill the company settles. A screen that offers
                     // "order now" and then has nothing to pay from is the worst kind of dead end.
@@ -105,14 +103,17 @@ fun HomeScreen(
                     if (data.wallet != null && canOrder) data.wallet.let { w -> item { WalletSummary(w, onOpenWallet) } }
                     // An order still on its way is the first thing on this screen, above everything else: the person
                     // came to see where their food is, not to browse the menu again.
-                    openOrder(data.recentOrders)?.let { order -> item { OpenOrderCard(order, onOpenOrder) } }
+                    val activeOrder = openOrder(data.recentOrders)
+                    activeOrder?.let { order -> item { OpenOrderCard(order, onOpenOrder) } }
                     if (canOrder) {
                         // One obvious action, then the three side doors as a smaller row: a first-timer should not have
                         // to choose between four buttons that all look equally like the way in.
                         item { Button(onClick = onOrderNow, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(stringResource(R.string.order_now), style = MaterialTheme.typography.titleMedium) } }
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                                if (session.isOfficeProvider || session.isCompanyAdmin || session.isPlatformAdmin)
+                                // The office boy already has the big door above; a second one beside it went to the same
+                                // screen. The side door stays for an administrator, who has no other way in from here.
+                                if (!session.isOfficeProvider && (session.isCompanyAdmin || session.isPlatformAdmin))
                                     SideDoor(t("Office", "المكتب"), onOpenOffice, Modifier.weight(1f))
                                 // Booking a buffet is an employee action, so the door is there for everyone who can order.
                                 SideDoor(t("Buffets", "البوفيهات"), onOpenBuffets, Modifier.weight(1f))
@@ -173,16 +174,21 @@ fun HomeScreen(
                             }
                         }
                     }
+                    // The order at the top of the screen is already the one being followed, so it is not repeated down
+                    // here as well. With nothing earlier to show, the section does not appear at all.
+                    val earlierOrders = data.recentOrders.filter { it.id != activeOrder?.id }
+                    if (earlierOrders.isNotEmpty() || activeOrder == null) {
                     item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             SectionTitle(stringResource(R.string.recent_orders))
                             TextButton(onClick = onOpenOrders) { Text(stringResource(R.string.see_all)) }
                         }
                     }
-                    if (data.recentOrders.isEmpty()) {
+                    if (earlierOrders.isEmpty()) {
                         item { Text(stringResource(R.string.no_orders), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     } else {
-                        items(data.recentOrders, key = { it.id }) { OrderRow(it, onClick = { onOpenOrder(it.id) }) }
+                        items(earlierOrders, key = { it.id }) { OrderRow(it, onClick = { onOpenOrder(it.id) }) }
+                    }
                     }
                 }
             }

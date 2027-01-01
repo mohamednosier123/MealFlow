@@ -38,6 +38,7 @@ import com.app.mealflow.core.ui.StatusChip
 import com.app.mealflow.core.ui.rememberActions
 import com.app.mealflow.core.ui.rememberLoader
 import java.util.Locale
+import com.app.mealflow.core.ui.notificationCategoryLabel
 import com.app.mealflow.core.ui.t
 
 @Composable
@@ -123,7 +124,7 @@ fun ProfileScreen(container: AppContainer, session: Session) {
                                 preferences.forEach { pref ->
                                     var push by remember(pref.category) { mutableStateOf(pref.pushEnabled) }
                                     var inApp by remember(pref.category) { mutableStateOf(pref.inAppEnabled) }
-                                    Text(pref.category.lowercase().replace('_',' '),style=MaterialTheme.typography.bodyMedium)
+                                    Text(notificationCategoryLabel(pref.category),style=MaterialTheme.typography.bodyMedium)
                                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                                         Text(t("Push", "إشعارات الموبايل"))
                                         Switch(checked=push,onCheckedChange={enabled ->

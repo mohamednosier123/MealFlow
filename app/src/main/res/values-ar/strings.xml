@@ -310,8 +310,8 @@
     <string name="inventory_release_movement">إلغاء حجز</string>
     <string name="inventory_manual_adjustment">تعديل يدوي للمخزون</string>
     <string name="admin_buffets">إدارة البوفيه</string>
-    <string name="admin_reports">التقارير والتحليلات</string>
-    <string name="admin_unified_reports">التقارير الموحّدة</string>
+    <string name="admin_reports">التقارير التفصيلية</string>
+    <string name="admin_unified_reports">التقرير الموحّد</string>
     <string name="nav_team">التصويتات</string>
     <string name="nav_deliveries">التوصيلات</string>
     <string name="driver_role">مندوب توصيل</string>

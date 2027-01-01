@@ -63,10 +63,15 @@ fun DriverDeliveriesScreen(container: AppContainer) {
                 item { PoolSection(poolVm, container, onTaken = { poolVm.load(); vm.load() }) }
                 if (deliveries.isEmpty()) item { Text(t("No deliveries assigned to you yet.", "مفيش توصيلات متعيّنة لك لسه."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(deliveries.sortedBy { it.status in setOf("DELIVERED", "FAILED", "CANCELLED") },key={it.id}) { delivery ->
-                    var latitude by rememberSaveable(delivery.id) { mutableStateOf("") }
-                    var longitude by rememberSaveable(delivery.id) { mutableStateOf("") }
+                    // What the driver needs to recognise the job: the restaurant it comes from and where it goes. The
+                    // order's own id sat on this line before, and an id tells a driver nothing.
+                    val orderVm = rememberLoader("driver-order-${delivery.id}") { container.orders.order(delivery.orderId) }
+                    val order = (orderVm.state.collectAsStateWithLifecycle().value as? UiState.Success)?.data
                     SectionCard {
-                        Text(t("Order ", "طلب ") + delivery.orderId.take(8),style=MaterialTheme.typography.titleMedium)
+                        Text(order?.vendorName ?: t("Delivery", "توصيلة"),style=MaterialTheme.typography.titleMedium)
+                        order?.deliveryLabel?.takeIf { it.isNotBlank() }?.let { place ->
+                            Text(t("To ", "إلى ") + place, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Text(t("Status: ", "الحالة: ") + deliveryStatusLabel(delivery.status))
                         // A finished delivery has nothing left to do, so it says so and keeps no controls.
                         val finished = delivery.status in setOf("DELIVERED", "FAILED", "CANCELLED")
@@ -103,18 +108,6 @@ fun DriverDeliveriesScreen(container: AppContainer) {
                                     container.delivery.updateStatus(delivery.id,"FAILED")
                                 }
                             }) { Text(t("Failed", "فشل")) }
-                        }
-                        if (!finished) {
-                            Text(t("Update GPS coordinates", "تحديث إحداثيات GPS"),style=MaterialTheme.typography.labelLarge)
-                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(latitude,{latitude=it},label={Text(t("Latitude", "خط العرض"))},modifier=Modifier.weight(1f))
-                                OutlinedTextField(longitude,{longitude=it},label={Text(t("Longitude", "خط الطول"))},modifier=Modifier.weight(1f))
-                            }
-                            Button(enabled=latitude.toDoubleOrNull()?.let { it in -90.0..90.0 } == true && longitude.toDoubleOrNull()?.let { it in -180.0..180.0 } == true,onClick={
-                                actions.run(onSuccess={toast(tx("Location updated", "تم تحديث الموقع"))}) {
-                                    container.delivery.updateLocation(delivery.id,latitude.toDouble(),longitude.toDouble())
-                                }
-                            },modifier=Modifier.fillMaxWidth()){Text(t("Send location", "أرسل الموقع"))}
                         }
                     }
                 }

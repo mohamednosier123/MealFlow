@@ -143,6 +143,18 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
         if (session.isFinanceAdmin || session.isCompanyAdmin) add(R.string.admin_vendor_settlements to Routes.AdminVendorSettlements)
         if (session.isPlatformAdmin) add(R.string.admin_companies to Routes.AdminCompany)
     }.distinctBy { it.second }
+    // Two report screens answer two different questions, and the names alone did not say which was which. Each one
+    // carries the question it answers.
+    val tileNotes = mapOf(
+        Routes.AdminReports to t(
+            "Each part on its own: the pantry, the allowance, the tab, the purchases paid",
+            "كل جزء لوحده: الأوفيس بوي، البدل، الآجل، المشتريات المدفوعة",
+        ),
+        Routes.AdminUnifiedReports to t(
+            "Everything together, per employee, for the period you pick",
+            "كل حاجة مع بعض، لكل موظف، عن الفترة اللي تختارها",
+        ),
+    )
     ScreenScaffold(title = stringResource(R.string.admin_title)) { padding ->
         if (tiles.isEmpty()) {
             // Never a blank tab: if this account has nothing to manage, say so and offer the way back.
@@ -157,9 +169,20 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
             }
         } else LazyColumn(Modifier.padding(padding), contentPadding = ListPadding, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(tiles) { (label, route) ->
+                val note = tileNotes[route]
                 com.app.mealflow.core.ui.DesignCard(Modifier.clickable { onNavigate(route) }) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            note?.let {
+                                Text(
+                                    it,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 2.dp),
+                                )
+                            }
+                        }
                         Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

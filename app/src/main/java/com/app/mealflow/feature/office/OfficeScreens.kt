@@ -453,7 +453,7 @@ fun OfficeRequestDetailScreen(container: AppContainer, requestId: String, onBack
     val actions = rememberActions()
     var declining by remember { mutableStateOf(false) }
     var reason by remember { mutableStateOf("") }
-    ScreenScaffold(title = t("Product request", "طلب منتج"), onBack = onBack) { padding ->
+    ScreenScaffold(title = t("Request details", "تفاصيل الطلب"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { r ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 SectionCard {
@@ -496,7 +496,7 @@ fun OfficeRequestDetailScreen(container: AppContainer, requestId: String, onBack
                 OfficeTimeline(r.events.map { it.to to it.at })
                 if (r.status == "READY") Button(onClick = { actions.run(onSuccess = vm::load) { container.office.receiveRequest(r.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("I received it", "استلمت المنتج")) }
                 if (r.status in listOf("REQUESTED", "UNDER_REVIEW", "PRICE_PROPOSED", "APPROVED")) {
-                    OutlinedButton(onClick = { actions.run(onSuccess = vm::load) { container.office.cancelRequest(r.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Cancel request", "إلغاء الطلب")) }
+                    OutlinedButton(onClick = { actions.run(onSuccess = vm::load) { container.office.cancelRequest(r.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Cancel the request", "إلغاء طلب المنتج")) }
                 }
             }
             if (declining) androidx.compose.material3.AlertDialog(

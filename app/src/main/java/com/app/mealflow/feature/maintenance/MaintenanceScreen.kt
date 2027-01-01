@@ -80,6 +80,9 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
     val isCoordinator = "SERVICE_COORDINATOR" in roles
     val isVendor = session.isVendorManager
     val canAssign = isAdmin || isCoordinator
+    // Who reads the company's own paperwork: the queue the coordinator works, the vendor's own jobs, finance's bill.
+    // Everyone else asked for the work and only wants to know where it got to.
+    val seesCompanyPaperwork = isAdmin || isCoordinator || isVendor || isFinance
 
     val vm = rememberLoader("maintenance") { container.office.maintenance() }
     val actions = rememberActions()
@@ -110,10 +113,14 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                         m.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                         m.vendorName?.let { LabeledRow(t("Vendor", "المورد"), it) }
                         m.quoteAmount?.let { LabeledRow(t("Price", "السعر"), egp(it), emphasized = true) }
-                        LabeledRow(
-                            t("Visit", "الزيارة"),
-                            m.scheduledAt?.let { formatInstant(it) } ?: t("Not set", "لم يُحدد"),
-                        )
+                        // A visit nobody has booked yet is not a fact worth a line: the row appears when there is a date,
+                        // and the person who has to book it sees "not set yet" instead of a dash.
+                        val visitAt = m.scheduledAt
+                        if (visitAt != null) {
+                            LabeledRow(t("Visit", "الزيارة"), formatInstant(visitAt))
+                        } else if (canAssign) {
+                            LabeledRow(t("Visit", "الزيارة"), t("Not set yet", "لسه ما اتحددش"))
+                        }
                         m.locationName?.let { LabeledRow(t("Where", "المكان"), it + (m.locationNote?.let { n -> " · $n" } ?: "")) }
                         m.completionPhotoUrl?.let { LabeledRow(t("After photo", "صورة بعد الشغل"), t("on file", "محفوظة")) }
                         if (m.offers.isNotEmpty()) {
@@ -145,12 +152,16 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                         }
                         if (m.events.isNotEmpty()) {
                             Text(t("History", "السجل"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
-                            m.events.takeLast(6).forEach { e ->
+                            // The person who asked for the work reads five steps: asked, approved, the technician is coming,
+                            // finished, confirmed. The coordinator's paperwork between them is the company's own business.
+                            val steps = if (seesCompanyPaperwork) m.events else m.events.filter { it.to in EMPLOYEE_STEPS }
+                            steps.takeLast(6).forEach { e ->
                                 // the note is the server's English wording, so it is shown only where it is the person's own
                                 // words (why a vendor declined or an administrator rejected); everything else is our own label
                                 val own = e.note?.takeIf { e.to == "DECLINED" || e.to == "REJECTED" }
+                                val step = if (seesCompanyPaperwork) statusLabel(e.to) else employeeStepLabel(e.to)
                                 Text(
-                                    bidi(formatInstant(e.at) + " · " + statusLabel(e.to) + (own?.let { n -> " · " + n } ?: "")),
+                                    bidi(formatInstant(e.at) + " · " + step + (own?.let { n -> " · " + n } ?: "")),
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
@@ -178,11 +189,11 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                                     }
                                 }
                                 isVendor && m.status == "PRICE_APPROVED" -> {
-                                    Button(onClick = { completing = m }) { Text(t("Work finished", "خلصت الشغل")) }
+                                    Button(onClick = { completing = m }) { Text(t("Finished", "خلصت")) }
                                 }
                                 (isAdmin || m.mine) && m.status == "DONE" -> {
                                     Button(onClick = { actions.run(onSuccess = vm::load) { container.office.maintenanceConfirm(m.id) } }) {
-                                        Text(t("Confirm the work", "تأكيد الشغل"))
+                                        Text(t("Confirm the work", "تأكيد الإنجاز"))
                                     }
                                 }
                                 (isFinance || isAdmin) && m.status == "CONFIRMED" -> {
@@ -259,7 +270,7 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
         var photo by rememberSaveable { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { if (!save.saving) completing = null },
-            title = { Text(t("Finished work", "تم الشغل")) },
+            title = { Text(t("Work done", "تم الإنجاز")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(t("Take a photo of the work after it was done.", "صوّر الشغل بعد ما خلص."), style = MaterialTheme.typography.bodyMedium)
@@ -451,6 +462,19 @@ private fun Save.message() {
  */
 private val REJECTABLE_STATUSES = setOf("REQUESTED", "APPROVED", "DECLINED", "ASSIGNED", "QUOTED", "SELECTED")
 
+/** The steps the person who asked for the work reads. Everything else in the history is the company's own paperwork. */
+private val EMPLOYEE_STEPS = setOf("REQUESTED", "APPROVED", "ASSIGNED", "DONE", "CONFIRMED", "REJECTED", "CANCELLED")
+
+private fun employeeStepLabel(status: String): String = when (status) {
+    "REQUESTED" -> tx("Requested", "الطلب اتقدم")
+    "APPROVED" -> tx("Approved", "اتوافق عليه")
+    "ASSIGNED" -> tx("The technician is coming", "الفني جاي")
+    "DONE" -> tx("The work is finished", "الشغل خلص")
+    "CONFIRMED" -> tx("Confirmed", "اتأكد")
+    "REJECTED" -> tx("Rejected", "اترفض")
+    else -> tx("Cancelled", "اتلغى")
+}
+
 private fun statusLabel(status: String): String = when (status) {
     "REQUESTED" -> tx("Waiting for approval", "مستني الموافقة")
     "APPROVED" -> tx("Approved, no vendor yet", "اتوافق عليه، مفيش مورد")
@@ -459,8 +483,9 @@ private fun statusLabel(status: String): String = when (status) {
     "QUOTED" -> tx("Offers in, choose one", "العروض وصلت، اختار واحد")
     "SELECTED" -> tx("Offer chosen, needs approval", "اتختار عرض، محتاج موافقة")
     "PRICE_APPROVED" -> tx("Price approved", "السعر اتوافق عليه")
-    "DONE" -> tx("Work done, needs confirming", "الشغل خلص، محتاج تأكيد")
-    "CONFIRMED" -> tx("Confirmed, needs payment", "متأكد، محتاج دفع")
+    "DONE" -> tx("Needs confirming", "محتاج تأكيد")
+    // "Confirmed, needs payment" read as if the employee owed the money; the company pays this bill.
+    "CONFIRMED" -> tx("Confirmed, finished", "اتأكد، خلص")
     "PAID" -> tx("Vendor paid", "المورد اتدفع")
     "REJECTED" -> tx("Rejected", "مرفوض")
     else -> tx("Cancelled", "ملغي")

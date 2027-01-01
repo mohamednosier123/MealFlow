@@ -319,8 +319,8 @@
     <string name="inventory_release_movement">Reservation released</string>
     <string name="inventory_manual_adjustment">Manual stock adjustment</string>
     <string name="admin_buffets">Buffet management</string>
-    <string name="admin_reports">Reports &amp; analytics</string>
-    <string name="admin_unified_reports">Unified reports</string>
+    <string name="admin_reports">Detailed reports</string>
+    <string name="admin_unified_reports">Unified report</string>
     <string name="nav_team">Polls</string>
     <string name="nav_deliveries">Deliveries</string>
     <string name="driver_role">Delivery driver</string>
