@@ -62,7 +62,6 @@ class OfficeRepository(private val api: ApiService) {
     // ---- maintenance: a procurement flow for the company, admin only
     suspend fun maintenance(status: String? = null) = api.maintenanceRequests(status)
     suspend fun createMaintenance(r: com.app.mealflow.core.network.MaintenanceCreateRequest) = api.createMaintenance(r)
-    suspend fun maintenanceApprove(id: String) = api.maintenanceApprove(id)
     /** The coordinator (or an administrator) hands the request to a registered vendor on a chosen visit date. */
     suspend fun maintenanceAssign(id: String, vendorId: String, visitAt: String) =
         api.maintenanceAssign(id, com.app.mealflow.core.network.MaintenanceAssignRequest(vendorId, visitAt))

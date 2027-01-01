@@ -169,12 +169,9 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
 
                         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             when {
-                                isAdmin && m.status == "REQUESTED" -> {
-                                    Button(onClick = { actions.run(onSuccess = vm::load) { container.office.maintenanceApprove(m.id) } }) {
-                                        Text(t("Approve the request", "موافقة على الطلب"))
-                                    }
-                                }
-                                canAssign && (m.status == "APPROVED" || m.status == "DECLINED" || m.status == "ASSIGNED" || m.status == "QUOTED") -> {
+                                // No separate approval step: the coordinator invites the workshop straight away, and the
+                                // real approval is the price. The button that called the removed endpoint is gone with it.
+                                canAssign && (m.status == "REQUESTED" || m.status == "APPROVED" || m.status == "DECLINED" || m.status == "ASSIGNED" || m.status == "QUOTED") -> {
                                     OutlinedButton(onClick = { assigning = m }) {
                                         Text(t("Invite a vendor", "اعزم مورد"))
                                     }

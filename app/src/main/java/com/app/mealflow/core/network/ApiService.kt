@@ -273,7 +273,6 @@ interface ApiService {
     @POST("api/v1/office/admin/import/employees/commit") suspend fun commitEmployeesImport(@Body request: OfficeImportFileRequest): OfficeImportResult
     @GET("api/v1/maintenance/requests") suspend fun maintenanceRequests(@Query("status") status: String? = null): List<MaintenanceRequestDto>
     @POST("api/v1/maintenance/requests") suspend fun createMaintenance(@Body request: MaintenanceCreateRequest): MaintenanceRequestDto
-    @POST("api/v1/maintenance/requests/{id}/approve") suspend fun maintenanceApprove(@Path("id") id: String): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/assign") suspend fun maintenanceAssign(@Path("id") id: String, @Body request: MaintenanceAssignRequest): MaintenanceRequestDto
     @POST("api/v1/maintenance/requests/{id}/decline") suspend fun maintenanceDecline(@Path("id") id: String, @Body request: MaintenanceReasonRequest): MaintenanceRequestDto
     /** The company turns the request down, with the reason on record. Only while the work has not started. */
