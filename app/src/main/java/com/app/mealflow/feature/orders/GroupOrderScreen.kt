@@ -141,7 +141,13 @@ fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Uni
                 item {
                     SectionCard {
                         if (g.consolidated.isEmpty()) Text(stringResource(R.string.no_items_yet), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        g.consolidated.forEach { LabeledRow("${it.quantity} x ${it.name}" + (it.options?.let { o -> " ($o)" } ?: ""), it.total.label()) }
+                        // The unit price sits on the line too: four at 20.00 is 80.00, and the reader can check it himself.
+                        g.consolidated.forEach {
+                            LabeledRow(
+                                "${it.quantity} × ${it.name}" + (it.options?.let { o -> " ($o)" } ?: "") + " · " + it.unitPrice.label() + " " + t("each", "للواحدة"),
+                                it.total.label(),
+                            )
+                        }
                     }
                 }
 
