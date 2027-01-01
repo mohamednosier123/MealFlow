@@ -27,6 +27,19 @@ android {
         // one line back once that host is running; -PapiBaseUrl overrides it without a code change.
         val apiBaseUrl = (project.findProperty("apiBaseUrl") as String?) ?: "https://lawazemna-api-lawazemna-dev.apps.rm2.thpm.p1.openshiftapps.com/"
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.trimEnd('/')}/\"")
+
+        // A test build is a flag on the build, not a branch to revert: -PtestBuild=true gives a separate app (its own
+        // package, its own label, the server box and the one-tap accounts on the sign-in screen). A build without the
+        // flag is the ordinary demo, untouched, so going back is one build and nothing to undo by hand.
+        val testBuild = (project.findProperty("testBuild") as String?)?.toBoolean() ?: false
+        buildConfigField("boolean", "TEST_BUILD", "$testBuild")
+        // The ordinary build keeps the label it already had, in both languages; only the test build is renamed, so the
+        // two can sit on the same phone without anyone guessing which one they are about to open.
+        manifestPlaceholders["appLabel"] = if (testBuild) "كانتين تيست" else "@string/app_name"
+        if (testBuild) {
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+        }
     }
 
     testOptions {

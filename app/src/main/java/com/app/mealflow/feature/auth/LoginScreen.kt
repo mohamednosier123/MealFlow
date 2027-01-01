@@ -46,18 +46,26 @@ import com.app.mealflow.core.ui.t
 private const val DEMO_EMAIL = "employee@demo.local"
 private const val DEMO_PASSWORD = "ChangeMe-123!"
 
+/**
+ * Whether this build is the one handed to someone to try: the server box and the one-tap accounts are on, and the
+ * customer build has neither. The test build is produced with -PtestBuild=true; a debug build counts too, because that
+ * is a developer's own build and never the one that ships.
+ */
+private val testing: Boolean = com.app.mealflow.BuildConfig.TEST_BUILD || com.app.mealflow.BuildConfig.DEBUG
+
 @Composable
 fun LoginScreen(container: com.app.mealflow.AppContainer) {
     val auth = container.auth
     // The demo employee account, already typed in so the app can be tried with one tap. Both fields stay editable, and the
     // server field below still accepts any other address.
-    var email by rememberSaveable { mutableStateOf(if (com.app.mealflow.BuildConfig.DEBUG) DEMO_EMAIL else "") }
-    var password by rememberSaveable { mutableStateOf(if (com.app.mealflow.BuildConfig.DEBUG) DEMO_PASSWORD else "") }
+    var email by rememberSaveable { mutableStateOf(if (testing) DEMO_EMAIL else "") }
+    var password by rememberSaveable { mutableStateOf(if (testing) DEMO_PASSWORD else "") }
     var loading by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val actions = rememberActions()
-    var showServer by rememberSaveable { mutableStateOf(false) }
+    // In a test build the address is the first thing that has to be right, so it is open instead of hidden behind a link.
+    var showServer by rememberSaveable { mutableStateOf(testing) }
     var showForgot by rememberSaveable { mutableStateOf(false) }
     var showReset by rememberSaveable { mutableStateOf(false) }
     var resetEmail by rememberSaveable { mutableStateOf("") }
@@ -75,6 +83,27 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
         currentServer = container.sessionStore.serverUrl.first().orEmpty().ifBlank { com.app.mealflow.BuildConfig.API_BASE_URL }
         // Keep the field showing the address actually in use unless the person has typed something of their own.
         if (server.isBlank()) server = currentServer
+    }
+
+    /**
+     * Signing in as one of the demo people with one tap. It goes through the same login call as the form, so what the
+     * person is testing is the real sign-in, not a shortcut around it.
+     */
+    fun signInAs(account: DemoAccount) {
+        if (loading) return
+        email = account.email
+        password = account.password
+        error = null
+        loading = true
+        actions.run(onSuccess = { loading = false }) {
+            try {
+                auth.login(account.email, account.password)
+            } catch (e: Exception) {
+                loading = false
+                error = e.userMessage(context)
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            }
+        }
     }
 
     fun submit() {
@@ -110,8 +139,9 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
         }
         Spacer(Modifier.height(32.dp))
 
-        if (com.app.mealflow.BuildConfig.DEBUG) {
-            DemoAccountsStrip(onPick = { account -> email = account.email; password = account.password; error = null })
+        if (testing) {
+            // One tap signs in: the point of this screen is to move between roles quickly, not to type a password ten times.
+            DemoAccountsStrip(onPick = { account -> signInAs(account) })
             Spacer(Modifier.height(16.dp))
         }
 
@@ -134,7 +164,7 @@ fun LoginScreen(container: com.app.mealflow.AppContainer) {
         androidx.compose.material3.TextButton(onClick = { showReset=true }) { Text(t("I have a reset code", "معايا كود إعادة التعيين")) }
 
         // For testing from a phone: choose which backend to talk to without building the app again.
-        if (com.app.mealflow.BuildConfig.DEBUG) androidx.compose.material3.TextButton(onClick = { showServer = !showServer }, modifier = Modifier.padding(top = 8.dp)) {
+        if (testing) androidx.compose.material3.TextButton(onClick = { showServer = !showServer }, modifier = Modifier.padding(top = 8.dp)) {
             Text(stringResource(R.string.server_address))
         }
         if (showServer) {
