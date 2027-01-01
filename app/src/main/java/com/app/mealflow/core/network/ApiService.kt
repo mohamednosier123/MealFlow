@@ -25,6 +25,7 @@ interface ApiService {
     @POST("api/v1/payments") suspend fun createPayment(@Body request: CreatePaymentRequest): PaymentIntentDto
     @GET("api/v1/payments/orders/{orderId}/balance") suspend fun paymentBalance(@Path("orderId") orderId: String): PaymentBalanceDto
     @POST("api/v1/payments/orders/{orderId}/cancel-pending") suspend fun cancelPendingPayment(@Path("orderId") orderId: String)
+    @GET("api/v1/i18n/messages") suspend fun i18nMessages(@Query("lang") lang: String): I18nCatalogueDto
     @GET("api/v1/admin/audit") suspend fun auditEvents(@Query("limit") limit: Int = 200,@Query("action") action: String? = null,@Query("resourceType") resourceType: String? = null,@Query("from") from: String? = null,@Query("to") to: String? = null): List<AuditEventDto>
     @GET("api/v1/payments/pending") suspend fun pendingPayments(): List<PendingPaymentDto>
     @POST("api/v1/payments/{id}/confirm-settlement") suspend fun confirmSettlement(@Path("id") id: String,@Body request: ConfirmSettlementRequest): PaymentIntentDto

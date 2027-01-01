@@ -286,6 +286,8 @@ data class PolicyDto(
 // ---- admin requests ----
 @Serializable data class NameRequest(val name: String)
 @Serializable data class ActiveRequest(val active: Boolean)
+@Serializable data class I18nCatalogueDto(val language: String? = null, val messages: Map<String, String> = emptyMap())
+
 @Serializable data class CategoryDto(val id: String, val name: String, val nameAr: String? = null, val nameEn: String? = null)
 
 @Serializable

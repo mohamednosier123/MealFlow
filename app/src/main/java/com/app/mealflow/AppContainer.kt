@@ -57,6 +57,15 @@ class AppContainer(context: Context) {
     }
     val catalogCache = CatalogCache(context.applicationContext)
 
+    /**
+     * The sentences the server has for its refusal codes, in the language the app is running in. Fetched once per
+     * session so a code this build has never heard of still reads as a sentence and not as a bare word.
+     */
+    suspend fun refreshRefusalCatalogue() {
+        val lang = if (com.app.mealflow.core.ui.AppLanguage.arabic) "ar" else "en"
+        runCatching { com.app.mealflow.core.network.RefusalCatalogue.replace(api.i18nMessages(lang).messages) }
+    }
+
     private companion object { const val SLOW_CALL_MS = 15_000L }
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }

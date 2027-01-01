@@ -139,6 +139,8 @@ private fun MainShell(container: AppContainer, session: Session) {
     // Tell the backend this phone and its language so push messages arrive in that language (does nothing without Firebase).
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(session.token) { if (!session.isPlatformAdmin && !session.isDriver) container.push.register(context) }
+    // The words the server uses for a refusal it learned after this build: fetched once per session, in the app's language.
+    LaunchedEffect(session.token) { if (session.token.isNotBlank()) container.refreshRefusalCatalogue() }
 
     // A tapped notification (phone alert or the in-app list) opens the right screen.
     val link by container.deepLink.collectAsStateWithLifecycle()

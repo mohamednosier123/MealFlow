@@ -80,7 +80,7 @@ fun Throwable.userMessage(context: Context): String {
         code() == 404 -> context.getString(R.string.err_not_found)
         code() in 500..599 -> context.getString(R.string.err_server_down, code())
         // A refusal this build has no sentence for: the polite one, never the server's own English text.
-        code() in 400..499 -> context.getString(R.string.err_refused)
+        code() in 400..499 -> RefusalCatalogue.of(refusal) ?: context.getString(R.string.err_refused)
         else -> context.getString(R.string.err_generic)
     }
 }
