@@ -230,6 +230,12 @@ fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
         ).forEach { (label, amount) ->
             val value = amount?.amount?.toDoubleOrNull() ?: 0.0
             if (value != 0.0) LabeledRow(label, amount.label())
+            // What was already settled in cash sits right under the orders it belongs to, not in a line of its own.
+            if (label == t("Orders", "طلبات")) {
+                w.ordersPaidCash?.takeIf { (it.amount.toDoubleOrNull() ?: 0.0) != 0.0 }?.let {
+                    LabeledRow(t("Paid in cash", "دفعتها كاش"), it.label())
+                }
+            }
         }
         // The statement's own total, named: it is what explains a difference before anybody asks about it.
         w.ordersLedgerTotal?.let { LabeledRow(t("Orders statement", "كشف الطلبات"), it.label()) }

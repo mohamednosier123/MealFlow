@@ -48,6 +48,8 @@ data class WalletDto(
     val groupOwed: MoneyDto? = null,
     /** What the orders statement adds up to, so the two screens can be reconciled instead of argued about. */
     val ordersLedgerTotal: MoneyDto? = null,
+    /** The part of those orders already paid in cash, so "orders" and "still owed" can both be explained. */
+    val ordersPaidCash: MoneyDto? = null,
 )
 
 @Serializable
