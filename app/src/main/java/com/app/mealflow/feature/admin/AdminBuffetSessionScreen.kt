@@ -135,7 +135,9 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                                 // Only week cash is collected at the counter; a deferred booking sits on the account instead.
                                 // The buffet names its week cash CASH_IN_A_WEEK (the office calls the same idea CREDIT_WEEK).
                                 val weekCash = r.paymentMode.equals("CREDIT_WEEK", ignoreCase = true) || r.paymentMode.equals("CASH_IN_A_WEEK", ignoreCase = true)
-                                if (r.employeePays > 0.0 && weekCash) {
+                                // No cash changes hands before the meal does: until it is handed over there is nothing to
+                                // collect, so the button is not offered and the server refuses it anyway.
+                                if (r.employeePays > 0.0 && weekCash && r.deliveredAt != null) {
                                     if (r.cashCollectedAt != null) {
                                         Text(
                                             t("Cash collected ", "الكاش اتحصّل ") + formatInstant(r.cashCollectedAt),

@@ -39,6 +39,28 @@ fun Throwable.userMessage(context: Context): String {
         detail.startsWith("CANNOT_DEACTIVATE_YOURSELF") -> context.getString(R.string.err_deactivate_self)
         // The week's cash was already taken: the second press says so instead of collecting it again.
         detail.startsWith("ALREADY_COLLECTED") -> context.getString(R.string.err_already_collected)
+        // A closed order says how it closed, not why a rule about timing does not apply to it.
+        detail.startsWith("ORDER_ALREADY_CANCELLED") -> context.getString(R.string.err_order_cancelled)
+        detail.startsWith("ORDER_ALREADY_REJECTED") -> context.getString(R.string.err_order_rejected)
+        detail.startsWith("ORDER_ALREADY_DELIVERED") -> context.getString(R.string.err_order_delivered)
+        detail.startsWith("ORDER_NOT_EDITABLE") -> context.getString(R.string.err_not_editable)
+        detail.startsWith("ORDER_CUTOFF_PASSED") -> context.getString(R.string.err_cutoff_passed)
+        detail.startsWith("NOT_DELIVERED") -> context.getString(R.string.err_not_delivered_yet)
+        detail.startsWith("QUOTATION_OUTDATED") -> context.getString(R.string.err_quote_outdated)
+        detail.startsWith("NO_QUOTATION") -> context.getString(R.string.err_no_quotation)
+        detail.startsWith("AMOUNT_DECIMALS_INVALID") -> context.getString(R.string.err_amount_decimals)
+        detail.startsWith("OFFER_PRICE_INVALID") || detail.startsWith("PRICE_INVALID") -> context.getString(R.string.err_price_positive)
+        // Any other repeated action: one sentence for the family, so a new code never arrives as English.
+        detail.startsWith("ALREADY_") -> context.getString(R.string.err_already_done)
+        // A state that does not allow the action, and the handful of refusals a person can actually reach: said as a
+        // sentence, never as the server's "REQUESTED -> READY" or its own English wording.
+        detail.startsWith("INVALID_TRANSITION") -> context.getString(R.string.err_invalid_transition)
+        detail.startsWith("NOT_WEEK_CASH") -> context.getString(R.string.err_not_week_cash)
+        detail.startsWith("RESERVATION_NOT_DELIVERABLE") -> context.getString(R.string.err_reservation_not_deliverable)
+        detail.startsWith("PAYMENT_EXCEEDS_OUTSTANDING") -> context.getString(R.string.err_payment_exceeds)
+        detail.startsWith("NO_APPROVED_PRICE") -> context.getString(R.string.err_no_approved_price)
+        detail.startsWith("CATERING_ALREADY_PAID") -> context.getString(R.string.err_catering_paid)
+        detail.startsWith("CATERING_NOT_OPEN_FOR_OFFERS") -> context.getString(R.string.err_catering_closed)
         code() == 401 -> context.getString(R.string.err_login)
         code() == 403 -> context.getString(R.string.err_forbidden)
         // The app only calls fixed paths, so a 404 means the address is not this backend.
