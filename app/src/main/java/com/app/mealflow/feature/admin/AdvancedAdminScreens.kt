@@ -491,7 +491,11 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit, session: c
 
 /** Nobody has taken this one yet: either no driver is named, or the server says it is still up for grabs. */
 private fun AdminDeliveryDto.isWaitingForDriver(): Boolean =
-    driverName.isNullOrBlank() || status.trim().uppercase() in setOf("AVAILABLE", "UNASSIGNED", "PENDING")
+    namedDriver() == null || status.trim().uppercase() in setOf("AVAILABLE", "UNASSIGNED", "PENDING")
+
+/** The server writes a dash when nobody has taken the delivery, which is not a name and must not be printed as one. */
+private fun AdminDeliveryDto.namedDriver(): String? =
+    driverName?.trim()?.takeIf { it.isNotEmpty() && it != "-" && it != "—" }
 
 /** The delivery's own state, in the reader's language, with a translated fallback for a code the app has not met. */
 @Composable
@@ -533,7 +537,7 @@ fun AdminDeliveriesScreen(container: AppContainer,onBack:()->Unit) {
                         Text(delivery.employeeName, style = MaterialTheme.typography.bodyMedium)
                         // Whose driver it is, or the plain fact that nobody has taken it yet.
                         Text(
-                            delivery.driverName?.takeIf { it.isNotBlank() }?.let { t("Driver: ", "المندوب: ") + it }
+                            delivery.namedDriver()?.let { t("Driver: ", "المندوب: ") + it }
                                 ?: t("Waiting for a driver", "مستني مندوب"),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (delivery.isWaitingForDriver()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
