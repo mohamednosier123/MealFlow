@@ -105,7 +105,10 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                         m.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                         m.vendorName?.let { LabeledRow(t("Vendor", "المورد"), it) }
                         m.quoteAmount?.let { LabeledRow(t("Price", "السعر"), egp(it), emphasized = true) }
-                        m.scheduledAt?.let { LabeledRow(t("Visit", "الزيارة"), formatInstant(it)) }
+                        LabeledRow(
+                            t("Visit", "الزيارة"),
+                            m.scheduledAt?.let { formatInstant(it) } ?: t("Not set", "لم يُحدد"),
+                        )
                         m.locationName?.let { LabeledRow(t("Where", "المكان"), it + (m.locationNote?.let { n -> " · $n" } ?: "")) }
                         m.completionPhotoUrl?.let { LabeledRow(t("After photo", "صورة بعد الشغل"), t("on file", "محفوظة")) }
                         if (m.offers.isNotEmpty()) {
@@ -267,7 +270,9 @@ private fun AssignDialog(container: AppContainer, request: MaintenanceRequestDto
     val actions = rememberActions()
     val vendorsVm = rememberLoader("maintenance-vendors") { container.catalog.vendors() }
     var vendorId by rememberSaveable { mutableStateOf(request.vendorId.orEmpty()) }
-    var visitAt by rememberSaveable { mutableStateOf(request.scheduledAt ?: defaultDateTime(24)) }
+    // Empty unless a visit was already booked. A date that arrives pre-filled is a date nobody chose, and the button
+    // next to it was ready to book it.
+    var visitAt by rememberSaveable { mutableStateOf(request.scheduledAt.orEmpty()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -292,6 +297,12 @@ private fun AssignDialog(container: AppContainer, request: MaintenanceRequestDto
                     }
                 }
                 DateTimeField(visitAt, { visitAt = it }, t("Visit date and time", "تاريخ ووقت الزيارة"))
+                if (visitAt.isBlank()) {
+                    Text(
+                        t("Pick the day and time the workshop comes.", "اختار اليوم والوقت اللي الورشة هتيجي فيه."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         confirmButton = {

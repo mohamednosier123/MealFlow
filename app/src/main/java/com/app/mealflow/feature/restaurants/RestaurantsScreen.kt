@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -70,6 +71,7 @@ fun CartAction(count: Int, onClick: () -> Unit) {
  * per place with its initial, its name, what it serves and how long it takes. A place that is switched off stays in
  * the list, greyed, with "مقفول" on it: hiding it would leave the person wondering where it went.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RestaurantsScreen(container: AppContainer, onOpenVendor: (String) -> Unit, onOpenCart: () -> Unit) {
     val vm = rememberLoader("vendors") { container.catalog.vendors() }
@@ -125,7 +127,13 @@ fun RestaurantsScreen(container: AppContainer, onOpenVendor: (String) -> Unit, o
                         val kinds = vendors.map { it.type }.distinct()
                         if (kinds.size > 1) {
                             item {
-                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                // The filters wrap onto a second line instead of running off the edge: a filter a person
+                                // cannot see is a filter they do not have.
+                                androidx.compose.foundation.layout.FlowRow(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
                                     TypePill(stringResource(R.string.filter_all), type == null) { type = null }
                                     kinds.forEach { kind ->
                                         TypePill(kindLabel(kind), type == kind) { type = if (type == kind) null else kind }
