@@ -108,7 +108,10 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                             SectionCard {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(r.employeeName.ifBlank { t("Employee", "موظف") }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                                    Text(com.app.mealflow.core.ui.latin(r.headCount) + t(" people", " أفراد"), style = MaterialTheme.typography.bodySmall)
+                                    Text(
+                                        com.app.mealflow.core.ui.latin(r.headCount) + " " + if (r.headCount == 1) t("person", "فرد") else t("people", "أفراد"),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
                                 }
                                 // Attendance is the moment the meal changes hands; the record keeps who and when.
                                 if (r.deliveredAt != null) {

@@ -186,8 +186,8 @@ private fun CampaignCard(
             }
             if (campaign.status == "RECEIVED" || campaign.status == "COMPLETED") {
                 Text(
-                    t("Handed out ${campaign.handedOut} of ${campaign.recipientCount}",
-                        "اتسلم ${campaign.handedOut} من ${campaign.recipientCount}"),
+                    t("Handed out ${numberText(campaign.handedOut.toString())} of ${numberText(campaign.recipientCount.toString())}",
+                        "اتسلم ${numberText(campaign.handedOut.toString())} من ${numberText(campaign.recipientCount.toString())}"),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -220,8 +220,8 @@ private fun CampaignCard(
                         Column(Modifier.weight(1f)) {
                             Text(q.supplierName ?: t("Supplier", "مورد"), style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                t("${money(q.total.toString())} EGP, delivery ${q.promisedDate}",
-                                    "${money(q.total.toString())} جنيه، التسليم ${q.promisedDate}"),
+                                t("${money(q.total.toString())} EGP, delivery ${giftDay(q.promisedDate)}",
+                                    "${money(q.total.toString())} جنيه، التسليم ${giftDay(q.promisedDate)}"),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
