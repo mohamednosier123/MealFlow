@@ -178,6 +178,10 @@ interface ApiService {
     @GET("api/v1/buffets/{sessionId}/reservations") suspend fun buffetReservations(@Path("sessionId") sessionId: String): List<BuffetReservationDto>
     @POST("api/v1/buffets/{sessionId}/reservations/{reservationId}/deliver") suspend fun deliverBuffetReservation(
         @Path("sessionId") sessionId: String, @Path("reservationId") reservationId: String): BuffetReservationDto
+    /** Who came: the operator marks the person in with the number of people who turned up. */
+    @POST("api/v1/buffets/{sessionId}/reservations/{reservationId}/attend") suspend fun attendBuffetReservation(
+        @Path("sessionId") sessionId: String, @Path("reservationId") reservationId: String, @Body request: BuffetAttendRequest
+    ): BuffetReservationDto
     /** The cash for a booking, taken at the counter; it is what closes a cash week for the buffet. */
     @POST("api/v1/buffets/{sessionId}/reservations/{reservationId}/collect-cash") suspend fun collectBuffetCash(
         @Path("sessionId") sessionId: String, @Path("reservationId") reservationId: String): BuffetReservationDto

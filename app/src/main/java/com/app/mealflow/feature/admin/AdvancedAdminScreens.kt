@@ -933,6 +933,7 @@ private fun auditActionLabel(action: String): String = when (action.uppercase())
     "BUFFET_WEEK_CASH_COLLECTED" -> t("Week's cash collected", "تحصيل كاش الأسبوع")
     "BUFFET_CASH_COLLECTED" -> t("Counter cash collected", "تحصيل كاش الكاشير")
     "BUFFET_WEEK_BLOCK_WAIVED" -> t("Late-week block waived", "إعفاء من منع الأسبوع المتأخر")
+    "BUFFET_RESERVATION_ATTENDED" -> t("Buffet order attended", "تسجيل حضور طلب بوفيه")
     // the office shop and its requests
     "OFFICE_ORDER_PLACED" -> t("Office order placed", "اتعمل طلب مكتب")
     "OFFICE_ORDER_ACCEPTED" -> t("Office order accepted", "تم قبول طلب مكتب")

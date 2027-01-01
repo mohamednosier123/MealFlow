@@ -570,6 +570,7 @@ data class StockDto(
     val paymentMode: String? = null)
 @Serializable data class BuffetQuoteRequest(val headCount: Int, val lines: List<BuffetLineRequest>? = null)
 @Serializable data class BuffetPriceDto(val itemsTotal: Double = 0.0, val companySubsidy: Double = 0.0, val employeePays: Double = 0.0)
+@Serializable data class BuffetAttendRequest(val count: Int? = null)
 @Serializable data class BuffetReservationDto(val id: String, val sessionId: String, val headCount: Int, val status: String, val createdAt: String,
     val chargeAmount: Double = 0.0, val companySubsidy: Double = 0.0, val employeePays: Double = 0.0,
     /** Who booked it, so the person handing the meal over knows whose it is. */
@@ -578,6 +579,10 @@ data class StockDto(
     val deliveredAt: String? = null,
     /** When the counter took the cash for this booking. */
     val cashCollectedAt: String? = null,
+    /** Who actually came, and how many of the people the order was booked for: the operator marks it at the counter. */
+    val attendedCount: Int? = null,
+    val attendedAt: String? = null,
+    val attendedBy: String? = null,
     /** DEFERRED is on the account; CREDIT_WEEK is cash the counter takes and closes at the end of the week. */
     val paymentMode: String? = null,
     /** The day the week's cash falls due, when the booking is week cash. */
