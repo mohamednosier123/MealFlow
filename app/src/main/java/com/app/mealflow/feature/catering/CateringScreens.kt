@@ -43,6 +43,8 @@ import com.app.mealflow.core.ui.SoftPill
 import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.StatePanel
 import com.app.mealflow.core.ui.UiState
+import com.app.mealflow.core.ui.egp
+import com.app.mealflow.core.ui.formatDay
 import com.app.mealflow.core.ui.formatInstant
 import com.app.mealflow.core.ui.latin
 import com.app.mealflow.core.ui.moneyShort
@@ -63,8 +65,12 @@ fun CateringEventsScreen(container: AppContainer, onBack: () -> Unit, onOpenEven
     val actions = rememberActions()
     val toast = toastOf()
     var create by remember { mutableStateOf(false) }
+    val session by container.sessionStore.session.collectAsStateWithLifecycle(initialValue = null)
+    // The service coordinator opens the event; the company owner approves and pays it.
+    val current = session
+    val canOpen = current != null && ("SERVICE_COORDINATOR" in current.roles || current.isCompanyAdmin)
     ScreenScaffold(title = t("Catering", "الكاترينج"), onBack = onBack, actions = {
-        TextButton(onClick = { create = true }) { Text(t("New event", "اجتماع جديد")) }
+        if (canOpen) TextButton(onClick = { create = true }) { Text(t("New event", "مناسبة جديدة")) }
     }) { padding ->
         StateContent(vm, Modifier.padding(padding)) { events ->
             if (events.isEmpty()) {
@@ -72,8 +78,8 @@ fun CateringEventsScreen(container: AppContainer, onBack: () -> Unit, onOpenEven
                     icon = Icons.Outlined.Restaurant,
                     title = t("No catering events yet", "مفيش مناسبات كاترينج لسه"),
                     body = t("Open an event with its date, headcount and budget per person, then collect offers from restaurants.", "افتح مناسبة بالتاريخ والعدد والميزانية للفرد، وبعدها اجمع عروض المطاعم."),
-                    actionText = t("New event", "اجتماع جديد"),
-                    onAction = { create = true },
+                    actionText = if (canOpen) t("New event", "مناسبة جديدة") else null,
+                    onAction = { if (canOpen) create = true },
                 )
             } else LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(events, key = { it.id }) { event -> EventCard(event) { onOpenEvent(event.id) } }
@@ -114,10 +120,13 @@ fun CateringEventsScreen(container: AppContainer, onBack: () -> Unit, onOpenEven
 @Composable
 private fun EventCard(event: CateringEventDto, onClick: () -> Unit) {
     DesignCard {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(event.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
-            SoftPill(cateringStatus(event.status), statusTone(event.status))
-        }
+        Text(event.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+        SoftPill(cateringStatus(event.status), statusTone(event.status))
+        Text(
+            t("Event date ", "تاريخ المناسبة ") + runCatching { formatDay(java.time.LocalDate.parse(event.date.take(10))) }.getOrDefault(event.date),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Text(
             t("Headcount ", "العدد ") + latin(event.headcount) + t(" · budget ", " · ميزانية الفرد ") +
                 stringResource(R.string.price_egp, moneyShort(event.perPersonBudget.amount)),
@@ -129,6 +138,12 @@ private fun EventCard(event: CateringEventDto, onClick: () -> Unit) {
         }
         SecondaryPill(t("Open", "افتح"), onClick = onClick, modifier = Modifier.padding(top = 8.dp))
     }
+}
+
+/** What the company set aside for the whole event: the per-person budget times the headcount. */
+private fun budgetTotal(event: CateringEventDto): String? {
+    val per = event.perPersonBudget.amount.toBigDecimalOrNull() ?: return null
+    return per.multiply(java.math.BigDecimal(event.headcount)).toPlainString()
 }
 
 @Composable
@@ -157,15 +172,48 @@ fun CateringEventScreen(eventId: String, container: AppContainer, onBack: () -> 
     val actions = rememberActions()
     val toast = toastOf()
     var addOffer by remember { mutableStateOf(false) }
+    val session by container.sessionStore.session.collectAsStateWithLifecycle(initialValue = null)
+    // Offers are the coordinator's job; the money is the company owner's; the receipt is the office's.
+    val current = session
+    val canCollectOffers = current != null && ("SERVICE_COORDINATOR" in current.roles || current.isCompanyAdmin)
+    val canApprove = current?.isCompanyAdmin == true
+    // the server refuses a receipt from OFFICE_PROVIDER (403), so the button follows the roles it does accept
+    val canReceive = current != null && ("SERVICE_COORDINATOR" in current.roles || current.isCompanyAdmin)
     ScreenScaffold(title = t("Catering event", "مناسبة كاترينج"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { event ->
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     DesignCard {
-                        Text(event.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(event.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+                        SoftPill(cateringStatus(event.status), statusTone(event.status))
+                        Text(
+                            t("Event date ", "تاريخ المناسبة ") + runCatching { formatDay(java.time.LocalDate.parse(event.date.take(10))) }.getOrDefault(event.date),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth(),
+                        )
                         BillRow(t("Headcount", "العدد"), latin(event.headcount))
                         BillRow(t("Budget per person", "ميزانية الفرد"), stringResource(R.string.price_egp, moneyShort(event.perPersonBudget.amount)))
-                        event.offerTotal?.let { BillRow(t("Chosen offer", "العرض المختار"), stringResource(R.string.price_egp, moneyShort(it.amount)), emphasized = true) }
+                        // The budget the company set for the whole event, so the chosen offer can be read against it.
+                        budgetTotal(event)?.let { BillRow(t("Budget for the event", "ميزانية المناسبة"), stringResource(R.string.price_egp, moneyShort(it))) }
+                        event.offerTotal?.let { total ->
+                            BillRow(t("Cost of the chosen offer", "تكلفة العرض المختار"), stringResource(R.string.price_egp, moneyShort(total.amount)), emphasized = true)
+                            budgetTotal(event)?.let { budget ->
+                                val left = budget.toBigDecimalOrNull()?.subtract(total.amount.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO)
+                                BillRow(
+                                    if ((left?.signum() ?: 0) < 0) t("Over the budget", "زيادة عن الميزانية") else t("Left from the budget", "الباقي من الميزانية"),
+                                    stringResource(R.string.price_egp, moneyShort(left?.abs()?.toPlainString() ?: budget)),
+                                )
+                            }
+                        }
+                        if (event.approvedAt != null) {
+                            BillRow(t("Approved by", "وافق عليها"), event.approvedBy.orEmpty())
+                            Text(formatInstant(event.approvedAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            event.offerTotal?.let {
+                                Text(
+                                    t("The company paid ", "الشركة دفعت ") + stringResource(R.string.price_egp, moneyShort(it.amount)),
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
                         Text(
                             t("The company approves and pays this bill; it is not on the employee and not from an allowance.", "الشركة هي اللي بتوافق وبتدفع الفاتورة دي؛ مش على الموظف ومش من البدل."),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -174,17 +222,17 @@ fun CateringEventScreen(eventId: String, container: AppContainer, onBack: () -> 
                 }
                 item { Text(t("Offers", "العروض"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
                 items(event.offers, key = { it.id }) { offer ->
-                    OfferCard(offer, canSelect = event.status == "DRAFT") {
+                    OfferCard(offer, canSelect = event.status == "DRAFT" && canCollectOffers) {
                         actions.run(onSuccess = { vm.load() }) { container.catering.selectOffer(event.id, offer.id) }
                     }
                 }
-                item { SecondaryPill(t("Add an offer from a restaurant", "ضيف عرض من مطعم"), onClick = { addOffer = true }) }
+                if (canCollectOffers) item { SecondaryPill(t("Add an offer from a restaurant", "ضيف عرض من مطعم"), onClick = { addOffer = true }) }
                 item {
                     when (event.status) {
-                        "OFFER_SELECTED" -> PrimaryPill(t("Approve and pay", "موافقة ودفع"), onClick = {
+                        "OFFER_SELECTED" -> if (canApprove) PrimaryPill(t("Approve and pay", "موافقة ودفع"), onClick = {
                             actions.run(onSuccess = { vm.load(); toast(tx("Approved", "اتوافق عليها")) }) { container.catering.approve(event.id) }
                         })
-                        "APPROVED" -> PrimaryPill(t("The office received it", "المكتب استلم"), onClick = {
+                        "APPROVED" -> if (canReceive) PrimaryPill(t("The office received it", "المكتب استلم"), onClick = {
                             actions.run(onSuccess = { vm.load(); toast(tx("Recorded as received", "اتسجلت كاستلام")) }) { container.catering.receive(event.id) }
                         })
                         else -> Unit
