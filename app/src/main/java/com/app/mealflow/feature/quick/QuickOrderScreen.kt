@@ -73,7 +73,7 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text(v.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                        Text(tx("delivery ", "التوصيل ") + com.app.mealflow.core.ui.money(v.deliveryFee.amount) + " " + stringResource(com.app.mealflow.R.string.currency_egp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(tx("delivery ", "التوصيل ") + "${v.deliveryFee.amount} ${v.deliveryFee.currency}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     IconButton(onClick = { favourites.toggle(v.id) }) { Icon(Icons.Filled.Star, contentDescription = "Remove from favourites") }
                                 }
@@ -108,7 +108,7 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
                             SectionCard {
                                 Text(order.vendorName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Text(order.lines.joinToString(", ") { "${it.quantity}x ${it.name}" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(tx("you paid ", "دفعت ") + com.app.mealflow.core.ui.money(order.employeePays.amount) + " " + stringResource(com.app.mealflow.R.string.currency_egp), style = MaterialTheme.typography.bodySmall)
+                                Text(tx("you paid ", "دفعت ") + "${order.employeePays.amount} ${order.employeePays.currency}", style = MaterialTheme.typography.bodySmall)
                                 Button(
                                     onClick = {
                                         busy = true

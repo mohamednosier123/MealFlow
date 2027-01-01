@@ -56,9 +56,6 @@ import java.time.LocalDate
 fun GiftsScreen(container: AppContainer, session: Session, onBack: () -> Unit, onNew: () -> Unit, onHandouts: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val staff = session.isCompanyAdmin || session.isPlatformAdmin || session.isOfficeProvider
-    // The campaigns are the company's own paperwork: a vendor or a plain employee was offered a tab that never loaded
-    // (their campaigns list was never asked for, so it sat on "loading" for ever). They only get their own gifts.
-    val canSeeCampaigns = staff || "SERVICE_COORDINATOR" in session.roles
     var campaigns by remember { mutableStateOf<List<GiftCampaignDto>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -66,11 +63,11 @@ fun GiftsScreen(container: AppContainer, session: Session, onBack: () -> Unit, o
     var quoting by remember { mutableStateOf<GiftCampaignDto?>(null) }
     // One door, two tabs: what I was given, and the campaigns the company runs. The old build made them two doors
     // and a person had to guess which one held his own gift.
-    var tab by rememberSaveable { mutableStateOf(if (canSeeCampaigns) 1 else 0) }
+    var tab by rememberSaveable { mutableStateOf(if (staff) 1 else 0) }
 
     LaunchedEffect(reload) {
         error = null
-        runCatching { if (canSeeCampaigns) container.gifts.campaigns() else emptyList<GiftCampaignDto>() }
+        runCatching { if (staff) container.gifts.campaigns() else emptyList<GiftCampaignDto>() }
             .onSuccess { campaigns = it }
             .onFailure { error = it.friendly(); campaigns = emptyList() }
     }
@@ -90,7 +87,7 @@ fun GiftsScreen(container: AppContainer, session: Session, onBack: () -> Unit, o
             TextButton(onClick = onBack) { Text(t("Back", "رجوع")) }
             Text(t("Gifts and occasions", "الهدايا والمناسبات"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
         }
-        if (canSeeCampaigns) Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(t("My gifts", "هداياي"), t("Campaigns", "الحملات")).forEachIndexed { index, label ->
                 if (index == tab) Button(onClick = { tab = index }, modifier = Modifier.weight(1f)) { Text(label) }
                 else OutlinedButton(onClick = { tab = index }, modifier = Modifier.weight(1f)) { Text(label) }
@@ -176,7 +173,7 @@ private fun CampaignCard(
                 Text(campaign.itemName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(statusLabel(campaign.status), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
-            Text(com.app.mealflow.core.ui.bidi(occasionLabel(campaign.occasion, campaign.occasionLabel)), style = MaterialTheme.typography.bodyMedium)
+            Text(occasionLabel(campaign.occasion, campaign.occasionLabel), style = MaterialTheme.typography.bodyMedium)
             Text(
                 // Every number on this line goes through the formatter, and the date is said the way the app says dates.
                 t("${numberText(campaign.totalQuantity.toString())} gifts · ${numberText(campaign.recipientCount.toString())} people · deliver ${giftDay(campaign.deliveryDate)}",
@@ -425,8 +422,7 @@ fun GiftNewScreen(container: AppContainer, onBack: () -> Unit, onCreated: () -> 
         OutlinedTextField(value = itemName, onValueChange = { itemName = it }, label = { Text(t("The gift", "الهدية")) }, singleLine = true)
         OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text(t("Description (optional)", "وصف (اختياري)")) })
         com.app.mealflow.core.ui.NumberField(perRecipient, { perRecipient = it }, t("How many each person gets", "كل شخص ياخد كام"), decimals = false)
-        // A date field, not a free text box: the day is picked and printed the way every other date on the app is printed.
-        com.app.mealflow.core.ui.DateField(deliveryDate, { deliveryDate = it }, t("Delivery date", "ميعاد التسليم"))
+        OutlinedTextField(value = deliveryDate, onValueChange = { deliveryDate = it }, label = { Text(t("Delivery date (YYYY-MM-DD)", "ميعاد التسليم (سنة-شهر-يوم)")) }, singleLine = true)
         com.app.mealflow.core.ui.NumberField(leadDays, { leadDays = it }, t("Remind me this many days before", "فكرني قبل الميعاد بكام يوم"), decimals = false)
         Text(
             t("The whole company receives it. The office boy brings a supplier's price next, and you approve it.",

@@ -66,20 +66,6 @@ import java.util.UUID
 fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(0) }
     val perf = rememberLoader("office-performance") { container.office.performance() }
-    val me = container.sessionStore.session.collectAsStateWithLifecycle(initialValue = null).value
-    // Stock, accounts and credit are the office staff's own books: the server answers "office staff only" to anyone
-    // else, so those tabs are not offered where the only possible answer is a refusal.
-    val ownBooks = me != null && (me.isOfficeProvider || me.isCompanyAdmin || me.isPlatformAdmin)
-    val tabs = buildList {
-        add(t("Orders", "الطلبات"))
-        add(t("Requests", "طلبات المنتجات"))
-        if (ownBooks) {
-            add(t("Stock", "المخزون"))
-            add(t("Accounts", "الحسابات"))
-            add(t("Credit", "الآجل"))
-        }
-    }
-    val current = tab.coerceIn(0, tabs.lastIndex)
     ScreenScaffold(title = t("Office dashboard", "لوحة المكتب"), onBack = onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             StateContentInline(perf) { p ->
@@ -90,12 +76,12 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
                     Stat(t("Avg. prep", "متوسط التجهيز"), p.avgPrepMinutes?.let { "%.0f ".format(it) + t("min", "د") } ?: "—", Modifier.weight(1f), labelLines = 2)
                 }
             }
-            ScrollableTabRow(selectedTabIndex = current, edgePadding = Spacing.xs) {
-                tabs.forEachIndexed { i, label ->
-                    Tab(selected = current == i, onClick = { tab = i }, text = { Text(label) })
+            ScrollableTabRow(selectedTabIndex = tab, edgePadding = Spacing.xs) {
+                listOf(t("Orders", "الطلبات"), t("Requests", "طلبات المنتجات"), t("Stock", "المخزون"), t("Accounts", "الحسابات"), t("Credit", "الآجل")).forEachIndexed { i, label ->
+                    Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label) })
                 }
             }
-            when (current) {
+            when (tab) {
                 0 -> ProviderOrdersTab(container)
                 1 -> ProviderRequestsTab(container)
                 2 -> ProviderStockTab(container)
