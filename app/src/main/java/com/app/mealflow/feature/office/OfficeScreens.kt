@@ -346,6 +346,12 @@ fun OfficeOrderDetailScreen(container: AppContainer, orderId: String, onBack: ()
                     o.locationNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     o.rejectReason?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Text(methodLabel(o.paymentMethod), style = MaterialTheme.typography.bodyMedium)
+                    // Cash after a week is due on a date the server sets; show it instead of leaving the promise open.
+                    o.dueDate?.let { d ->
+                        runCatching { java.time.LocalDate.parse(d.take(10)) }.getOrNull()?.let {
+                            Text(t("Due ", "المستحق: ") + com.app.mealflow.core.ui.formatDay(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
                 }
                 SectionCard {
                     o.items.forEach { LabeledRow("${it.quantity} x ${it.name}", priceLabel(it.lineTotal)) }

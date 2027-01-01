@@ -442,6 +442,7 @@
     <string name="driver_notif_text">Sharing your location while you are on an active delivery</string>
     <string name="err_no_internet">No internet connection on this phone. Turn on mobile data or Wi-Fi and try again.</string>
     <string name="err_bad_address">The server address is wrong or the server is not running. Log out and check the address.</string>
+    <string name="err_credit_week_open">An earlier cash week is still open. Close it first.</string>
     <string name="err_server_down">The server is not answering (code %1$d). It may be starting up; try again in a minute.</string>
     <string name="err_timeout">The server took too long to answer. Try again.</string>
     <string name="err_logout_change_server">Log out and change the server address</string>

@@ -26,7 +26,7 @@ fun paymentMethodLabel(method: String?): String {
         "WALLET" -> t("Wallet", "المحفظة")
         "CARD" -> t("Card", "بطاقة")
         "TAB" -> t("On my account", "على حسابي")
-        "CREDIT" -> t("On credit", "آجل")
+        "CREDIT_WEEK", "CREDIT" -> t("Cash after a week", "كاش بعد أسبوع")
         else -> humanizeCode(method)
     }
 }

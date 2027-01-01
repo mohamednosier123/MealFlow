@@ -85,7 +85,8 @@ fun statusColor(status: String): Color = when (status) {
 fun methodLabel(method: String): String = when (method) {
     "TAB" -> t("Add to my account", "على حسابي (أدفع لاحقاً)")
     "CASH" -> t("Cash to the office boy", "كاش للأوفيس بوي")
-    "CREDIT" -> t("On credit", "آجل")
+    // The server's own word for cash after a week; CREDIT is the older name for the same thing.
+    "CREDIT_WEEK", "CREDIT" -> t("Cash after a week", "كاش بعد أسبوع")
     else -> t("Pay on delivery", "أدفع عند الاستلام")
 }
 
@@ -126,10 +127,10 @@ fun PaymentChooser(settings: OfficeSettingsDto, method: String, onChange: (Strin
             if (settings.payImmediatelyEnabled) FilterChip(selected = method == "IMMEDIATE", onClick = { onChange("IMMEDIATE") }, label = { Text(methodLabel("IMMEDIATE")) })
             if (settings.payLaterEnabled) FilterChip(selected = method == "TAB", onClick = { onChange("TAB") }, label = { Text(methodLabel("TAB")) })
             if (settings.allowCashToProvider) FilterChip(selected = method == "CASH", onClick = { onChange("CASH") }, label = { Text(methodLabel("CASH")) })
-            if (settings.allowCreditWeek || settings.allowCreditMonth) FilterChip(selected = method == "CREDIT", onClick = { onChange("CREDIT") }, label = { Text(methodLabel("CREDIT")) })
+            if (settings.allowCreditWeek || settings.allowCreditMonth) FilterChip(selected = method == "CREDIT_WEEK", onClick = { onChange("CREDIT_WEEK") }, label = { Text(methodLabel("CREDIT_WEEK")) })
         }
         // the terms the administrator allows, and the end of the week is the default he asked for
-        if (method == "CREDIT") {
+        if (method == "CREDIT_WEEK") {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 if (settings.allowCreditWeek) FilterChip(selected = creditTerm == "WEEK", onClick = { onTerm("WEEK") }, label = { Text(t("End of this week", "آخر الأسبوع")) })
                 if (settings.allowCreditMonth) FilterChip(selected = creditTerm == "MONTH", onClick = { onTerm("MONTH") }, label = { Text(t("End of this month", "آخر الشهر")) })

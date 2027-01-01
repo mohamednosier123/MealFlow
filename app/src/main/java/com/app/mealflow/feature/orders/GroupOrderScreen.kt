@@ -174,6 +174,24 @@ fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Uni
                         if (kotlin.math.abs(cost - funded) > 0.01) {
                             Text(t("The two sides do not match", "الطرفين مش متساويين"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
+                        // Each member's card has to add up to the order's own numbers, or the screen is telling two stories.
+                        fun sum(amounts: List<String>) = amounts.sumOf { it.toDoubleOrNull() ?: 0.0 }
+                        val memberAllowance = sum(g.members.map { it.companySubsidy.amount })
+                        val memberPays = sum(g.members.map { it.employeePays.amount })
+                        if (g.members.isNotEmpty() && kotlin.math.abs(memberAllowance - (g.companySubsidy.amount.toDoubleOrNull() ?: 0.0)) > 0.01) {
+                            Text(
+                                t("The members' allowances add up to ", "مجموع بدل الأعضاء ") + com.app.mealflow.core.ui.egp(memberAllowance.toString()) +
+                                    t(" but the company's part is ", " والمساهمة في الكارت ") + g.companySubsidy.label(),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        if (g.members.isNotEmpty() && kotlin.math.abs(memberPays - (g.employeesPay.amount.toDoubleOrNull() ?: 0.0)) > 0.01) {
+                            Text(
+                                t("What the members owe adds up to ", "مجموع اللي على الأعضاء ") + com.app.mealflow.core.ui.egp(memberPays.toString()) +
+                                    t(" but the order says ", " والطلب بيقول ") + g.employeesPay.label(),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
                 }
 
