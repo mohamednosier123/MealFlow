@@ -436,7 +436,7 @@
     <string name="quick_favourite_vendors">Favourite vendors</string>
     <string name="quick_all_vendors">All vendors</string>
     <string name="quick_past_orders">Your past orders</string>
-    <string name="buffet_my_bookings">My bookings</string>
+    <string name="buffet_my_bookings">My buffet orders</string>
     <string name="buffet_open_sessions">Open sessions</string>
     <string name="driver_no_deliveries">No deliveries assigned</string>
     <string name="admin_empty_buffets">No buffet sessions yet</string>
@@ -456,8 +456,8 @@
     <string name="err_credit_week_open">An earlier cash week is still open. Close it first.</string>
     <string name="err_already_collected">The cash for this one was already collected.</string>
     <string name="err_invalid_transition">This action is not possible while the request is in its current state.</string>
-    <string name="err_not_week_cash">This booking is not cash-after-a-week, so there is nothing to collect.</string>
-    <string name="err_reservation_not_deliverable">This booking is not in a state that can be handed over.</string>
+    <string name="err_not_week_cash">This buffet order is not cash-after-a-week, so there is nothing to collect.</string>
+    <string name="err_reservation_not_deliverable">This buffet order is not in a state that can be handed over.</string>
     <string name="err_payment_exceeds">The amount is more than what is owed.</string>
     <string name="err_no_approved_price">There is no approved price on this yet.</string>
     <string name="err_catering_paid">This event was already paid, so it needs a manual adjustment from finance.</string>

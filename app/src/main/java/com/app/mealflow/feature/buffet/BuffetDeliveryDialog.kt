@@ -67,7 +67,7 @@ fun BuffetDeliveryDialog(sessionId: String, sessionName: String, container: AppC
                         StatePanel(
                             icon = Icons.Outlined.Inbox,
                             title = t("No reservations yet", "مفيش حجوزات لسه"),
-                            body = t("They show up here as soon as people book.", "هتظهر هنا أول ما الناس تحجز."),
+                            body = t("They show up here as soon as people place a buffet order.", "هتظهر هنا أول ما الناس تطلب بوفيه."),
                         )
                     } else Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val delivered = reservations.count { it.deliveredAt != null }

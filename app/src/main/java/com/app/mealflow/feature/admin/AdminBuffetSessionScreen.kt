@@ -103,11 +103,11 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                     }
                 }
             }
-            item { SectionTitle(t("Bookings", "الحجوزات")) }
+            item { SectionTitle(t("Buffet orders", "طلبات البوفيه")) }
             item {
                 StateContent(bookingsVm) { list ->
                     val live = list.filter { it.status != "CANCELLED" }
-                    if (live.isEmpty()) Text(t("Nobody has booked this session yet.", "مفيش حجوزات على الجلسة دي لسه."), style = MaterialTheme.typography.bodySmall)
+                    if (live.isEmpty()) Text(t("No buffet order on this session yet.", "مفيش طلبات بوفيه على الجلسة دي لسه."), style = MaterialTheme.typography.bodySmall)
                     else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         live.forEach { r ->
                             SectionCard {
@@ -131,22 +131,32 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                                         Text(t("Hand the meal over", "سلّم الوجبة"))
                                     }
                                 }
-                                // The employee's own share is cash the counter takes; collecting it is what settles the booking.
-                                // Only week cash is collected at the counter; a deferred booking sits on the account instead.
+                                // The employee's own share is cash the counter takes; collecting it is what closes the order.
+                                // Cash at the counter can be taken any time the person pays - at the counter, at pickup, or
+                                // after a week; week cash waits until the meal is in their hands. A deferred order is the
+                                // company's, and it is settled with the operator, so the counter collects nothing from it.
                                 // The buffet names its week cash CASH_IN_A_WEEK (the office calls the same idea CREDIT_WEEK).
-                                val weekCash = r.paymentMode.equals("CREDIT_WEEK", ignoreCase = true) || r.paymentMode.equals("CASH_IN_A_WEEK", ignoreCase = true)
-                                // No cash changes hands before the meal does: until it is handed over there is nothing to
-                                // collect, so the button is not offered and the server refuses it anyway.
-                                if (r.employeePays > 0.0 && weekCash && r.deliveredAt != null) {
-                                    if (r.cashCollectedAt != null) {
-                                        Text(
-                                            t("Cash collected ", "الكاش اتحصّل ") + formatInstant(r.cashCollectedAt),
-                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
-                                        )
-                                    } else {
-                                        TextButton(onClick = { actions.run(onSuccess = { bookingsVm.load() }) { container.buffets.collectCash(sessionId, r.id) } }) {
-                                            Text(t("Collect the cash ", "حصّل الكاش ") + egp(r.employeePays.toString()))
-                                        }
+                                val mode = r.paymentMode.uppercase()
+                                val weekCash = mode == "CREDIT_WEEK" || mode == "CASH_IN_A_WEEK"
+                                val deferred = mode == "DEFERRED" || mode == "TAB"
+                                when {
+                                    deferred -> Text(
+                                        t("The company pays this order", "الشركة هي اللي بتدفع طلب البوفيه ده"),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    r.cashCollectedAt != null -> Text(
+                                        t("Cash collected ", "الكاش اتحصّل ") + formatInstant(r.cashCollectedAt),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                                    )
+                                    r.employeePays <= 0.0 -> Unit
+                                    // Week cash is collected once the food is in the person's hands: before that there is
+                                    // nothing to collect, and the server refuses it anyway.
+                                    weekCash && r.deliveredAt == null -> Text(
+                                        t("Collect the cash once the meal is handed over", "حصّل الكاش بعد ما تتسلّم الوجبة"),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    else -> TextButton(onClick = { actions.run(onSuccess = { bookingsVm.load() }) { container.buffets.collectCash(sessionId, r.id) } }) {
+                                        Text(t("Collect the cash ", "حصّل الكاش ") + egp(r.employeePays.toString()))
                                     }
                                 }
                             }

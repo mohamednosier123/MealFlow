@@ -46,7 +46,7 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
             item { SectionTitle(stringResource(R.string.buffet_my_bookings)) }
             item {
                 StateContent(mineVm) { reservations ->
-                    if (reservations.isEmpty()) Text(t("No bookings yet.", "مفيش حجوزات لسه."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (reservations.isEmpty()) Text(t("No buffet orders yet.", "مفيش طلبات بوفيه لسه."), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     else Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         reservations.forEach { r ->
                             SectionCard {
@@ -64,19 +64,19 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
                                 }
                                 if (r.status == "CONFIRMED") {
                                     var confirmCancel by remember(r.id) { mutableStateOf(false) }
-                                    TextButton(onClick = { confirmCancel = true }) { Text(t("Cancel booking", "إلغاء الحجز")) }
+                                    TextButton(onClick = { confirmCancel = true }) { Text(t("Cancel the buffet order", "إلغاء طلب البوفيه")) }
                                     if (confirmCancel) {
                                         AlertDialog(
                                             onDismissRequest = { confirmCancel = false },
-                                            title = { Text(t("Cancel this booking?", "تلغي الحجز ده؟")) },
-                                            text = { Text(t("The seat goes back to the buffet. You can book again while it is open.",
-                                                             "المكان هيرجع للبوفيه. تقدر تحجز تاني طول ما الجلسة مفتوحة.")) },
+                                            title = { Text(t("Cancel this buffet order?", "تلغي طلب البوفيه ده؟")) },
+                                            text = { Text(t("The seat goes back to the buffet. You can order again while it is open.",
+                                                             "المكان هيرجع للبوفيه. تقدر تطلب تاني طول ما الجلسة مفتوحة.")) },
                                             confirmButton = { TextButton(onClick = {
                                                 confirmCancel = false
-                                                actions.run(onSuccess = { toast(tx("Booking cancelled", "تم إلغاء الحجز")); mineVm.load() }) {
+                                                actions.run(onSuccess = { toast(tx("Buffet order cancelled", "تم إلغاء طلب البوفيه")); mineVm.load() }) {
                                                     container.buffets.cancelReservation(r.sessionId, r.id)
                                                 }
-                                            }) { Text(t("Yes, cancel", "أيوة، الغِ الحجز")) } },
+                                            }) { Text(t("Yes, cancel", "أيوة، الغِ الطلب")) } },
                                             dismissButton = { TextButton(onClick = { confirmCancel = false }) { Text(t("Keep it", "سيبه")) } },
                                         )
                                     }
@@ -201,12 +201,12 @@ fun BuffetSessionScreen(sessionId: String, container: AppContainer, onBack: () -
                 Button(
                     enabled = price != null && lines.isNotEmpty(),
                     onClick = {
-                        actions.run(onSuccess = { toast(tx("Booked", "تم الحجز")); onBooked() }) {
+                        actions.run(onSuccess = { toast(tx("Buffet order placed", "تم تسجيل طلب البوفيه")); onBooked() }) {
                             container.buffets.reserve(sessionId, people, lines, mode)
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(Dimens.minTouch),
-                ) { Text(t("Confirm", "أكد الحجز")) }
+                ) { Text(t("Confirm", "أكد طلب البوفيه")) }
             }
         }
     }
