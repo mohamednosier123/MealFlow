@@ -285,7 +285,7 @@ private fun ReportDimensionPage(kind: String, row: ReportDimensionDto, onBack: (
  * by its id, so a renamed choice still lands on the right line, and a closed poll never shows a button that cannot work.
  */
 @Composable
-private fun PollCard(poll: TeamPollDto, showVoters: Boolean, onVote: (String) -> Unit) {
+private fun PollCard(poll: TeamPollDto, showVoters: Boolean, onVote: (String) -> Unit, onClose: (() -> Unit)? = null) {
     val open = poll.status.equals("OPEN", ignoreCase = true)
     val mine = poll.myVoteOptionId
     val showResults = !open || mine != null
@@ -295,6 +295,12 @@ private fun PollCard(poll: TeamPollDto, showVoters: Boolean, onVote: (String) ->
             pollStatusLabel(poll.status) + " · " + tx("closes ", "يقفل ") + com.app.mealflow.core.ui.formatInstant(poll.closesAt),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Closing is offered to the administrator and the coordinator only, and only while the poll is open.
+        if (open && onClose != null) {
+            OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Text(t("Close the poll", "اقفل الاستفتاء"))
+            }
+        }
         if (open && mine == null) {
             Text(t("Pick one", "اختار واحد"), style = MaterialTheme.typography.labelLarge)
             poll.options.forEach { option ->
@@ -389,6 +395,13 @@ fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit, session: c
                                     container.reporting.vote(poll.id, optionId)
                                 }
                             },
+                            onClose = if (session.canManage) {
+                                {
+                                    actions.run(onSuccess = { toast(tx("Poll closed", "تم قفل التصويت")); pollsVm.load() }) {
+                                        container.reporting.closePoll(poll.id)
+                                    }
+                                }
+                            } else null,
                         )
                     }
                 }

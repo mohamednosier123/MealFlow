@@ -53,6 +53,12 @@ class WalkDialogsTest : WalkBase() {
         render("gift-new", waitMs = 15000) { com.app.mealflow.feature.gifts.GiftNewScreen(AppContainer(context()), {}, onCreated = {}) }
     }
 
+    /** The maintenance list: a confirmed job says who confirmed it and when. */
+    @Test fun maintenanceList() {
+        seed("admin")
+        render("maintenance-list", waitMs = 18000) { MaintenanceScreen(AppContainer(context()), onBack = {}) }
+    }
+
     @Test fun officeHub() {
         seed("admin")
         render("dlg-office-hub", waitMs = 15000) {

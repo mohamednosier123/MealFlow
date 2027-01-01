@@ -11,7 +11,10 @@ import kotlinx.serialization.Serializable
     val urgency: String = "NORMAL", val quoteAmount: Double? = null, val quoteNote: String? = null,
     val scheduledAt: String? = null, val completedAt: String? = null, val completionPhotoUrl: String? = null,
     val paidAt: String? = null, val rejectReason: String? = null, val createdAt: String = "",
-    val mine: Boolean = false, val events: List<MaintenanceEventDto> = emptyList(),
+    val mine: Boolean = false,
+    /** Who closed the job and when: the company administrator or the person who raised it, once, and it stays on record. */
+    val confirmedBy: String? = null, val confirmedByName: String? = null, val confirmedAt: String? = null,
+    val events: List<MaintenanceEventDto> = emptyList(),
     val offers: List<MaintenanceOfferDto> = emptyList(),
 )
 

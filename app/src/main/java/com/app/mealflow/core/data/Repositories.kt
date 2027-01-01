@@ -300,6 +300,8 @@ class ReportingRepository(private val api: ApiService) {
     suspend fun createPoll(request: CreateTeamPollRequest) = api.createTeamPoll(request)
     suspend fun pollResults(id: String) = api.teamPollResults(id)
 
+    suspend fun closePoll(id: String) = api.closeTeamPoll(id)
+
     /** The vote names the choice by its id: the server matches on the id, so a renamed choice still counts right. */
     suspend fun vote(id: String, optionId: String) = api.voteTeamPoll(id, VoteTeamPollRequest(optionId))
     suspend fun recurring() = api.recurringOrders()

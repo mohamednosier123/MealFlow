@@ -192,6 +192,8 @@ interface ApiService {
     @POST("api/v1/team-polls") suspend fun createTeamPoll(@Body request: CreateTeamPollRequest): TeamPollDto
     @POST("api/v1/team-polls/{id}/vote") suspend fun voteTeamPoll(@Path("id") id: String, @Body request: VoteTeamPollRequest)
     @GET("api/v1/team-polls/{id}/results") suspend fun teamPollResults(@Path("id") id: String): TeamPollDto
+    /** Closing is the administrator's or the coordinator's decision, and it is final: a second close is a no-op. */
+    @POST("api/v1/team-polls/{id}/close") suspend fun closeTeamPoll(@Path("id") id: String)
     @GET("api/v1/recurring-orders") suspend fun recurringOrders(): List<RecurringOrderDto>
     @POST("api/v1/recurring-orders") suspend fun createRecurringOrder(@Body request: CreateRecurringOrderRequest): RecurringOrderDto
     @POST("api/v1/recurring-orders/{id}/deactivate") suspend fun deactivateRecurringOrder(@Path("id") id: String)

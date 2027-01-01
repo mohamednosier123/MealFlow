@@ -128,6 +128,13 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                                 }
                             }
                         }
+                        // Once the work is confirmed, the record says who confirmed it and when, for both sides to see.
+                        if (m.confirmedAt != null) {
+                            Text(
+                                t("Confirmed by ", "أكّده ") + (m.confirmedByName ?: "") + " · " + formatInstant(m.confirmedAt),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
                         if (m.events.isNotEmpty()) {
                             Text(t("History", "السجل"), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
                             m.events.takeLast(6).forEach { e ->
