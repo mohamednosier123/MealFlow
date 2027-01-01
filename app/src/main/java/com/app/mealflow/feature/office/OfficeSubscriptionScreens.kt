@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +52,8 @@ fun OfficeSubscriptionsScreen(container: AppContainer, onBack: () -> Unit) {
     val account = rememberLoader("office-company-account") { container.office.companyAccount() }
     val catalogue = rememberLoader("office-subscription-products") { container.office.products() }
     val places = rememberLoader("office-subscription-locations") { container.office.locations() }
+    // The contract being ended, so the decision is made with a reason and not by one stray tap.
+    var ending by remember { mutableStateOf<com.app.mealflow.core.network.OfficeSubscriptionDto?>(null) }
 
     ScreenScaffold(title = t("Coffee and water contracts", "اشتراكات القهوة والمياه"), onBack = onBack) { padding ->
         val actions = rememberActions()
@@ -92,7 +95,7 @@ fun OfficeSubscriptionsScreen(container: AppContainer, onBack: () -> Unit) {
                                 TextButton(onClick = { actions.run(onSuccess = { contracts.load() }) { container.office.patchSubscription(c.id, com.app.mealflow.core.network.OfficeSubscriptionPatch(status = if (c.status == "ACTIVE") "PAUSED" else "ACTIVE")) } }) {
                                     Text(if (c.status == "ACTIVE") t("Pause", "إيقاف مؤقت") else t("Resume", "تشغيل"))
                                 }
-                                TextButton(onClick = { actions.run(onSuccess = { contracts.load() }) { container.office.patchSubscription(c.id, com.app.mealflow.core.network.OfficeSubscriptionPatch(status = "ENDED")) } }) { Text(t("End", "إنهاء")) }
+                                TextButton(onClick = { ending = c }) { Text(t("End the contract", "إنهاء العقد")) }
                             }
                         }
                     }
@@ -171,6 +174,28 @@ fun OfficeSubscriptionsScreen(container: AppContainer, onBack: () -> Unit) {
                     }
                 }
             }
+        }
+
+        ending?.let { contract ->
+            var reason by rememberSaveable(contract.id) { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { ending = null },
+                title = { Text(t("End the contract", "إنهاء العقد")) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        Text(t("It stops from today. Deliveries that have not arrived are cancelled with your reason; anything already received keeps its invoice.",
+                            "العقد بيقف من النهارده. التسليمات اللي لسه ما وصلتش بتتلغي بسببك، وأي حاجة استلمتها بيفضل فاتورتها."),
+                            style = MaterialTheme.typography.bodySmall)
+                        FormField(reason, { reason = it }, t("Reason (optional)", "السبب (اختياري)"))
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        actions.run(onSuccess = { ending = null; contracts.load(); deliveries.load() }) { container.office.cancelSubscription(contract.id, reason) }
+                    }) { Text(t("End it", "أنهِ العقد")) }
+                },
+                dismissButton = { TextButton(onClick = { ending = null }) { Text(t("Cancel", "إلغاء")) } },
+            )
         }
     }
 }
