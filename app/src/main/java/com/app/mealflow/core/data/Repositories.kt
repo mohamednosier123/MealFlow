@@ -151,6 +151,7 @@ class AdminRepository(private val api: ApiService) {
     suspend fun createOption(groupId: String, name: String, priceDelta: String) = api.createOption(groupId, CreateOptionRequest(name, priceDelta))
     suspend fun deleteOptionGroup(groupId: String) = api.deleteOptionGroup(groupId)
     suspend fun employees() = api.employees()
+    suspend fun setEmployeeActive(id: String, active: Boolean) = api.setEmployeeActive(id, EmployeeActiveRequest(active))
     suspend fun drivers() = api.drivers()
     suspend fun departments() = api.departments()
     suspend fun addEmployee(r: AddEmployeeRequest) = api.addEmployee(r)
@@ -384,6 +385,7 @@ enum class ExportFormat(val fileName: String, val mime: String) {
     ORDERS_XLSX("mealflow-orders.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
     ORDERS_PDF("mealflow-orders.pdf", "application/pdf"),
     ORDERS_CSV("mealflow-orders.csv", "text/csv"),
+    UNIFIED_XLSX("mealflow-unified.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
 }
 
 /**
@@ -392,12 +394,14 @@ enum class ExportFormat(val fileName: String, val mime: String) {
  */
 class ExportRepository(private val api: ApiService, private val context: android.content.Context) {
 
-    suspend fun download(format: ExportFormat): java.io.File = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    suspend fun download(format: ExportFormat, from: String? = null, to: String? = null): java.io.File = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val body = when (format) {
             ExportFormat.CONSUMPTION_XLSX -> api.downloadConsumption()
             ExportFormat.ORDERS_XLSX -> api.downloadOrdersXlsx()
             ExportFormat.ORDERS_PDF -> api.downloadOrdersPdf()
             ExportFormat.ORDERS_CSV -> api.downloadOrdersCsv()
+            // The unified table is asked for a period, so it carries the same dates the screen is showing.
+            ExportFormat.UNIFIED_XLSX -> api.downloadUnifiedXlsx(from, to)
         }
         val directory = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
         val file = java.io.File(directory, format.fileName)

@@ -15,6 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,8 +77,41 @@ fun UnifiedReportsScreen(container: AppContainer, onBack: () -> Unit) {
                     item { Text(t("Nobody spent anything in this period.", "محدش صرف حاجة في الفترة دي."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 items(r.rows, key = { it.employeeId }) { row -> EmployeeRow(row) }
+                item { DownloadCard(container, from, to) }
             }
         }
+    }
+}
+
+/** The same table as a spreadsheet, for the person who has to send it on. */
+@Composable
+private fun DownloadCard(container: AppContainer, from: String, to: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val toast = com.app.mealflow.core.ui.toastOf()
+    var busy by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val failedText = t("The file could not be downloaded.", "الملف ما اتنزّلش.")
+    SectionCard {
+        androidx.compose.material3.OutlinedButton(
+            enabled = !busy, modifier = Modifier.fillMaxWidth(),
+            onClick = {
+                if (busy) return@OutlinedButton
+                busy = true
+                scope.launch {
+                    val outcome = runCatching { container.exports.download(com.app.mealflow.core.data.ExportFormat.UNIFIED_XLSX, from, to) }
+                    busy = false
+                    outcome.onSuccess { file ->
+                        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = com.app.mealflow.core.data.ExportFormat.UNIFIED_XLSX.mime
+                            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(android.content.Intent.createChooser(send, null))
+                    }.onFailure { toast(failedText) }
+                }
+            },
+        ) { Text(if (busy) t("Preparing the file…", "بيتجهّز…") else t("Download the table (Excel)", "نزّل الجدول (Excel)")) }
     }
 }
 

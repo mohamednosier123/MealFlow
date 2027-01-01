@@ -434,6 +434,7 @@
     <string name="driver_notif_text">جارٍ مشاركة موقعك أثناء توصيل نشط</string>
     <string name="err_no_internet">مفيش إنترنت على الموبايل. شغّل البيانات أو الواي فاي وحاول تاني.</string>
     <string name="err_bad_address">عنوان الخادم غلط أو الخادم مش شغال. اخرج وراجع العنوان.</string>
+    <string name="err_deactivate_self">مش ممكن تعطّل حسابك إنت.</string>
     <string name="err_credit_week_open">فيه أسبوع متأخر لسه ما اتسددش، لازم يتقفل الأول.</string>
     <string name="err_server_down">الخادم مش بيرد (كود %1$d). ممكن يكون بيقوم؛ حاول تاني بعد دقيقة.</string>
     <string name="err_timeout">الخادم اتأخر في الرد. حاول تاني.</string>

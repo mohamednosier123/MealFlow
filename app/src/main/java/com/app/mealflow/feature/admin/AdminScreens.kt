@@ -325,6 +325,25 @@ fun AdminEmployeeDetailScreen(container: AppContainer, employeeId: String, onBac
                     Text(employee?.email.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (!departmentName.isNullOrBlank()) Text(stringResource(R.string.admin_department) + ": " + departmentName, style = MaterialTheme.typography.bodyMedium)
                     if (employee?.active == false) StatusChip(stringResource(R.string.inactive), MaterialTheme.colorScheme.error)
+                    // There is no delete: a person's account is switched off, and the history stays where it is.
+                    employee?.let { e ->
+                        val actions = rememberActions()
+                        val toast = toastOf()
+                        val doneText = t("The account was updated.", "الحساب اتحدّث.")
+                        OutlinedButton(
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            onClick = {
+                                actions.run(onSuccess = { toast(doneText); people.load() }) {
+                                    container.admin.setEmployeeActive(e.id, !e.active)
+                                }
+                            },
+                        ) {
+                            Text(
+                                if (e.active) t("Deactivate the account", "عطّل الحساب") else t("Activate the account", "فعّل الحساب"),
+                                color = if (e.active) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
             }
             item {

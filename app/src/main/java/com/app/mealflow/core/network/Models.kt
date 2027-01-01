@@ -17,6 +17,9 @@ data class LoginResponse(val token: String, val expiresAt: String, val userId: S
 @Serializable data class ResetPasswordRequest(val token: String, val newPassword: String)
 @Serializable data class GenericMessageDto(val message: String)
 
+/** Turning a person's account off or back on. There is no delete: the history stays. */
+@Serializable data class EmployeeActiveRequest(val active: Boolean)
+
 @Serializable
 data class EmployeeDto(
     val id: String,

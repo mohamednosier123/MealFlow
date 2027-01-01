@@ -75,6 +75,7 @@ interface ApiService {
     @GET("api/v1/employees") suspend fun employees(): List<EmployeeDto>
     @GET("api/v1/employees/drivers") suspend fun drivers(): List<EmployeeDto>
     @POST("api/v1/employees") suspend fun addEmployee(@Body request: AddEmployeeRequest): EmployeeDto
+    @retrofit2.http.PATCH("api/v1/employees/{id}") suspend fun setEmployeeActive(@Path("id") id: String, @Body request: EmployeeActiveRequest): EmployeeDto
     @GET("api/v1/departments") suspend fun departments(): List<DepartmentDto>
     @POST("api/v1/departments") suspend fun addDepartment(@Body request: NameRequest): DepartmentDto
 
@@ -196,6 +197,7 @@ interface ApiService {
     @GET("api/v1/reports/orders/summary") suspend fun orderReportSummary(): OrderReportSummaryDto
     @GET("api/v1/reports/orders/by-department") suspend fun orderReportByDepartment(): List<ReportDimensionDto>
     /** Every service in one table: per employee, what he spent and what he still owes. */
+    @retrofit2.http.Streaming @GET("api/v1/reports/unified.xlsx") suspend fun downloadUnifiedXlsx(@Query("from") from: String? = null, @Query("to") to: String? = null): okhttp3.ResponseBody
     @GET("api/v1/reports/unified") suspend fun unifiedReport(@Query("from") from: String? = null, @Query("to") to: String? = null): UnifiedReportDto
     @GET("api/v1/reports/orders/by-vendor") suspend fun orderReportByVendor(): List<ReportDimensionDto>
     @GET("api/v1/team-polls") suspend fun teamPolls(): List<TeamPollDto>

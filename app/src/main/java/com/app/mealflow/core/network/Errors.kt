@@ -35,6 +35,7 @@ fun Throwable.userMessage(context: Context): String {
         detail.startsWith("ORDER_NOT_CANCELLABLE") -> context.getString(R.string.err_not_cancellable)
         // A week of cash orders is still open: the office boy has to close it before another one starts.
         detail.startsWith("CASH_IN_A_WEEK_UNSETTLED") -> context.getString(R.string.err_credit_week_open)
+        detail.startsWith("CANNOT_DEACTIVATE_YOURSELF") -> context.getString(R.string.err_deactivate_self)
         code() == 401 -> context.getString(R.string.err_login)
         code() == 403 -> context.getString(R.string.err_forbidden)
         // The app only calls fixed paths, so a 404 means the address is not this backend.
