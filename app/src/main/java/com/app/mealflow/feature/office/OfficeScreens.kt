@@ -365,8 +365,14 @@ fun OfficeOrderDetailScreen(container: AppContainer, orderId: String, onBack: ()
                     Text(methodLabel(o.paymentMethod), style = MaterialTheme.typography.bodyMedium)
                     // Cash after a week is due on a date the server sets; show it instead of leaving the promise open.
                     o.dueDate?.let { d ->
-                        runCatching { java.time.LocalDate.parse(d.take(10)) }.getOrNull()?.let {
-                            Text(t("Due ", "المستحق: ") + com.app.mealflow.core.ui.formatDay(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        runCatching { java.time.LocalDate.parse(d.take(10)) }.getOrNull()?.let { due ->
+                            // Red is a warning, so only a date that has actually passed gets it; a future date reads as a fact.
+                            val late = due.isBefore(java.time.LocalDate.now())
+                            Text(
+                                t("Due ", "المستحق: ") + com.app.mealflow.core.ui.formatDay(due),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
