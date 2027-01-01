@@ -279,6 +279,9 @@ class BuffetRepository(private val api: ApiService) {
     suspend fun myReservations() = api.myBuffetReservations()
     suspend fun cancelReservation(sessionId: String,reservationId: String) = api.cancelBuffetReservation(sessionId,reservationId)
 
+    /** The counter took the cash for this booking. */
+    suspend fun collectCash(sessionId: String, reservationId: String) = api.collectBuffetCash(sessionId, reservationId)
+
     /** The reservations of one session, for whoever hands the meals over. */
     suspend fun reservations(sessionId: String) = api.buffetReservations(sessionId)
 

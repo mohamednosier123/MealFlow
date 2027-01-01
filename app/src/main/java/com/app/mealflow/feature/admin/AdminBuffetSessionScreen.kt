@@ -124,6 +124,20 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                                         Text(t("Hand the meal over", "سلّم الوجبة"))
                                     }
                                 }
+                                // The employee's own share is cash the counter takes; collecting it is what settles the booking.
+                                // Only week cash is collected at the counter; a deferred booking sits on the account instead.
+                                if (r.employeePays > 0.0 && r.paymentMode.equals("CREDIT_WEEK", ignoreCase = true)) {
+                                    if (r.cashCollectedAt != null) {
+                                        Text(
+                                            t("Cash collected ", "الكاش اتحصّل ") + formatInstant(r.cashCollectedAt),
+                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    } else {
+                                        TextButton(onClick = { actions.run(onSuccess = { bookingsVm.load() }) { container.buffets.collectCash(sessionId, r.id) } }) {
+                                            Text(t("Collect the cash ", "حصّل الكاش ") + egp(r.employeePays.toString()))
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

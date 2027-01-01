@@ -550,6 +550,12 @@ data class StockDto(
     val employeeName: String = "",
     /** Set the moment the meal is actually handed over. That timestamp is the consumption record. */
     val deliveredAt: String? = null,
+    /** When the counter took the cash for this booking. */
+    val cashCollectedAt: String? = null,
+    /** DEFERRED is on the account; CREDIT_WEEK is cash the counter takes and closes at the end of the week. */
+    val paymentMode: String? = null,
+    /** The day the week's cash falls due, when the booking is week cash. */
+    val cashDueAt: String? = null,
     val deliveredBy: String? = null)
 @Serializable data class OrderReportSummaryDto(val orders: Long, val amount: String, val companySubsidy: String, val employeePays: String)
 /** One choice in a team poll. It has a real id: the vote names the id, never the text, so renaming a choice cannot mis-count. */
