@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +65,8 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
     var selectedStock by rememberSaveable(sessionId) { mutableStateOf("") }
     var perPerson by rememberSaveable(sessionId) { mutableStateOf("1") }
     var delivery by remember(sessionId) { mutableStateOf(false) }
+    // Who booked, and how much of the capacity is taken: the two things the person at the door needs.
+    val bookingsVm = rememberLoader("buffet-bookings-$sessionId") { container.buffets.reservations(sessionId) }
 
     ScreenScaffold(title = session?.name ?: t("Buffet", "البوفيه"), onBack = onBack) { padding ->
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -83,8 +86,43 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                 item {
                     SectionCard {
                         Text(sessionStatusLabel(s.status), style = MaterialTheme.typography.titleSmall)
-                        Text(t("Capacity ", "السعة ") + com.app.mealflow.core.ui.latin(s.capacity), style = MaterialTheme.typography.bodySmall)
+                        // Booked of capacity, the way a person counts a room: ١٨ من ٤٠.
+                        val booked = (bookingsVm.state.collectAsStateWithLifecycle().value as? UiState.Success)
+                            ?.data?.filter { it.status != "CANCELLED" }?.sumOf { it.headCount }
+                        Text(
+                            if (booked != null) t("Booked ", "محجوز ") + com.app.mealflow.core.ui.latin(booked) + t(" of ", " من ") + com.app.mealflow.core.ui.latin(s.capacity)
+                            else t("Capacity ", "السعة ") + com.app.mealflow.core.ui.latin(s.capacity),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                         Text(formatInstant(s.startsAt) + " – " + formatInstant(s.endsAt), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            item { SectionTitle(t("Bookings", "الحجوزات")) }
+            item {
+                StateContent(bookingsVm) { list ->
+                    val live = list.filter { it.status != "CANCELLED" }
+                    if (live.isEmpty()) Text(t("Nobody has booked this session yet.", "مفيش حجوزات على الجلسة دي لسه."), style = MaterialTheme.typography.bodySmall)
+                    else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        live.forEach { r ->
+                            SectionCard {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(r.employeeName.ifBlank { t("Employee", "موظف") }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(com.app.mealflow.core.ui.latin(r.headCount) + t(" people", " أفراد"), style = MaterialTheme.typography.bodySmall)
+                                }
+                                // Attendance is the moment the meal changes hands; the record keeps who and when.
+                                if (r.deliveredAt != null) {
+                                    Text(
+                                        t("Handed over ", "اتسلّمت ") + formatInstant(r.deliveredAt),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+                                    )
+                                } else {
+                                    TextButton(onClick = { actions.run(onSuccess = { bookingsVm.load() }) { container.buffets.deliver(sessionId, r.id) } }) {
+                                        Text(t("Hand the meal over", "سلّم الوجبة"))
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
