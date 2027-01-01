@@ -145,7 +145,11 @@ private fun GroupRow(g: GroupSummaryDto, onClick: () -> Unit) {
         g.closesAt?.let { Text(stringResource(R.string.group_deadline_label,it),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error) }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(formatInstant(g.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(g.myPays.label(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            // on a group row this number is what this person owes for it, not the whole order
+            Text(
+                com.app.mealflow.core.ui.t("Your share ", "نصيبك ") + g.myPays.label(),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            )
         }
     }
 }
