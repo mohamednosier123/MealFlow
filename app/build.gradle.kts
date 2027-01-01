@@ -72,7 +72,10 @@ android {
 
 // Push notifications need the google-services.json of your Firebase project in this folder (see README). Without it the app still
 // builds and runs: notifications then appear inside the app instead of as phone alerts.
-if (file("google-services.json").exists()) {
+// The test build has its own package (…​.test), which the Firebase project does not know, so the plugin is left out there:
+// the test app then shows its notifications inside the app, which is what a test build is for.
+val isTestBuild = (project.findProperty("testBuild") as String?)?.toBoolean() ?: false
+if (file("google-services.json").exists() && !isTestBuild) {
     apply(plugin = "com.google.gms.google-services")
 }
 
