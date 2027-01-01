@@ -65,7 +65,13 @@ fun UnifiedReportsScreen(container: AppContainer, onBack: () -> Unit) {
                         // The company's share is inside this number: it is what the period cost, not what the employees paid.
                         LabeledRow(t("Consumption, company's share included", "الاستهلاك شامل نصيب الشركة"), egp(r.totals.consumption.toString()), emphasized = true)
                         LabeledRow(t("Allowance used", "البدل المستخدم"), egp(r.totals.allowances.toString()))
-                        LabeledRow(t("Owed by employees", "المستحق على الموظفين"), egp(r.totals.owedByEmployees.toString()), emphasized = true)
+                        // A balance, not a figure for the period: the dates above narrow what was spent, not what is owed.
+                        LabeledRow(t("Currently owed by employees", "المستحق الحالي على الموظفين"), egp(r.totals.owedByEmployees.toString()), emphasized = true)
+                        Text(
+                            t("What is owed is the balance now, not for the chosen period; the dates above narrow the spending.",
+                              "المستحق رقم حالي مش مربوط بالفترة المختارة؛ الفترة فوق بتحدد المصروف بس."),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         Divider()
                         LabeledRow(t("Restaurants", "المطاعم"), egp(r.totals.restaurantsSpent.toString()))
                         LabeledRow(t("Buffet", "البوفيه"), egp(r.totals.buffetSpent.toString()))
@@ -131,6 +137,6 @@ private fun EmployeeRow(row: UnifiedReportRowDto) {
         }
         if (row.allowanceUsed > 0.0) LabeledRow(t("Allowance used", "البدل المستخدم"), egp(row.allowanceUsed.toString()))
         Divider()
-        LabeledRow(t("Total owed", "إجمالي المستحق"), egp(row.totalOwed.toString()), emphasized = true)
+        LabeledRow(t("Currently owed", "المستحق الحالي"), egp(row.totalOwed.toString()), emphasized = true)
     }
 }
