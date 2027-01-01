@@ -46,7 +46,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit, onOpenSessio
                 items(buffets, key={it.id}) { item ->
                     SectionCard(Modifier.clickable { onOpenSession(item.id) }) {
                         Text(item.name, style=MaterialTheme.typography.titleMedium)
-                        Text("${sessionStatusLabel(item.status)} · ${t("capacity", "السعة")} ${item.capacity}")
+                        Text("${sessionStatusLabel(item.status)} · ${t("capacity", "السعة")} ${com.app.mealflow.core.ui.latin(item.capacity)}")
                         Text("${formatInstant(item.startsAt)} – ${formatInstant(item.endsAt)}", style=MaterialTheme.typography.bodySmall)
                     }
                 }
