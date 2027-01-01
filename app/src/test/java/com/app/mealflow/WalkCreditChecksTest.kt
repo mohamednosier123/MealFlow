@@ -23,7 +23,9 @@ class WalkCreditChecksTest : WalkBase() {
 
     private val session = "11111111-2222-4333-8444-555555555555"
 
-    @Test fun buffetCash() {
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h1500dp-xxhdpi", application = android.app.Application::class)
+    fun buffetCash() {
         seed("admin")
         // The week-cash bookings sit further down the list; scroll to the button so the shot shows it on the right booking.
         render("buffet-week-cash", waitMs = 18000, onReady = {

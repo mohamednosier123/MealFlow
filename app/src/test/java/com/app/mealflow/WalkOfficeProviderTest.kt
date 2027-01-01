@@ -1,6 +1,9 @@
 package com.app.mealflow
 
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -56,6 +59,9 @@ class WalkOfficeProviderTest : WalkBase() {
             runCatching { rule.onAllNodes(isSelectable())[0].performClick() }
             rule.waitForIdle()
             runCatching { rule.onNodeWithText("كاش بعد أسبوع").performClick() }
+            rule.waitForIdle()
+            // the confirm button sits below the fold on a phone-sized screen
+            runCatching { rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("تأكيد الطلب")) }
             rule.waitForIdle()
             runCatching { rule.onNodeWithText("تأكيد الطلب").performClick() }
         }) { OfficeCheckoutScreen(c, {}, {}) }

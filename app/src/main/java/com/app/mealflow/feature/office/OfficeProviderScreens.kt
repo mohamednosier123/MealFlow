@@ -193,7 +193,8 @@ private fun ProviderCreditTab(container: AppContainer) {
                         )
                     }
                     LabeledRow(t("Amount", "المبلغ"), egp(c.amount), emphasized = true)
-                    c.dueDate?.let { LabeledRow(t("Due date", "تاريخ الاستحقاق"), it) }
+                    // the server sends the date as an ISO day; the screen says it the way every other screen does
+                    c.dueDate?.let { LabeledRow(t("Due date", "تاريخ الاستحقاق"), com.app.mealflow.core.ui.formatDay(java.time.LocalDate.parse(it.take(10)))) }
                     if (c.status == "DUE") ActionButton(t("Payment received", "استلمت المبلغ")) { actions.run(onSuccess = vm::load) { container.office.markCreditPaid(c.id) } }
                 }
             }
