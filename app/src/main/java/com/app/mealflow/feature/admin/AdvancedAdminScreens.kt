@@ -672,12 +672,26 @@ fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
     var to by rememberSaveable { mutableStateOf("") }
     var commission by rememberSaveable { mutableStateOf("0") }
     var preview by remember { mutableStateOf<VendorSettlementPreviewDto?>(null) }
+    // Two requests feed this screen; when either fails say it once, with one retry.
+    val listState by vm.state.collectAsStateWithLifecycle()
+    val vendorsState by vendors.state.collectAsStateWithLifecycle()
+    val loadError = (vendorsState as? UiState.Error)?.error ?: (listState as? UiState.Error)?.error
+    fun retryAll() { vendors.load(); vm.load() }
 
     fun rate(): String = (commission.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO).divide(java.math.BigDecimal(100)).toPlainString()
     val ready = vendorId.isNotBlank() && Regex("\\d{4}-\\d{2}-\\d{2}").matches(from) && Regex("\\d{4}-\\d{2}-\\d{2}").matches(to) && commission.toBigDecimalOrNull() != null
 
     ScreenScaffold(title = androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.admin_vendor_settlements), onBack = onBack) { padding ->
         LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (loadError != null) {
+                item {
+                    SectionCard {
+                        Text(loadError.userMessage(androidx.compose.ui.platform.LocalContext.current), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { retryAll() }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.retry)) }
+                    }
+                }
+            }
+            if (loadError == null) {
             item {
                 SectionCard {
                     InlineState(vendors) { list ->
@@ -713,6 +727,7 @@ fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
                     if (list.isEmpty()) EmptyView(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_empty))
                     else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { list.forEach { s -> SettlementCard(s, container, vm::load) } }
                 }
+            }
             }
         }
     }
