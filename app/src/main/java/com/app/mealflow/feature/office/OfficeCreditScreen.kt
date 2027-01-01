@@ -41,13 +41,17 @@ fun OfficeCreditScreen(container: AppContainer, onBack: () -> Unit) {
     ScreenScaffold(title = t("Your account with the office boy", "حسابك مع الأوفيس بوي"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { credit ->
             val rows = credit.rows
+            // One source for the number and the list: what is still owed is what the rows say, so the screen can never
+            // show an amount and an empty list at the same time.
+            val owed = rows.filter { it.status == "DUE" }.sumOf { it.amount }
+            val stillToPay = if (rows.isEmpty()) credit.outstanding else owed
             val paid = rows.filter { it.status == "PAID" }.sumOf { it.amount }
             val late = rows.filter { it.overdue }.sumOf { it.amount }
             LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 item {
                     HeroCard {
                         Text(t("Still to pay", "لسه عليك"), style = MaterialTheme.typography.labelLarge)
-                        Text(egp(credit.outstanding), style = MaterialTheme.typography.displaySmall)
+                        Text(egp(stillToPay), style = MaterialTheme.typography.displaySmall)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                             Stat(t("Paid", "اتسدد"), egp(paid), Modifier.weight(1f), labelLines = 2)
                             Stat(
@@ -72,8 +76,18 @@ fun OfficeCreditScreen(container: AppContainer, onBack: () -> Unit) {
                         )
                     }
                 }
-                if (rows.isEmpty()) {
+                if (rows.isEmpty() && stillToPay <= 0.0) {
                     item { EmptyView(t("Nothing is owed to the office boy.", "مفيش حاجة عليك للأوفيس بوي.")) }
+                } else if (rows.isEmpty()) {
+                    // The amount is real but the lines did not arrive: say so instead of claiming the opposite of the number.
+                    item {
+                        SectionCard(Modifier.fillMaxWidth()) {
+                            Text(
+                                t("The details of what you owe did not load. Try again in a moment.", "تفاصيل اللي عليك ماجاتش. جرّب تاني بعد شوية."),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
                 } else {
                     items(rows, key = { it.id }) { row -> CreditLine(row) }
                 }

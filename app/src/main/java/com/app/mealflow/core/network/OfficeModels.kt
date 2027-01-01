@@ -69,7 +69,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class OfficeReviewRequest(val expectedMinutes: Int? = null)
 @Serializable data class OfficeCreditDto(
     val id: String, val employeeId: String = "", val employeeName: String = "", val providerEmployeeId: String = "", val providerName: String = "",
-    val orderId: String = "", val requestId: String? = null, val source: String = "ORDER", val title: String? = null,
+    /** A line points at a catalogue order or at a request, so both ids can be absent; the source says which one it is. */
+    val orderId: String? = null, val requestId: String? = null, val source: String = "ORDER", val title: String? = null,
     val amount: Double = 0.0, val dueDate: String? = null, val status: String = "DUE", val paidAt: String? = null, val overdue: Boolean = false,
 )
 @Serializable data class OfficeMyCreditDto(val outstanding: Double = 0.0, val nextDueDate: String? = null, val rows: List<OfficeCreditDto> = emptyList())

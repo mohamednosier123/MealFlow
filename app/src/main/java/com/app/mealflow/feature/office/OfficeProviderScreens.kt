@@ -57,6 +57,7 @@ import com.app.mealflow.core.ui.Stat
 import com.app.mealflow.core.ui.StatusChip
 import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.rememberActions
+import com.app.mealflow.core.ui.numberText
 import com.app.mealflow.core.ui.rememberLoader
 import kotlinx.coroutines.delay
 import java.util.UUID
@@ -65,11 +66,13 @@ import java.util.UUID
 @Composable
 fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(0) }
-    val perf = rememberLoader("office-performance") { container.office.performance() }
     val me = container.sessionStore.session.collectAsStateWithLifecycle(initialValue = null).value
     // Stock, accounts and credit are the office staff's own books: the server answers "office staff only" to anyone
     // else, so those tabs are not offered where the only possible answer is a refusal.
     val ownBooks = me != null && (me.isOfficeProvider || me.isCompanyAdmin || me.isPlatformAdmin)
+    // The numbers on top are those same books. A coordinator reads the queue and nothing else, so asking for them would
+    // put a permission error above a screen that is working: a section that has nothing to show shows nothing.
+    val perf = rememberLoader("office-performance-$ownBooks") { if (ownBooks) container.office.performance() else com.app.mealflow.core.network.OfficePerformanceDto() }
     val tabs = buildList {
         add(t("Orders", "الطلبات"))
         add(t("Requests", "طلبات المنتجات"))
@@ -82,12 +85,12 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
     val current = tab.coerceIn(0, tabs.lastIndex)
     ScreenScaffold(title = t("Office dashboard", "لوحة المكتب"), onBack = onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            StateContentInline(perf) { p ->
+            if (ownBooks) StateContentInline(perf) { p ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    Stat(t("Completed", "المكتمل"), p.completed.toString(), Modifier.weight(1f), labelLines = 2)
+                    Stat(t("Completed", "المكتمل"), numberText(p.completed.toString()), Modifier.weight(1f), labelLines = 2)
                     Stat(t("Sales", "المبيعات"), egp(p.totalSales), Modifier.weight(1f), labelLines = 2)
                     Stat(t("To collect", "للتحصيل"), egp(p.outstandingCollections), Modifier.weight(1f), labelLines = 2)
-                    Stat(t("Avg. prep", "متوسط التجهيز"), p.avgPrepMinutes?.let { "%.0f ".format(it) + t("min", "د") } ?: "—", Modifier.weight(1f), labelLines = 2)
+                    Stat(t("Avg. prep", "متوسط التجهيز"), p.avgPrepMinutes?.let { numberText("%.0f".format(it)) + " " + t("min", "د") } ?: "—", Modifier.weight(1f), labelLines = 2)
                 }
             }
             ScrollableTabRow(selectedTabIndex = current, edgePadding = Spacing.xs) {

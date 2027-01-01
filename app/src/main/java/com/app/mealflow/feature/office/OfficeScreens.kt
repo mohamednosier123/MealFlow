@@ -276,7 +276,7 @@ fun OfficeOrdersScreen(
     val coordinator = session != null && ("SERVICE_COORDINATOR" in session.roles || session.isCompanyAdmin)
     // One loader for the two lists: the coordinator's tab is the company's whole office work, orders and product
     // requests together, and a half-loaded tab reads as "there is nothing" when there is.
-    val team = rememberLoader("office-team") {
+    val team = rememberLoader("office-team-$coordinator") {
         if (coordinator) container.office.allOrders() to container.office.allRequests()
         else emptyList<OfficeOrderDto>() to emptyList<OfficeRequestDto>()
     }
