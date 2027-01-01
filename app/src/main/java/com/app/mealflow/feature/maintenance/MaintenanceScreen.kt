@@ -185,7 +185,9 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                                     Button(onClick = { quoting = m }) { Text(t("Send my price", "ابعت سعري")) }
                                     OutlinedButton(onClick = { declining = m }) { Text(t("I cannot take it", "مش هقدر أستلم")) }
                                 }
-                                isAdmin && m.status == "SELECTED" -> {
+                                // The price is the requester's decision: the money is his, and an administrator reads the
+                                // queue without approving a price he is not paying.
+                                m.mine && m.status == "SELECTED" -> {
                                     Button(onClick = { actions.run(onSuccess = vm::load) { container.office.maintenanceApprovePrice(m.id) } }) {
                                         Text(t("Approve the price", "موافقة على السعر"))
                                     }
