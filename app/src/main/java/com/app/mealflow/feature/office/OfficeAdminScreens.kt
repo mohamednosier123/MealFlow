@@ -128,7 +128,13 @@ fun OfficeAdminScreen(container: AppContainer, onBack: () -> Unit) {
                         if (due.isNotEmpty()) {
                             Text(t("Employees owe office boys ", "الموظفين عليهم للمسؤولين ") + egp(due.sumOf { it.amount }), style = MaterialTheme.typography.titleSmall)
                             due.filter { it.overdue }.forEach { c ->
-                                Text(c.employeeName + " · " + egp(c.amount) + t(" · late since ", " · متأخر من ") + (c.dueDate ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                // A raw yyyy-mm-dd in an Arabic screen is not a date a person reads; a missing one is said, not left blank.
+                                val since = c.dueDate?.let { iso -> runCatching { com.app.mealflow.core.ui.formatDay(java.time.LocalDate.parse(iso.take(10))) }.getOrNull() }
+                                Text(
+                                    c.employeeName + " · " + egp(c.amount) + (since?.let { t(" · late since ", " · متأخر من ") + it }
+                                        ?: t(" · late, no date recorded", " · متأخر من غير تاريخ محدد")),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                                )
                             }
                         }
                     }

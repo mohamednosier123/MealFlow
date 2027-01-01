@@ -78,17 +78,18 @@ fun moneyShort(amount: String): String {
 /** Marks a mixed string so the bidi algorithm keeps its pieces in the order they were written. */
 fun bidi(text: String): String = "\u2068" + text + "\u2069"
 
-private val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-
 /** A clock time today, in the reader's digits: "١:٣٠ م". Used by the delivery-time chips. */
 fun clockOf(instant: Instant): String = digits(DateTimeFormatter.ofPattern("h:mm a", if (languageIsArabic()) ARABIC else LATIN).withZone(ZoneId.systemDefault()).format(instant))
 
-/** Just the time of day, for chat bubbles. */
-fun formatTime(iso: String): String = digits(try {
-    timeFormatter.withZone(ZoneId.systemDefault()).format(Instant.parse(iso))
+/**
+ * Just the time of day, for chat bubbles. The phone's own locale is not the app's language: an English phone running the
+ * Arabic app printed "1:30 PM" inside an Arabic sentence, so the same formatter as every other clock is used here.
+ */
+fun formatTime(iso: String): String = try {
+    clockOf(Instant.parse(iso))
 } catch (e: Exception) {
     iso.take(16).takeLast(5)
-})
+}
 
 /** A number typed or sent as text, printed the way every other number on the screen is printed. */
 fun numberText(text: String): String = digits(text, decimalMark = true)

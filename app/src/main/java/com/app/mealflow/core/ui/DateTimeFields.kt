@@ -111,7 +111,8 @@ fun DateTimeField(value: String, onChange: (String) -> Unit, label: String, modi
     var pickedDate by remember { mutableStateOf<LocalDate?>(null) }
     val current = runCatching { OffsetDateTime.parse(value).atZoneSameInstant(BUSINESS_ZONE) }.getOrNull()
     PickerField(
-        text = current?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)).orEmpty(), label = label,
+        // The phone's locale is not the app's language: the field reads like every other date on the screen.
+        text = current?.let { formatDay(it.toLocalDate()) + " · " + clockOf(it.toInstant()) }.orEmpty(), label = label,
         icon = Icons.Filled.CalendarMonth, onClick = { step = 1 }, onClear = if (clearable) ({ onChange("") }) else null,
     )
     if (step == 1) {

@@ -94,6 +94,14 @@ fun OrderStatementDialog(container: AppContainer, onDismiss: () -> Unit) {
                                 statement.ordersTotal?.let { BillRow(t("Orders total", "إجمالي الطلبات"), stringResource(R.string.price_egp, moneyShort(it.amount))) }
                                 statement.companyTotal?.let { BillRow(t("The company paid", "الشركة دفعت"), stringResource(R.string.price_egp, moneyShort(it.amount))) }
                                 statement.employeeTotal?.let { BillRow(t("You paid", "إنت دفعت"), stringResource(R.string.price_egp, moneyShort(it.amount)), emphasized = true) }
+                                // These are the period's totals, not the account: saying so keeps them from being read as
+                                // the amount the person still owes, which is a different number in the wallet.
+                                Text(
+                                    t("These totals are for the period above. What you still owe in total is in your wallet.",
+                                      "الإجماليات دي للفترة اللي فوق. إجمالي اللي عليك موجود في محفظتك."),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 6.dp),
+                                )
                             }
                         }
                     }
@@ -132,14 +140,20 @@ internal fun StatementRow(row: OrderStatementRowDto) {
             BillRow(t("Order", "الطلب"), stringResource(R.string.price_egp, moneyShort(row.itemsTotal.amount)))
             BillRow(t("Company share", "حصة الشركة"), "- " + stringResource(R.string.price_egp, moneyShort(row.companySubsidy.amount)))
             BillRow(t("You paid", "دفعت"), stringResource(R.string.price_egp, moneyShort(row.employeePays.amount)), emphasized = true)
-            row.paymentMethod?.takeIf { it.isNotBlank() }?.let { method ->
-                Text(
-                    t("Payment: ", "طريقة الدفع: ") + com.app.mealflow.core.ui.paymentMethodLabel(method) +
-                        " · " + com.app.mealflow.core.ui.paymentStateLabel(row.paymentStatus),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.End,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            // Every line says where its money stands, even when the server recorded no method: a statement with a silent
+            // gap reads as "paid" when it is not.
+            val closed = row.status in setOf("CANCELLED", "REJECTED")
+            val method = row.paymentMethod?.takeIf { it.isNotBlank() }?.let { com.app.mealflow.core.ui.paymentMethodLabel(it) }
+            Text(
+                when {
+                    closed -> t("Payment: the order was called off", "الدفع: الطلب اتلغى")
+                    else -> t("Payment: ", "الدفع: ") + (method?.let { it + " · " } ?: "") + com.app.mealflow.core.ui.paymentStateLabel(row.paymentStatus)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (!closed && row.paymentStatus?.uppercase() == "UNPAID") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
