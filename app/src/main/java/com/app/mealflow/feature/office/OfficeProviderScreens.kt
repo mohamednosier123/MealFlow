@@ -99,8 +99,8 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
                 }
             }
             when (current) {
-                0 -> ProviderOrdersTab(container)
-                1 -> ProviderRequestsTab(container)
+                0 -> ProviderOrdersTab(container, readOnly = !ownBooks)
+                1 -> ProviderRequestsTab(container, readOnly = !ownBooks)
                 2 -> ProviderStockTab(container)
                 3 -> ProviderAccountsTab(container)
                 else -> ProviderCreditTab(container)
@@ -110,7 +110,7 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
 }
 
 @Composable
-private fun ProviderOrdersTab(container: AppContainer) {
+private fun ProviderOrdersTab(container: AppContainer, readOnly: Boolean = false) {
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     val vm = rememberLoader("po-${status ?: "all"}") { container.office.providerOrders(status) }
     LaunchedEffect(status) { while (true) { delay(20_000); vm.load() } }
@@ -139,7 +139,9 @@ private fun ProviderOrdersTab(container: AppContainer) {
                         LabeledRow(methodLabel(o.paymentMethod), egp(o.total), emphasized = true)
                         // IMMEDIATE is the code the server retired for the same thing CASH means now
                         if (o.paymentMethod in listOf("CASH", "IMMEDIATE") && o.status in listOf("READY_FOR_DELIVERY", "OUT_FOR_DELIVERY")) Text(t("Collect ", "حصّل ") + egp(o.total) + t(" on delivery", " عند التسليم"), color = MaterialTheme.colorScheme.primary)
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        // Reading the queue is not running it: a coordinator sees the orders and their states, and the
+                        // buttons that move one belong to the office boy and the administrator.
+                        if (!readOnly) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             when (o.status) {
                                 "PENDING" -> { ActionButton(t("Accept", "قبول")) { actions.run(onSuccess = vm::load) { container.office.orderAction(o.id, "accept") } }; ActionButton(t("Reject", "رفض"), false) { rejecting = o } }
                                 "ACCEPTED" -> ActionButton(t("Start preparing", "بدء التجهيز")) { actions.run(onSuccess = vm::load) { container.office.orderAction(o.id, "prepare") } }
@@ -255,7 +257,7 @@ private fun ActionButton(label: String, primary: Boolean = true, enabled: Boolea
 }
 
 @Composable
-private fun ProviderRequestsTab(container: AppContainer) {
+private fun ProviderRequestsTab(container: AppContainer, readOnly: Boolean = false) {
     var onlyOpen by rememberSaveable { mutableStateOf(true) }
     val vm = rememberLoader("pr-all") { container.office.providerRequests() }
     LaunchedEffect(Unit) { while (true) { delay(20_000); vm.load() } }
@@ -287,7 +289,7 @@ private fun ProviderRequestsTab(container: AppContainer) {
                         r.purchasePaymentMethod?.takeIf { it.isNotBlank() }?.let {
                             LabeledRow(t("Paid the supplier", "دفع للمورد"), com.app.mealflow.core.ui.paymentMethodLabel(it))
                         }
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        if (!readOnly) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             when (r.status) {
                                 "REQUESTED" -> { ActionButton(t("Review", "مراجعة")) { actions.run(onSuccess = vm::load) { container.office.requestAction(r.id, "review") } }
                                     ActionButton(t("Propose price", "اقتراح سعر")) { pricing = r to "quote" } }
