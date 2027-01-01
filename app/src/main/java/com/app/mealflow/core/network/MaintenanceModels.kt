@@ -30,6 +30,8 @@ import kotlinx.serialization.Serializable
 )
 /** The coordinator picks a registered vendor and the visit date; the server keeps the date when a vendor declines. */
 @Serializable data class MaintenanceAssignRequest(val vendorId: String, val visitAt: String)
-@Serializable data class MaintenanceQuoteRequest(val amount: Double, val note: String? = null)
+@Serializable data class MaintenanceQuoteRequest(val amount: Double, val note: String? = null,
+    /** Required on a second price, after the visit: why the first one no longer stands. */
+    val reason: String? = null)
 @Serializable data class MaintenanceCompleteRequest(val photoUrl: String? = null)
 @Serializable data class MaintenanceReasonRequest(val reason: String? = null)

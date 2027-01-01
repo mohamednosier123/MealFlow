@@ -228,6 +228,10 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
         val save = rememberSave()
         var amount by rememberSaveable { mutableStateOf("") }
         var note by rememberSaveable { mutableStateOf("") }
+        var reason by rememberSaveable { mutableStateOf("") }
+        // A second price is a new price after the visit: it has to say why the first one changed, and the person who
+        // asked for the work reads that reason before he pays more.
+        val revised = m.quoteAmount != null
         AlertDialog(
             onDismissRequest = { if (!save.saving) quoting = null },
             title = { Text(t("Your price for ", "سعرك لـ ") + m.title) },
@@ -235,13 +239,14 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                 Column {
                     FormField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, t("Price (EGP)", "السعر (جنيه)"), keyboard = KeyboardType.Number)
                     FormField(note, { note = it }, t("What it covers (optional)", "بيشمل إيه (اختياري)"))
+                    if (revised) FormField(reason, { reason = it }, t("Why the price changed", "السعر اتغير ليه"))
                     save.message()
                 }
             },
             confirmButton = {
-                TextButton(enabled = !save.saving && amount.toDoubleOrNull() != null, onClick = {
+                TextButton(enabled = !save.saving && amount.toDoubleOrNull() != null && (!revised || reason.isNotBlank()), onClick = {
                     val value = amount.toDouble()
-                    save.submit(actions, onDone = { quoting = null; vm.load() }) { container.office.maintenanceQuote(m.id, value, note) }
+                    save.submit(actions, onDone = { quoting = null; vm.load() }) { container.office.maintenanceQuote(m.id, value, note, reason) }
                 }) { Text(if (save.saving) t("Sending…", "بيتبعت…") else t("Send", "إرسال")) }
             },
             dismissButton = { TextButton(enabled = !save.saving, onClick = { quoting = null }) { Text(t("Cancel", "إلغاء")) } },
