@@ -118,7 +118,9 @@ data class MenuItemDto(
 
 @Serializable data class CreateOptionRequest(val name: String, val priceDelta: String)
 
-@Serializable data class VendorSettlementPeriodRequest(val vendorId: String, val from: String, val to: String, val commissionRate: String)
+@Serializable data class VendorSettlementPeriodRequest(val vendorId: String, val from: String, val to: String, val commissionRate: String,
+    /** What is being settled: ORDERS, SUPPLIES, MAINTENANCE, GIFTS or CATERING. Null is the restaurant's meals. */
+    val kind: String? = null)
 
 @Serializable data class VendorSettlementPayRequest(val payoutReference: String)
 
@@ -131,7 +133,9 @@ data class MenuItemDto(
 // as strings threw a serialization error, and the screen said "something went wrong" over data that had arrived fine.
 @Serializable data class VendorSettlementDto(val id: String, val vendorId: String, val vendorName: String, val periodStart: String, val periodEnd: String,
     val gross: Double, val commissionRate: Double, val commission: Double, val net: Double, val orderCount: Int, val status: String,
-    val payoutReference: String? = null)
+    val payoutReference: String? = null,
+    /** The kind this settlement pays for; a server older than the kinds sends none, which is the restaurant's meals. */
+    val kind: String? = null)
 
 @Serializable data class PlaceOrderRequest(
     val vendorId: String,

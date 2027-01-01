@@ -352,6 +352,10 @@
     <string name="settle_reason">Reason</string>
     <string name="settle_empty">No settlements yet</string>
     <string name="settle_orders">%1$d orders</string>
+    <string name="settle_jobs">%1$d jobs</string>
+    <string name="settle_items">%1$d items</string>
+    <string name="settle_campaigns">%1$d campaigns</string>
+    <string name="settle_events">%1$d events</string>
     <string name="item_options">Options</string>
     <string name="option_group_name">Group (e.g. Size, Extras)</string>
     <string name="option_multi">Several choices</string>

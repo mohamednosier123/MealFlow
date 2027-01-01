@@ -343,6 +343,10 @@
     <string name="settle_reason">السبب</string>
     <string name="settle_empty">لا توجد تسويات بعد</string>
     <string name="settle_orders">%1$d طلب</string>
+    <string name="settle_jobs">%1$d عملية صيانة</string>
+    <string name="settle_items">%1$d صنف</string>
+    <string name="settle_campaigns">%1$d حملة</string>
+    <string name="settle_events">%1$d مناسبة</string>
     <string name="item_options">الاختيارات</string>
     <string name="option_group_name">المجموعة (مثل الحجم، الإضافات)</string>
     <string name="option_multi">اختيارات متعددة</string>

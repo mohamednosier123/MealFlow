@@ -372,10 +372,11 @@ class PaymentRepository(private val api: ApiService) {
     suspend fun confirm(id: String,reference: String) = api.confirmSettlement(id,ConfirmSettlementRequest(reference))
 
     // vendor settlements: the server computes every amount from delivered orders
-    suspend fun previewVendorSettlement(vendorId: String,from: String,to: String,commissionRate: String) =
-        api.previewVendorSettlement(VendorSettlementPeriodRequest(vendorId,from,to,commissionRate))
-    suspend fun createVendorSettlement(vendorId: String,from: String,to: String,commissionRate: String) =
-        api.createVendorSettlement(VendorSettlementPeriodRequest(vendorId,from,to,commissionRate))
+    // One kind at a time: meals, office supplies, repairs, gifts or catering are five different settlements.
+    suspend fun previewVendorSettlement(vendorId: String,from: String,to: String,commissionRate: String,kind: String? = null) =
+        api.previewVendorSettlement(VendorSettlementPeriodRequest(vendorId,from,to,commissionRate,kind))
+    suspend fun createVendorSettlement(vendorId: String,from: String,to: String,commissionRate: String,kind: String? = null) =
+        api.createVendorSettlement(VendorSettlementPeriodRequest(vendorId,from,to,commissionRate,kind))
     suspend fun vendorSettlements() = api.vendorSettlements()
     suspend fun approveVendorSettlement(id: String) = api.approveVendorSettlement(id)
     suspend fun payVendorSettlement(id: String,reference: String) = api.payVendorSettlement(id,VendorSettlementPayRequest(reference))

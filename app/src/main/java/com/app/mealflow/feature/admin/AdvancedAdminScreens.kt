@@ -5,6 +5,7 @@ import com.app.mealflow.core.ui.money
 import com.app.mealflow.core.ui.latin
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -669,13 +670,21 @@ fun AdminAuditScreen(container: AppContainer,onBack:()->Unit) {
 }
 
 
-/** Settles delivered orders with a restaurant. Every amount shown comes from the server; the app only sends the vendor, the period and the commission. */
+/** What a settlement can pay for. Each kind is its own settlement: a meal, a box of supplies, a repair, a gift, a catered event. */
+private val SETTLEMENT_KINDS = listOf("ORDERS", "SUPPLIES", "MAINTENANCE", "GIFTS", "CATERING")
+
+/**
+ * Settles a supplier for one kind of thing at a time. Every amount shown comes from the server; the app sends the
+ * supplier, the period, the commission and the kind, and nothing else. A gift campaign and a catered event are billed
+ * by the screens that own them, so they are read here by their kind and never created here.
+ */
 @Composable
 fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
     val vm = rememberLoader("vendor-settlements") { container.payments.vendorSettlements() }
     val vendors = rememberLoader("settlement-vendors") { container.catalog.vendors() }
     val actions = rememberActions()
     val toast = toastOf()
+    var kind by rememberSaveable { mutableStateOf("ORDERS") }
     var vendorId by rememberSaveable { mutableStateOf("") }
     var from by rememberSaveable { mutableStateOf("") }
     var to by rememberSaveable { mutableStateOf("") }
@@ -703,39 +712,65 @@ fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
             if (loadError == null) {
             item {
                 SectionCard {
-                    InlineState(vendors) { list ->
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_vendor), style = MaterialTheme.typography.labelLarge)
-                            list.forEach { v ->
-                                Row(Modifier.fillMaxWidth().clickable { vendorId = v.id; preview = null }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                    RadioButton(selected = vendorId == v.id, onClick = { vendorId = v.id; preview = null })
-                                    Text(v.name)
-                                }
-                            }
+                    Text(t("What is being settled", "التسوية على إيه"), style = MaterialTheme.typography.labelLarge)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SETTLEMENT_KINDS.forEach { k ->
+                            FilterChip(selected = kind == k, onClick = { kind = k; vendorId = ""; preview = null }, label = { Text(settlementKindLabel(k)) })
                         }
                     }
-                    com.app.mealflow.core.ui.DateField(from, { from = it; preview = null }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_from))
-                    com.app.mealflow.core.ui.DateField(to, { to = it; preview = null }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_to))
-                    FormField(commission, { commission = it; preview = null }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_commission),
-                        keyboard = androidx.compose.ui.text.input.KeyboardType.Decimal)
-                    OutlinedButton(enabled = ready, modifier = Modifier.fillMaxWidth(), onClick = {
-                        actions.run { preview = container.payments.previewVendorSettlement(vendorId, from, to, rate()) }
-                    }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_preview)) }
-                    preview?.let { p ->
-                        LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_gross), egp(p.gross.toString()) + " (" + androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_orders, p.orderCount) + ")")
-                        LabeledRow(t("Commission rate", "نسبة العمولة"), (p.commissionRate * 100).toInt().toString() + "%")
-                        LabeledRow(t("Commission", "العمولة"), egp(p.commission.toString()))
-                        LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), egp(p.net.toString()), emphasized = true)
-                        Button(enabled = p.orderCount > 0, modifier = Modifier.fillMaxWidth(), onClick = {
-                            actions.run(onSuccess = { preview = null; vm.load(); toast(tx("Done", "تم")) }) { container.payments.createVendorSettlement(vendorId, from, to, rate()) }
-                        }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_create)) }
+                }
+            }
+            item {
+                SectionCard {
+                    when (kind) {
+                        // Billed by the flow that owns the money: approving the gift quote, receiving the catered food.
+                        "GIFTS" -> Text(t("A gift campaign is billed when its price is approved, and it appears here with its kind.",
+                            "حملة الهدايا بتتسجل وقت اعتماد سعرها، وبتظهر هنا بنوعها."))
+                        "CATERING" -> Text(t("A catered event is billed when the food is received, and it appears here with its kind.",
+                            "المناسبة بتتسجل وقت استلام الأكل، وبتظهر هنا بنوعها."))
+                        // Nothing records a purchase from a registered supplier of office stock yet.
+                        "SUPPLIES" -> Text(t("Nothing is recorded yet as bought from a supplier of office stock, so there is nothing to settle here.",
+                            "مفيش مشتريات مسجّلة من مورد مستلزمات لسه، فمفيش حاجة تتسوّى هنا."))
+                        else -> {
+                            InlineState(vendors) { list ->
+                                val fits = list.filter { vendorFitsKind(it.type, kind) }
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(t("Supplier", "المورد"), style = MaterialTheme.typography.labelLarge)
+                                    if (fits.isEmpty()) Text(t("No supplier of this kind is registered yet.", "مفيش مورد من النوع ده مسجّل لسه."),
+                                        style = MaterialTheme.typography.bodySmall)
+                                    fits.forEach { v ->
+                                        Row(Modifier.fillMaxWidth().clickable { vendorId = v.id; preview = null }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                                            RadioButton(selected = vendorId == v.id, onClick = { vendorId = v.id; preview = null })
+                                            Text(v.name)
+                                        }
+                                    }
+                                }
+                            }
+                            com.app.mealflow.core.ui.DateField(from, { from = it; preview = null }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_from))
+                            com.app.mealflow.core.ui.DateField(to, { to = it; preview = null }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_to))
+                            FormField(commission, { commission = it; preview = null }, androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_commission),
+                                keyboard = androidx.compose.ui.text.input.KeyboardType.Decimal)
+                            OutlinedButton(enabled = ready, modifier = Modifier.fillMaxWidth(), onClick = {
+                                actions.run { preview = container.payments.previewVendorSettlement(vendorId, from, to, rate(), kind) }
+                            }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_preview)) }
+                            preview?.let { p ->
+                                LabeledRow(settlementGrossLabel(kind), egp(p.gross.toString()) + " (" + settlementCountLabel(kind, p.orderCount) + ")")
+                                LabeledRow(t("Commission rate", "نسبة العمولة"), (p.commissionRate * 100).toInt().toString() + "%")
+                                LabeledRow(t("Commission", "العمولة"), egp(p.commission.toString()))
+                                LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), egp(p.net.toString()), emphasized = true)
+                                Button(enabled = p.orderCount > 0, modifier = Modifier.fillMaxWidth(), onClick = {
+                                    actions.run(onSuccess = { preview = null; vm.load(); toast(tx("Done", "تم")) }) { container.payments.createVendorSettlement(vendorId, from, to, rate(), kind) }
+                                }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_create)) }
+                            }
+                        }
                     }
                 }
             }
             item {
                 InlineState(vm) { list ->
-                    if (list.isEmpty()) EmptyView(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_empty))
-                    else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { list.forEach { s -> SettlementCard(s, container, vm::load) } }
+                    val ofKind = list.filter { (it.kind ?: "ORDERS").uppercase() == kind }
+                    if (ofKind.isEmpty()) EmptyView(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_empty))
+                    else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { ofKind.forEach { s -> SettlementCard(s, container, vm::load) } }
                 }
             }
             }
@@ -743,17 +778,26 @@ fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
     }
 }
 
+/** Only a supplier of the kind being settled can be settled for it: a restaurant sells no repairs, a workshop sells no meals. */
+private fun vendorFitsKind(type: String, kind: String): Boolean = when (kind) {
+    "MAINTENANCE" -> type.equals("MAINTENANCE", true)
+    "SUPPLIES" -> type.equals("SUPPLIES", true)
+    else -> type.equals("RESTAURANT", true) || type.equals("COFFEE_SHOP", true)
+}
+
 @Composable
 private fun SettlementCard(s: VendorSettlementDto, container: AppContainer, reload: () -> Unit) {
     val actions = rememberActions()
     var reference by rememberSaveable(s.id) { mutableStateOf("") }
     var reason by rememberSaveable(s.id) { mutableStateOf("") }
+    val kind = s.kind ?: "ORDERS"
     SectionCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(s.vendorName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             com.app.mealflow.core.ui.StatusPill(settlementStatusLabel(s.status), when (s.status) { "PAID" -> MaterialTheme.extra.success; "APPROVED" -> MaterialTheme.extra.info; "VOID" -> MaterialTheme.colorScheme.error; else -> MaterialTheme.extra.warning })
         }
-        Text(periodText(s.periodStart, s.periodEnd) + " · " + androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_orders, s.orderCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(settlementKindLabel(kind), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        Text(periodText(s.periodStart, s.periodEnd) + " · " + settlementCountLabel(kind, s.orderCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), egp(s.net.toString()), emphasized = true)
         s.payoutReference?.let { Text(t("Payment reference: ", "مرجع الدفع: ") + it, style = MaterialTheme.typography.bodySmall) }
         when (s.status) {
@@ -774,6 +818,34 @@ private fun SettlementCard(s: VendorSettlementDto, container: AppContainer, relo
             }
         }
     }
+}
+
+/** A settlement's kind in the reader's language: the server says ORDERS, SUPPLIES, MAINTENANCE, GIFTS or CATERING. */
+@Composable
+private fun settlementKindLabel(kind: String): String = when (kind.uppercase()) {
+    "SUPPLIES" -> t("Office supplies", "مستلزمات المكتب")
+    "MAINTENANCE" -> t("Maintenance", "صيانة")
+    "GIFTS" -> t("Gifts", "هدايا")
+    "CATERING" -> t("Catering", "كاترينج")
+    else -> t("Restaurant meals", "أكل المطاعم")
+}
+
+/** What was counted on this settlement: orders, jobs, purchases, campaigns or events. The server sends the count. */
+@Composable
+private fun settlementCountLabel(kind: String, count: Int): String = when (kind.uppercase()) {
+    "MAINTENANCE" -> stringResource(R.string.settle_jobs, count)
+    "SUPPLIES" -> stringResource(R.string.settle_items, count)
+    "GIFTS" -> stringResource(R.string.settle_campaigns, count)
+    "CATERING" -> stringResource(R.string.settle_events, count)
+    else -> stringResource(R.string.settle_orders, count)
+}
+
+/** The first number of a preview is what the supplier is owed for, so its label says which thing was counted. */
+@Composable
+private fun settlementGrossLabel(kind: String): String = when (kind.uppercase()) {
+    "MAINTENANCE" -> t("Finished jobs", "أعمال منتهية")
+    "SUPPLIES" -> t("Purchases", "مشتريات")
+    else -> stringResource(R.string.settle_gross)
 }
 
 
