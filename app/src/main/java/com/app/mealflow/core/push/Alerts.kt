@@ -37,7 +37,8 @@ object Alerts {
             .setContentIntent(PendingIntent.getActivity(context, code, open, immutable()))
 
         when {
-            type == "VENDOR_NEW_ORDER" && (targetType == "VENDOR_ORDER" || targetType == "VENDOR_GROUP") -> {
+            // A reminder to answer is the same decision as a new order, so it carries the same two buttons.
+            (type == "VENDOR_NEW_ORDER" || type == "VENDOR_ORDER_REMINDER") && (targetType == "VENDOR_ORDER" || targetType == "VENDOR_GROUP") -> {
                 builder.addAction(0, context.getString(R.string.notif_action_accept), broadcast(context, code, "ACCEPT", targetType, targetId, code))
                 builder.addAction(0, context.getString(R.string.notif_action_reject), broadcast(context, code + 1, "REJECT", targetType, targetId, code))
             }

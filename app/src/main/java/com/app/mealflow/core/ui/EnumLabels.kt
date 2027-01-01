@@ -51,6 +51,7 @@ fun notificationCategoryLabel(category: String?): String {
         "GROUP_MESSAGE" -> t("Messages on a shared order", "رسائل الطلب الجماعي")
         "VENDOR_NEW_ORDER" -> t("A new order for the kitchen", "طلب جديد للمطبخ")
         "VENDOR_ORDER_UPDATED" -> t("An order was updated", "طلب اتعدّل")
+        "VENDOR_ORDER_REMINDER" -> t("An order is waiting for the kitchen", "طلب مستني رد المطبخ")
         "VENDOR_CALL" -> t("The kitchen is calling", "المطبخ بيتصل")
         "CALL_OUTCOME" -> t("The result of a call", "نتيجة اتصال")
         "LOW_STOCK" -> t("Stock is running low", "المخزون قرّب يخلص")
