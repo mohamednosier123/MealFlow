@@ -34,7 +34,8 @@ fun Throwable.userMessage(context: Context): String {
         detail.startsWith("NO_VENDOR_PHONE") -> context.getString(R.string.contact_no_phone)
         detail.startsWith("ORDER_NOT_CANCELLABLE") -> context.getString(R.string.err_not_cancellable)
         // A week of cash orders is still open: the office boy has to close it before another one starts.
-        detail.startsWith("CASH_IN_A_WEEK_UNSETTLED") -> context.getString(R.string.err_credit_week_open)
+        // the server renamed the code; both spellings are accepted until every build in the field is updated
+        detail.startsWith("CREDIT_WEEK_UNSETTLED") || detail.startsWith("CASH_IN_A_WEEK_UNSETTLED") -> context.getString(R.string.err_credit_week_open)
         detail.startsWith("CANNOT_DEACTIVATE_YOURSELF") -> context.getString(R.string.err_deactivate_self)
         code() == 401 -> context.getString(R.string.err_login)
         code() == 403 -> context.getString(R.string.err_forbidden)

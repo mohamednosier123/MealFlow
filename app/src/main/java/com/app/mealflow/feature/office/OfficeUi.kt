@@ -82,13 +82,7 @@ fun statusColor(status: String): Color = when (status) {
 @Composable fun OfficeStatusChip(status: String) = StatusChip(statusLabel(status), statusColor(status))
 
 @Composable
-fun methodLabel(method: String): String = when (method) {
-    "TAB" -> t("Add to my account", "على حسابي (أدفع لاحقاً)")
-    "CASH" -> t("Cash to the office boy", "كاش للأوفيس بوي")
-    // The server's own word for cash after a week; CREDIT is the older name for the same thing.
-    "CREDIT_WEEK", "CREDIT" -> t("Cash after a week", "كاش بعد أسبوع")
-    else -> t("Pay on delivery", "أدفع عند الاستلام")
-}
+fun methodLabel(method: String): String = com.app.mealflow.core.ui.paymentMethodLabel(method)
 
 /** A tappable card with an icon, a title and a line of explanation: the entry points of Office Services. */
 @Composable
@@ -130,10 +124,11 @@ fun PaymentChooser(settings: OfficeSettingsDto, method: String, onChange: (Strin
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
-            if (settings.payImmediatelyEnabled) FilterChip(selected = method == "IMMEDIATE", onClick = { onChange("IMMEDIATE") }, label = { Text(methodLabel("IMMEDIATE")) })
-            if (settings.payLaterEnabled) FilterChip(selected = method == "TAB", onClick = { onChange("TAB") }, label = { Text(methodLabel("TAB")) })
-            if (settings.allowCashToProvider) FilterChip(selected = method == "CASH", onClick = { onChange("CASH") }, label = { Text(methodLabel("CASH")) })
+            // Three ways, in the order the owner settled: cash now, cash after a week, then on the salary.
+            // The server retired IMMEDIATE and folds it into CASH, so it is no longer a chip of its own.
+            if (settings.allowCashToProvider || settings.payImmediatelyEnabled) FilterChip(selected = method == "CASH", onClick = { onChange("CASH") }, label = { Text(methodLabel("CASH")) })
             if (settings.allowCreditWeek || settings.allowCreditMonth) FilterChip(selected = method == "CREDIT_WEEK", onClick = { onChange("CREDIT_WEEK") }, label = { Text(methodLabel("CREDIT_WEEK")) })
+            if (settings.payLaterEnabled) FilterChip(selected = method == "TAB", onClick = { onChange("TAB") }, label = { Text(methodLabel("TAB")) })
         }
         // the terms the administrator allows, and the end of the week is the default he asked for
         if (method == "CREDIT_WEEK") {

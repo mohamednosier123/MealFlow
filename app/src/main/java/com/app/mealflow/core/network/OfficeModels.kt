@@ -56,11 +56,15 @@ import kotlinx.serialization.Serializable
     val alternative: String? = null, val approvedTotal: Double? = null, val createdAt: String, val deliveredAt: String? = null,
     val quotations: List<OfficeQuotationDto> = emptyList(), val events: List<OfficeEventDto> = emptyList(),
     val expectedMinutes: Int? = null, val expectedAt: String? = null, val free: Boolean = false,
+    /** How the office boy paid the supplier: CASH or DEFERRED, and null until he has bought it. */
+    val purchasePaymentMethod: String? = null,
 )
 @Serializable data class OfficeApproveRequest(val quotationId: String)
 @Serializable data class OfficeQuotationRequest(val total: Double, val note: String? = null, val alternative: String? = null)
 @Serializable data class OfficeUnavailableRequest(val reason: String? = null, val alternative: String? = null)
 @Serializable data class OfficeReadyRequest(val finalTotal: Double? = null)
+/** What the office boy paid the supplier with: cash out of his pocket, or on the company's account. */
+@Serializable data class OfficePurchaseRequest(val paymentMethod: String)
 @Serializable data class OfficeHandoverRequest(val photoUrl: String? = null, val collectedAmount: Double? = null)
 @Serializable data class OfficeReviewRequest(val expectedMinutes: Int? = null)
 @Serializable data class OfficeCreditDto(

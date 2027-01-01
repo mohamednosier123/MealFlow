@@ -289,7 +289,7 @@ interface ApiService {
     @POST("api/v1/office/provider/requests/{id}/unavailable") suspend fun providerUnavailable(@Path("id") id: String, @Body request: OfficeUnavailableRequest): OfficeRequestDto
     @POST("api/v1/office/provider/requests/{id}/reject") suspend fun providerRejectRequest(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeRequestDto
     @POST("api/v1/office/provider/requests/{id}/ready") suspend fun providerReady(@Path("id") id: String, @Body request: OfficeReadyRequest): OfficeRequestDto
-    @POST("api/v1/office/provider/requests/{id}/{action}") suspend fun providerRequestAction(@Path("id") id: String, @Path("action") action: String): OfficeRequestDto
+    @POST("api/v1/office/provider/requests/{id}/{action}") suspend fun providerRequestAction(@Path("id") id: String, @Path("action") action: String, @Body body: OfficePurchaseRequest? = null): OfficeRequestDto
     @GET("api/v1/office/provider/accounts") suspend fun providerOfficeAccounts(): List<OfficeAccountRowDto>
     @GET("api/v1/office/admin/settlements") suspend fun officeSettlements(@Query("period") period: String): OfficeSettlementDto
     @GET("api/v1/office/accounts/{employeeId}") suspend fun officeEmployeeAccount(@Path("employeeId") employeeId: String): OfficeAccountDto

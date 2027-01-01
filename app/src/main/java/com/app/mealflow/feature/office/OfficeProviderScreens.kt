@@ -36,8 +36,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.app.mealflow.AppContainer
+import com.app.mealflow.R
 import com.app.mealflow.core.network.OfficeAccountRowDto
 import com.app.mealflow.core.network.OfficeManagedProductDto
 import com.app.mealflow.core.network.OfficeOrderDto
@@ -118,7 +120,8 @@ private fun ProviderOrdersTab(container: AppContainer) {
                         o.items.forEach { LabeledRow("${it.quantity} x ${it.name}", egp(it.lineTotal)) }
                         o.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                         LabeledRow(methodLabel(o.paymentMethod), egp(o.total), emphasized = true)
-                        if (o.paymentMethod == "IMMEDIATE" && o.status in listOf("READY_FOR_DELIVERY", "OUT_FOR_DELIVERY")) Text(t("Collect ", "حصّل ") + egp(o.total) + t(" on delivery", " عند التسليم"), color = MaterialTheme.colorScheme.primary)
+                        // IMMEDIATE is the code the server retired for the same thing CASH means now
+                        if (o.paymentMethod in listOf("CASH", "IMMEDIATE") && o.status in listOf("READY_FOR_DELIVERY", "OUT_FOR_DELIVERY")) Text(t("Collect ", "حصّل ") + egp(o.total) + t(" on delivery", " عند التسليم"), color = MaterialTheme.colorScheme.primary)
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             when (o.status) {
                                 "PENDING" -> { ActionButton(t("Accept", "قبول")) { actions.run(onSuccess = vm::load) { container.office.orderAction(o.id, "accept") } }; ActionButton(t("Reject", "رفض"), false) { rejecting = o } }
@@ -238,6 +241,7 @@ private fun ProviderRequestsTab(container: AppContainer) {
     val actions = rememberActions()
     var pricing by remember { mutableStateOf<Pair<OfficeRequestDto, String>?>(null) }     // request and "quote" or "ready"
     var refusing by remember { mutableStateOf<Pair<OfficeRequestDto, String>?>(null) }    // request and "reject" or "unavailable"
+    var buying by remember { mutableStateOf<OfficeRequestDto?>(null) }                     // who paid the supplier
     Column {
         Row(Modifier.padding(Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             FilterChip(selected = onlyOpen, onClick = { onlyOpen = true }, label = { Text(t("Open", "المفتوحة")) })
@@ -259,13 +263,16 @@ private fun ProviderRequestsTab(container: AppContainer) {
                         val open = r.quotations.lastOrNull { it.status == "PROPOSED" }
                         if (r.approvedTotal != null) LabeledRow(t("Approved price", "السعر الموافق عليه"), egp(r.approvedTotal), emphasized = true)
                         else if (open != null) LabeledRow(t("Proposed (waiting for the employee)", "المقترح (في انتظار الموظف)"), egp(open.total))
+                        r.purchasePaymentMethod?.takeIf { it.isNotBlank() }?.let {
+                            LabeledRow(t("Paid the supplier", "دفع للمورد"), com.app.mealflow.core.ui.paymentMethodLabel(it))
+                        }
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             when (r.status) {
                                 "REQUESTED" -> { ActionButton(t("Review", "مراجعة")) { actions.run(onSuccess = vm::load) { container.office.requestAction(r.id, "review") } }
                                     ActionButton(t("Propose price", "اقتراح سعر")) { pricing = r to "quote" } }
                                 "UNDER_REVIEW" -> ActionButton(t("Propose price", "اقتراح سعر")) { pricing = r to "quote" }
                                 "PRICE_PROPOSED" -> ActionButton(t("New price", "سعر جديد"), false) { pricing = r to "quote" }
-                                "APPROVED" -> ActionButton(t("Start buying", "بدء الشراء")) { actions.run(onSuccess = vm::load) { container.office.requestAction(r.id, "purchase") } }
+                                "APPROVED" -> ActionButton(t("Start buying", "بدء الشراء")) { buying = r }
                                 "PURCHASING" -> ActionButton(t("Bought - ready", "تم الشراء - جاهز")) { pricing = r to "ready" }
                                 "READY" -> ActionButton(t("Delivered", "تم التسليم")) { actions.run(onSuccess = vm::load) { container.office.requestAction(r.id, "deliver") } }
                             }
@@ -290,6 +297,29 @@ private fun ProviderRequestsTab(container: AppContainer) {
             pricing = null
             actions.run(onSuccess = vm::load) { if (kind == "quote") container.office.quote(r.id, total, note) else container.office.markReady(r.id, total) }
         }
+    }
+    buying?.let { r ->
+        var paidBy by rememberSaveable(r.id) { mutableStateOf("CASH") }
+        AlertDialog(
+            onDismissRequest = { buying = null },
+            title = { Text(t("Who paid the supplier?", "مين دفع للمورد؟")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    // Cash comes out of his pocket and the company pays him back; deferred sits on the company.
+                    FilterChip(selected = paidBy == "CASH", onClick = { paidBy = "CASH" }, label = { Text(t("I paid the supplier", "دفعت للمورد")) })
+                    if (paidBy == "CASH") Text(t("The company pays you back from the float.", "الشركة بترجّعلك المبلغ من العهدة."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FilterChip(selected = paidBy == "DEFERRED", onClick = { paidBy = "DEFERRED" }, label = { Text(t("On the company's account", "على حساب الشركة")) })
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val method = paidBy
+                    buying = null
+                    actions.run(onSuccess = { vm.load() }) { container.office.requestAction(r.id, "purchase", method) }
+                }) { Text(t("Start buying", "بدء الشراء")) }
+            },
+            dismissButton = { TextButton(onClick = { buying = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     refusing?.let { (r, kind) ->
         ReasonDialog(if (kind == "reject") t("Reject this request", "رفض الطلب") else t("Mark as not available", "غير متاح"), onDismiss = { refusing = null }) { reason ->

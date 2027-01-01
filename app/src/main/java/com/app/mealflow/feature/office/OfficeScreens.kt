@@ -207,7 +207,7 @@ fun OfficeCheckoutScreen(container: AppContainer, onBack: () -> Unit, onPlaced: 
     val key = rememberSaveable { UUID.randomUUID().toString() }       // one key per checkout, so pressing twice cannot order twice
     ScreenScaffold(title = t("Checkout", "إتمام الطلب"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { (settings, locations) ->
-            val chosen = method.ifBlank { if (settings.payImmediatelyEnabled) "IMMEDIATE" else "TAB" }
+            val chosen = method.ifBlank { if (settings.allowCashToProvider || settings.payImmediatelyEnabled) "CASH" else "TAB" }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 if (cart.isEmpty()) {
                     EmptyViewInline(t("Your cart is empty.", "السلة فاضية."))
@@ -421,7 +421,7 @@ fun OfficeRequestNewScreen(container: AppContainer, onBack: () -> Unit, onCreate
     val key = rememberSaveable { UUID.randomUUID().toString() }
     ScreenScaffold(title = t("Request a product", "طلب منتج"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { (settings, locations) ->
-            val chosen = method.ifBlank { if (settings.payImmediatelyEnabled) "IMMEDIATE" else "TAB" }
+            val chosen = method.ifBlank { if (settings.allowCashToProvider || settings.payImmediatelyEnabled) "CASH" else "TAB" }
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(t("The office will tell you the price first. You are only charged after you approve it.", "المكتب هيقولك السعر الأول. مش هتتحاسب إلا بعد ما توافق عليه."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FormField(name, { name = it }, t("Product name", "اسم المنتج"))

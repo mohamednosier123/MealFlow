@@ -20,14 +20,14 @@ fun paymentMethodLabel(method: String?): String {
     val code = method?.trim()?.uppercase().orEmpty()
     return when (code) {
         "", "NULL", "UNKNOWN" -> t("Not recorded", "غير مسجّلة")
-        "CASH" -> t("Cash", "كاش")
-        "DEFERRED" -> t("Deferred", "آجل")
+        // One map for every internal place (office and buffet). The codes the server retired still read the same:
+        // IMMEDIATE was cash, DEFERRED was the tab, and the buffet's CASH_IN_A_WEEK is CREDIT_WEEK.
+        "CASH", "IMMEDIATE" -> t("Cash now", "كاش دلوقتي")
+        "TAB", "DEFERRED" -> t("Deferred to my salary", "آجل على المرتب")
+        "CREDIT_WEEK", "CREDIT", "CASH_IN_A_WEEK" -> t("Cash after a week", "كاش بعد أسبوع")
         "ALLOWANCE" -> t("From the allowance", "من البدل")
         "WALLET" -> t("Wallet", "المحفظة")
         "CARD" -> t("Card", "بطاقة")
-        "TAB" -> t("On my account", "على حسابي")
-        // The buffet names its week cash CASH_IN_A_WEEK; the office calls the same idea CREDIT_WEEK.
-        "CREDIT_WEEK", "CREDIT", "CASH_IN_A_WEEK" -> t("Cash after a week", "كاش بعد أسبوع")
         else -> humanizeCode(method)
     }
 }

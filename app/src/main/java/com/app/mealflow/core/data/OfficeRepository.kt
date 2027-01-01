@@ -111,7 +111,8 @@ class OfficeRepository(private val api: ApiService) {
     suspend fun unavailable(id: String, reason: String?, alternative: String?) = api.providerUnavailable(id, OfficeUnavailableRequest(reason?.ifBlank { null }, alternative?.ifBlank { null }))
     suspend fun rejectRequest(id: String, reason: String?) = api.providerRejectRequest(id, OfficeReasonRequest(reason?.ifBlank { null }))
     suspend fun markReady(id: String, finalTotal: Double?) = api.providerReady(id, OfficeReadyRequest(finalTotal))
-    suspend fun requestAction(id: String, action: String) = api.providerRequestAction(id, action)
+    suspend fun requestAction(id: String, action: String, purchasePayment: String? = null) =
+        api.providerRequestAction(id, action, purchasePayment?.let { com.app.mealflow.core.network.OfficePurchaseRequest(it) })
     suspend fun inventory() = api.officeInventory()
     suspend fun createProduct(r: OfficeProductRequest) = api.createOfficeProduct(r)
     suspend fun patchProduct(id: String, price: Double?, available: Boolean?) = api.patchOfficeProduct(id, OfficeProductPatch(price, available))
