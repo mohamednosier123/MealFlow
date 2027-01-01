@@ -176,6 +176,10 @@ interface ApiService {
     @PUT("api/v1/company/delivery-destination") suspend fun setDeliveryDestination(@Body request: DeliveryDestinationRequest): DeliveryDestinationDto
     /** Every delivery in the company: the administrator's and the coordinator's view, not the driver's own list. */
     @GET("api/v1/deliveries") suspend fun adminDeliveries(): List<AdminDeliveryDto>
+    /** The shared pool: orders ready for pickup that no driver has taken yet. */
+    @GET("api/v1/driver/deliveries/available") suspend fun availableDeliveries(): List<AvailableDeliveryDto>
+    /** Taking one out of the pool. The server decides who gets it if two drivers press at once. */
+    @POST("api/v1/driver/deliveries/{orderId}/claim") suspend fun claimDelivery(@Path("orderId") orderId: String): DriverDeliveryDto
     @GET("api/v1/driver/deliveries") suspend fun driverDeliveries(): List<DriverDeliveryDto>
     @POST("api/v1/driver/deliveries/{id}/location") suspend fun updateDriverLocation(@Path("id") id: String, @Body request: DriverLocationRequest)
     @POST("api/v1/driver/deliveries/{id}/status") suspend fun updateDriverStatus(@Path("id") id: String, @Body request: DriverStatusRequest)

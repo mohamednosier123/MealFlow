@@ -222,6 +222,17 @@ fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
         Text(w.outstanding.label().removePrefix("-"), style = MaterialTheme.typography.displaySmall)
         // The card answers two questions on the home screen: how much is owed, and how much allowance is left today.
         // The full breakdown lives one tap away in the wallet, so the button a person came for is not pushed off screen.
+        // Where the number above comes from: orders, the buffet, group orders. A source at zero says nothing at all.
+        listOf(
+            t("Orders", "طلبات") to w.ordersOwed,
+            t("Buffet", "بوفيه") to w.buffetOwed,
+            t("Group orders", "طلبات جماعية") to w.groupOwed,
+        ).forEach { (label, amount) ->
+            val value = amount?.amount?.toDoubleOrNull() ?: 0.0
+            if (value != 0.0) LabeledRow(label, amount.label())
+        }
+        // The statement's own total, named: it is what explains a difference before anybody asks about it.
+        w.ordersLedgerTotal?.let { LabeledRow(t("Orders statement", "كشف الطلبات"), it.label()) }
         AllowanceBar(R.string.allowance_month_left, w.remainingMonthlyAllowance, w.monthlyAllowance)
         if (w.remainingDailyAllowance != null) LabeledRow(stringResource(R.string.allowance_day_left), w.remainingDailyAllowance.label())
         if (onClick != null) TextButton(onClick = onClick) { Text(stringResource(R.string.history_title)) }

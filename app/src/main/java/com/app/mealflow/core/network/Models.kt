@@ -42,6 +42,12 @@ data class WalletDto(
     val monthlyAllowance: MoneyDto? = null,
     val remainingMonthlyAllowance: MoneyDto? = null,
     val remainingDailyAllowance: MoneyDto? = null,
+    /** Where what he owes comes from. The three add up to [outstanding]; a zero source is simply not shown. */
+    val ordersOwed: MoneyDto? = null,
+    val buffetOwed: MoneyDto? = null,
+    val groupOwed: MoneyDto? = null,
+    /** What the orders statement adds up to, so the two screens can be reconciled instead of argued about. */
+    val ordersLedgerTotal: MoneyDto? = null,
 )
 
 @Serializable
@@ -564,6 +570,18 @@ data class StockDto(
     val etaMinutes: Int? = null,
     val updatedAt: String = "",
 )
+/** An order that is ready and waiting for a driver to take it. The pool belongs to the company, not to one driver. */
+@Serializable data class AvailableDeliveryDto(
+    val orderId: String,
+    val vendorName: String = "",
+    val employeeName: String = "",
+    val deliveryLabel: String? = null,
+    val deliveryFee: Double = 0.0,
+    val readySince: String? = null,
+    val offeredUntil: String? = null,
+    val offeredToMe: Boolean = false,
+)
+
 @Serializable data class DriverLocationRequest(val latitude: Double,val longitude: Double,val accuracyMeters: Double? = null)
 @Serializable data class DriverStatusRequest(val status: String)
 

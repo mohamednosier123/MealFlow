@@ -320,6 +320,8 @@ class DeliveryRepository(private val api: ApiService) {
     suspend fun assign(orderId: String,driverUserId: String) = api.assignDelivery(orderId,AssignDeliveryRequest(driverUserId))
     suspend fun myDeliveries() = api.driverDeliveries()
     suspend fun allDeliveries() = api.adminDeliveries()
+    suspend fun availableDeliveries() = api.availableDeliveries()
+    suspend fun claim(orderId: String) = api.claimDelivery(orderId)
     suspend fun updateLocation(id: String, latitude: Double, longitude: Double, accuracy: Double? = null) = api.updateDriverLocation(id,DriverLocationRequest(latitude,longitude,accuracy))
     suspend fun updateStatus(id: String,status: String) = api.updateDriverStatus(id,DriverStatusRequest(status))
 }

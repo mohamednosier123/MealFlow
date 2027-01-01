@@ -83,8 +83,8 @@ class WalkDialogsTest : WalkBase() {
     @Test fun maintenanceAssignDialog() {
         seed("coordinator")
         render("dlg-maintenance-assign", waitMs = 18000, onReady = {
-            try { rule.onNodeWithText("عيّن مورد").performClick() } catch (e: Throwable) {
-                try { rule.onNodeWithText("عيّن مورد تاني").performClick() } catch (e2: Throwable) { println("CLICK FAILED " + e2.message) }
+            try { rule.onNodeWithText("اعزم مورد").performClick() } catch (e: Throwable) {
+                try { rule.onNodeWithText("عيّن مورد").performClick() } catch (e2: Throwable) { println("CLICK FAILED " + e2.message) }
             }
         }) { MaintenanceScreen(AppContainer(context()), onBack = {}) }
     }

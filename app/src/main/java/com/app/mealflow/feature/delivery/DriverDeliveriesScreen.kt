@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -20,6 +21,7 @@ import androidx.core.content.ContextCompat.startForegroundService
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.app.mealflow.AppContainer
+import com.app.mealflow.core.network.*
 import com.app.mealflow.core.ui.*
 import com.app.mealflow.core.ui.t
 
@@ -35,6 +37,8 @@ fun DriverDeliveriesScreen(container: AppContainer) {
         }
     }
     val vm=rememberLoader("driver-deliveries") { container.delivery.myDeliveries() }
+    // The pool of ready orders nobody has taken. It is the driver's first stop: take one, then deliver it.
+    val poolVm=rememberLoader("driver-pool") { container.delivery.availableDeliveries() }
     val actions=rememberActions()
     val toast=toastOf()
     ScreenScaffold(title=t("My deliveries", "توصيلاتي"),actions={
@@ -52,6 +56,9 @@ fun DriverDeliveriesScreen(container: AppContainer) {
             }
         }){Text(if(liveLocation) t("Stop live GPS", "وقّف الموقع المباشر") else t("Start live GPS", "شغّل الموقع المباشر"))}
     }) { padding ->
+        LazyColumn(Modifier.padding(padding), contentPadding=PaddingValues(16.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            item { PoolSection(poolVm, container, onTaken = { poolVm.load(); vm.load() }) }
+        }
         StateContent(vm,Modifier.padding(padding)) { deliveries ->
             if(deliveries.isEmpty()) EmptyView(stringResource(R.string.driver_no_deliveries))
             else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -136,4 +143,41 @@ private fun nextStatusLabel(next: String): String = when (next) {
     "ARRIVED" -> t("Mark arrived", "علّم: وصلت")
     "DELIVERED" -> t("Mark delivered", "علّم: سلّمت")
     else -> t("Mark ", "علّم ") + next.replace('_', ' ').lowercase()
+}
+
+/**
+ * Orders that are ready and waiting: the driver sees what he can take, and takes one. Nothing is assigned to him
+ * behind his back, and an order another driver took a second earlier simply disappears from the list.
+ */
+@Composable
+private fun PoolSection(
+    vm: com.app.mealflow.core.ui.LoadViewModel<List<AvailableDeliveryDto>>,
+    container: AppContainer,
+    onTaken: () -> Unit,
+) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    val actions = rememberActions()
+    val toast = toastOf()
+    val list = (state as? UiState.Success)?.data.orEmpty()
+    if (list.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(t("Available for delivery", "متاح للتوصيل"), style = MaterialTheme.typography.titleMedium)
+        list.forEach { item ->
+            SectionCard {
+                Text(item.vendorName, style = MaterialTheme.typography.titleMedium)
+                Text(t("For ", "لـ ") + item.employeeName, style = MaterialTheme.typography.bodySmall)
+                Text(t("Delivery fee ", "أجر التوصيل ") + egp(item.deliveryFee.toString()), style = MaterialTheme.typography.bodySmall)
+                item.readySince?.let {
+                    Text(
+                        t("Ready since ", "جاهز من ") + formatInstant(it),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Button(
+                    onClick = { actions.run(onSuccess = { toast(tx("Taken", "الطلب بقى معاك")); onTaken() }) { container.delivery.claim(item.orderId) } },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                ) { Text(t("Take this delivery", "استلم التوصيلة")) }
+            }
+        }
+    }
 }
