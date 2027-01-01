@@ -796,6 +796,7 @@ fun AdminOrdersScreen(container: AppContainer, onBack: () -> Unit) {
     LaunchedEffect(filter) { while (true) { delay(15_000); vm.load() } }
     val actions = rememberActions()
     var cancelTarget by remember { mutableStateOf<com.app.mealflow.core.network.OrderDto?>(null) }
+    var rejectTarget by remember { mutableStateOf<OrderDto?>(null) }
 
     ScreenScaffold(title = stringResource(R.string.admin_orders), onBack = onBack) { padding ->
         Column(Modifier.padding(padding)) {
@@ -860,7 +861,12 @@ fun AdminOrdersScreen(container: AppContainer, onBack: () -> Unit) {
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 nextActions(o.status).forEach { (action, label) ->
-                                    Button(onClick = { actions.run(onSuccess = vm::load) { container.orders.action(o.id, action) } }) { Text(stringResource(label)) }
+                                    Button(onClick = {
+                                        // A refusal is the one action that owes the employee an explanation, so it asks
+                                        // for one instead of closing the order with nothing to say.
+                                        if (action == "reject") rejectTarget = o
+                                        else actions.run(onSuccess = vm::load) { container.orders.action(o.id, action) }
+                                    }) { Text(stringResource(label)) }
                                 }
                                 // The restaurant can close an order it has already started preparing; it is not the
                                 // employee's cancel and it does not delete the order, it records who closed it and why.
@@ -873,6 +879,27 @@ fun AdminOrdersScreen(container: AppContainer, onBack: () -> Unit) {
                 }
             }
         }
+    }
+    rejectTarget?.let { order ->
+        var reason by remember(order.id) { mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { rejectTarget = null },
+            title = { Text(t("Refuse this order?", "رفض الطلب ده؟")) },
+            text = {
+                Column {
+                    Text(t("The employee will read this reason.", "الموظف هيقرا السبب ده."), style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text(t("Reason", "السبب")) }, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val why = reason.trim()
+                    rejectTarget = null
+                    actions.run(onSuccess = vm::load) { container.orders.action(order.id, "reject", why.ifBlank { null }) }
+                }) { Text(t("Refuse", "ارفض")) }
+            },
+            dismissButton = { TextButton(onClick = { rejectTarget = null }) { Text(t("Back", "رجوع")) } },
+        )
     }
     cancelTarget?.let { order ->
         var reason by remember(order.id) { mutableStateOf("") }

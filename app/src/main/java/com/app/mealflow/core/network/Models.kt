@@ -196,6 +196,8 @@ data class OrderDto(
      * when it called the order off, REJECTED when it refused. Null means no question was asked.
      */
     val cancelRequestStatus: String? = null,
+    /** What the restaurant said when it refused or called the order off. The employee reads the reason, not just the state. */
+    val cancellationReason: String? = null,
     /** Where the person asked for it: the office, the room, a word for the driver. The server sends it with the order. */
     val deliveryLabel: String? = null,
     /**
@@ -204,6 +206,9 @@ data class OrderDto(
      */
     val history: List<OrderStatusEventDto> = emptyList(),
 )
+
+/** Why the kitchen refused an order or called it off. The employee reads it on the order and in the notification. */
+@Serializable data class OrderActionRequest(val reason: String? = null)
 
 /** One entry of an order's history: what happened, when, and who did it. */
 @Serializable data class OrderStatusEventDto(

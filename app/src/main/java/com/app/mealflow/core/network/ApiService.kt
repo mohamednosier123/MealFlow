@@ -72,7 +72,8 @@ interface ApiService {
     @POST("api/v1/orders/{id}/cancel-request/{decision}") suspend fun decideCancelRequest(@Path("id") id: String, @Path("decision") decision: String): OrderDto
 
     @GET("api/v1/orders") suspend fun allOrders(@Query("status") status: String?, @Query("page") page: Int, @Query("size") size: Int): List<OrderDto>
-    @POST("api/v1/orders/{id}/{action}") suspend fun orderAction(@Path("id") id: String, @Path("action") action: String): OrderDto
+    @POST("api/v1/orders/{id}/{action}") suspend fun orderAction(@Path("id") id: String, @Path("action") action: String,
+                                                                 @Body body: OrderActionRequest? = null): OrderDto
 
     @GET("api/v1/employees") suspend fun employees(): List<EmployeeDto>
     @GET("api/v1/employees/drivers") suspend fun drivers(): List<EmployeeDto>

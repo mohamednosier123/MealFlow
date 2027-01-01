@@ -79,6 +79,19 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                         Row(Modifier.padding(top = 8.dp)) { StatusChip(paymentLabel(order.paymentStatus), MaterialTheme.colorScheme.tertiary) }
                     }
                 }
+                // Why it ended, in the restaurant's own words. A closed order with no reason reads as an arbitrary one.
+                order.cancellationReason?.takeIf { it.isNotBlank() }?.let { why ->
+                    item {
+                        SectionCard {
+                            Text(
+                                if (order.status == "REJECTED") t("The restaurant refused this order", "المطعم رفض الطلب ده")
+                                else t("The order was cancelled", "الطلب اتلغى"),
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(why, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
                 // Tracking first: while an order is moving, "where is it" is the question the screen exists to answer.
                 if (order.status in listOf("ACCEPTED", "PREPARING", "READY", "DELIVERED")) {
                     item { com.app.mealflow.feature.delivery.DeliverySection(container, order.id, order.status) }

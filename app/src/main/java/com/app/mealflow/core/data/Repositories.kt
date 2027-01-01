@@ -135,7 +135,8 @@ class OrderRepository(private val api: ApiService) {
     /** Turns the order into a shared one (same items) so colleagues can add theirs. */
     suspend fun share(id: String) = api.shareOrder(id)
     suspend fun all(status: String?) = api.allOrders(status, 0, 50)
-    suspend fun action(id: String, action: String) = api.orderAction(id, action)
+    suspend fun action(id: String, action: String, reason: String? = null) =
+        api.orderAction(id, action, reason?.takeIf { it.isNotBlank() }?.let { com.app.mealflow.core.network.OrderActionRequest(it) })
 
     /** The kitchen's answer to an employee's cancel request: accept cancels the order, reject lets it run. */
     suspend fun decideCancelRequest(id: String, accept: Boolean) = api.decideCancelRequest(id, if (accept) "accept" else "reject")

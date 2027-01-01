@@ -246,6 +246,18 @@ fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
                 }
             }
         }
+        // A part that is negative is money the company owes back, and it lowers the total. Said in one line, because a
+        // "credit" line among debts otherwise reads as a mistake.
+        val anyCredit = listOf(w.ordersOwed, w.buffetOwed, w.groupOwed, w.officeOwed, w.otherOwed)
+            .any { (it?.amount?.toDoubleOrNull() ?: 0.0) < 0 }
+        if (anyCredit) {
+            Text(
+                t("A line saying \"owes you\" is money paid for others that is owed back to you, and it lowers the total.",
+                  "السطر اللي مكتوب فيه «ليه» فلوس دفعتها عن حد ولسه هترجعلك، وبتقلل الإجمالي."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         // The statement's own total, named: it is what explains a difference before anybody asks about it.
         w.ordersLedgerTotal?.let { LabeledRow(t("Orders statement", "كشف الطلبات"), it.label()) }
         AllowanceBar(R.string.allowance_month_left, w.remainingMonthlyAllowance, w.monthlyAllowance)
