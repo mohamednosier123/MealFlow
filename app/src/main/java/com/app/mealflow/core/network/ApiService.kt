@@ -116,6 +116,10 @@ interface ApiService {
     @POST("api/v1/group-orders/{id}/invite") suspend fun inviteToGroup(@Path("id") id: String, @Body request: InviteRequest): GroupOrderDto
     @PUT("api/v1/group-orders/{id}/my-items") suspend fun setMyItems(@Path("id") id: String, @Body request: MyItemsRequest): GroupOrderDto
     @POST("api/v1/group-orders/{id}/members/{employeeId}/payment") suspend fun markGroupMemberPaid(@Path("id") id: String, @Path("employeeId") employeeId: String, @Body request: GroupMemberPaymentRequest): GroupOrderDto
+    @GET("api/v1/group-orders/{id}/settlement") suspend fun groupSettlement(@Path("id") id: String): GroupSettlementDto
+    /** The owner records that a member handed him the cash. Anyone else gets ONLY_ORGANIZER. */
+    @POST("api/v1/group-orders/{id}/members/{employeeId}/paid") suspend fun markGroupMemberPaidNow(@Path("id") id: String, @Path("employeeId") employeeId: String): GroupOrderDto
+    @PUT("api/v1/group-orders/{id}/payment-mode") suspend fun setGroupPaymentMode(@Path("id") id: String, @Body request: GroupPaymentModeRequest): GroupOrderDto
     @POST("api/v1/group-orders/{id}/confirm") suspend fun confirmGroup(@Path("id") id: String): GroupOrderDto
     @POST("api/v1/group-orders/{id}/cancel-mine") suspend fun cancelGroup(@Path("id") id: String): GroupOrderDto
     @GET("api/v1/group-orders") suspend fun allGroups(@Query("status") status: String?, @Query("page") page: Int, @Query("size") size: Int): List<GroupOrderDto>

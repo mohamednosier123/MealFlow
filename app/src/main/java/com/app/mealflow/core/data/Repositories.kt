@@ -200,6 +200,10 @@ class GroupRepository(private val api: ApiService, private val orders: OrderRepo
      */
     suspend fun markMemberPaid(groupId: String, employeeId: String, amount: String) =
         api.markGroupMemberPaid(groupId, employeeId, GroupMemberPaymentRequest(amount))
+    /** Who owes whom in a shared order, and how the members settle it. */
+    suspend fun settlement(id: String) = api.groupSettlement(id)
+    suspend fun setPaymentMode(id: String, mode: String) = api.setGroupPaymentMode(id, GroupPaymentModeRequest(mode))
+    suspend fun markPaid(id: String, employeeId: String) = api.markGroupMemberPaidNow(id, employeeId)
     suspend fun all(status: String?) = api.allGroups(status, 0, 50)
     suspend fun action(id: String, action: String) = api.groupAction(id, action)
 

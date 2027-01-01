@@ -58,7 +58,10 @@ import kotlinx.coroutines.delay
 @Composable
 fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Unit, onAddItems: () -> Unit, onOpenChat: () -> Unit) {
     val vm = rememberLoader("group-$groupId") { container.groups.get(groupId) }
-    LaunchedEffect(groupId) { while (true) { delay(8_000); vm.load() } }   // everyone sees the others' changes within seconds
+    // The mode and who has paid live on the settlement endpoint, not on the order itself.
+    val settle = rememberLoader("group-settlement-$groupId") { container.groups.settlement(groupId) }
+    val settleState by settle.state.collectAsStateWithLifecycle()
+    LaunchedEffect(groupId) { while (true) { delay(8_000); vm.load(); settle.load() } }   // everyone sees the others' changes within seconds
     val actions = rememberActions()
     val toast = toastOf()
     val context = LocalContext.current
@@ -69,10 +72,14 @@ fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Uni
     ScreenScaffold(
         title = stringResource(R.string.group_orders_title),
         onBack = onBack,
-        actions = { IconButton(onClick = vm::load) { Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh)) } },
+        actions = { IconButton(onClick = { vm.load(); settle.load() }) { Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh)) } },
     ) { padding ->
         StateContent(vm, Modifier.padding(padding)) { g ->
             val shareText = stringResource(R.string.share_message, g.vendorName, g.shareCode)
+            val settlement = (settleState as? UiState.Success)?.data
+            val cash = (g.paymentMode ?: settlement?.paymentMode).equals("CASH", ignoreCase = true)
+            val isOwner = g.me == g.organizerId
+            val paidBy = settlement?.members?.associateBy { it.employeeId }.orEmpty()
             LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     SectionCard {
@@ -81,6 +88,30 @@ fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Uni
                             StatusChip(statusLabel(g.status), statusColor(g.status))
                         }
                         Text(stringResource(R.string.order_from, g.vendorName), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(t("Settlement", "الدفع"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            StatusChip(
+                                if (cash) t("cash", "كاش") else t("deferred", "آجل"),
+                                if (cash) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                            )
+                        }
+                        if (isOwner && g.status == "OPEN") {
+                            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(enabled = !cash, modifier = Modifier.weight(1f), onClick = {
+                                    actions.run(onSuccess = { vm.load(); settle.load() }) { container.groups.setPaymentMode(g.id, "CASH") }
+                                }) { Text(t("cash", "كاش")) }
+                                OutlinedButton(enabled = cash, modifier = Modifier.weight(1f), onClick = {
+                                    actions.run(onSuccess = { vm.load(); settle.load() }) { container.groups.setPaymentMode(g.id, "DEFERRED") }
+                                }) { Text(t("deferred", "آجل")) }
+                            }
+                            Text(
+                                t(
+                                    "You pick how this is settled: cash among the members, or deferred to the company.",
+                                    "إنت اللي بتختار: كاش بين الأعضاء، ولا آجل على الشركة.",
+                                ),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Text(stringResource(R.string.organizer_label) + ": " + g.organizerName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         g.closesAt?.let { Text(stringResource(R.string.group_deadline_label,it),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error) }
                         Divider()
@@ -116,7 +147,14 @@ fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Uni
 
                 item { SectionTitle(stringResource(R.string.by_person)) }
                 items(g.members, key = { it.employeeId }) { member ->
-                    MemberCard(member, isMe = member.employeeId == g.me)
+                    MemberCard(
+                        member,
+                        isMe = member.employeeId == g.me,
+                        cash = cash,
+                        ownerView = isOwner,
+                        paid = paidBy[member.employeeId]?.paidToOrganizer == true || member.paidToOwnerAt != null,
+                        onPaid = { actions.run(onSuccess = { vm.load(); settle.load() }) { container.groups.markPaid(g.id, member.employeeId) } },
+                    )
                 }
 
 
@@ -127,6 +165,15 @@ fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Uni
                         LabeledRow(stringResource(R.string.company_subsidy), "- " + g.companySubsidy.label())
                         Divider()
                         LabeledRow(stringResource(R.string.total_to_pay), g.employeesPay.label(), emphasized = true)
+                        Divider()
+                        // The two sides must match: what the order costs is exactly what the members and the company put in.
+                        val cost = (g.itemsTotal.amount.toDoubleOrNull() ?: 0.0) + (g.deliveryFee.amount.toDoubleOrNull() ?: 0.0)
+                        val funded = (g.employeesPay.amount.toDoubleOrNull() ?: 0.0) + (g.companySubsidy.amount.toDoubleOrNull() ?: 0.0)
+                        LabeledRow(t("Items + delivery", "الطلبات + التوصيل"), com.app.mealflow.core.ui.egp(cost.toString()))
+                        LabeledRow(t("Members + company", "الموظفين + الشركة"), com.app.mealflow.core.ui.egp(funded.toString()))
+                        if (kotlin.math.abs(cost - funded) > 0.01) {
+                            Text(t("The two sides do not match", "الطرفين مش متساويين"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
 
@@ -169,7 +216,14 @@ fun GroupOrderScreen(groupId: String, container: AppContainer, onBack: () -> Uni
 
 /** One person's items and exactly what they pay: their items + their share of delivery - the company's part. */
 @Composable
-private fun MemberCard(m: GroupMemberDto, isMe: Boolean) {
+private fun MemberCard(
+    m: GroupMemberDto,
+    isMe: Boolean,
+    cash: Boolean = false,
+    ownerView: Boolean = false,
+    paid: Boolean = false,
+    onPaid: () -> Unit = {},
+) {
     SectionCard {
         Text(
             m.employeeName + if (isMe) " " + stringResource(R.string.you_suffix) else "",
@@ -195,6 +249,29 @@ private fun MemberCard(m: GroupMemberDto, isMe: Boolean) {
                 if (isMe) t("On your wallet", "عليك في محفظتك") else t("On his wallet", "عليه في محفظته"),
                 m.employeePays.label(), emphasized = true,
             )
+            if (cash) {
+                Divider()
+                m.amountDueToOwner?.let {
+                    LabeledRow(
+                        if (isMe) t("You owe the owner", "اللي عليك لصاحب الطلب") else t("Owes the owner", "اللي عليه لصاحب الطلب"),
+                        it.label(), emphasized = true,
+                    )
+                }
+                when {
+                    paid -> Text(
+                        t("paid", "دفع"),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                    )
+                    ownerView && !isMe -> Button(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onPaid,
+                    ) { Text(t("Received from ", "استلمت من ") + m.employeeName) }
+                    else -> Text(
+                        t("The owner confirms when he takes the cash.", "صاحب الطلب هو اللي بيأكد الاستلام."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }

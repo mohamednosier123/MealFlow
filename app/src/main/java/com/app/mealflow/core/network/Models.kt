@@ -350,6 +350,8 @@ data class GroupOrderDto(
     val vendorId: String,
     val vendorName: String,
     val status: String,
+    /** CASH or DEFERRED; the newest build sends it here, older ones only on /settlement. */
+    val paymentMode: String? = null,
     val canAddItems: Boolean = false,
     val canReduceItems: Boolean = false,
     val deliveryFee: MoneyDto,
@@ -375,6 +377,52 @@ data class GroupSummaryDto(
     val myPays: MoneyDto,
     val createdAt: String,
     val closesAt: String? = null,
+)
+
+/** How the members settle a shared order: cash among themselves, or deferred to the company. */
+@Serializable data class GroupPaymentModeRequest(val mode: String)
+
+/**
+ * Money arrives both ways: {amount, currency} from most endpoints, and a bare number from older builds of the
+ * settlement endpoint. Read either into MoneyDto, so a screen keeps working across a deploy.
+ */
+object MoneyFlexibleSerializer : kotlinx.serialization.KSerializer<MoneyDto> {
+    override val descriptor = kotlinx.serialization.descriptors.PrimitiveSerialDescriptor("MoneyFlexible", kotlinx.serialization.descriptors.PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): MoneyDto {
+        val input = decoder as? kotlinx.serialization.json.JsonDecoder ?: return MoneyDto(decoder.decodeString())
+        return when (val el = input.decodeJsonElement()) {
+            is kotlinx.serialization.json.JsonObject -> MoneyDto(
+                amount = (el["amount"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "0",
+                currency = (el["currency"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "EGP",
+            )
+            is kotlinx.serialization.json.JsonPrimitive -> MoneyDto(el.content, "EGP")
+            else -> MoneyDto("0")
+        }
+    }
+
+    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: MoneyDto) {
+        encoder.encodeSerializableValue(MoneyDto.serializer(), value)
+    }
+}
+
+@Serializable
+data class GroupSettlementMemberDto(
+    val employeeId: String,
+    val employeeName: String = "",
+    @Serializable(with = MoneyFlexibleSerializer::class) val cashShare: MoneyDto = MoneyDto("0"),
+    @Serializable(with = MoneyFlexibleSerializer::class) val allowance: MoneyDto = MoneyDto("0"),
+    @Serializable(with = MoneyFlexibleSerializer::class) val paidAmount: MoneyDto? = null,
+    val paidToOrganizer: Boolean = false,
+)
+
+@Serializable
+data class GroupSettlementDto(
+    val paymentMode: String = "DEFERRED",
+    @Serializable(with = MoneyFlexibleSerializer::class) val total: MoneyDto = MoneyDto("0"),
+    @Serializable(with = MoneyFlexibleSerializer::class) val organizerPaidToVendor: MoneyDto = MoneyDto("0"),
+    @Serializable(with = MoneyFlexibleSerializer::class) val companyPaysVendor: MoneyDto = MoneyDto("0"),
+    val members: List<GroupSettlementMemberDto> = emptyList(),
 )
 
 @Serializable data class CreateGroupRequest(val vendorId: String, val title: String? = null,val closesAt: String? = null)
