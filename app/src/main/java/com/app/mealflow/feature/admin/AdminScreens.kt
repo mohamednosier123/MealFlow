@@ -465,7 +465,8 @@ fun AdminAllowanceScreen(container: AppContainer, onBack: () -> Unit) {
     ScreenScaffold(title = stringResource(R.string.admin_allowance), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { settings ->
             var foodPct by rememberSaveable(settings.mealPercent) { mutableStateOf(numberOrEmpty(settings.mealPercent)) }
-            var deliveryPct by rememberSaveable(settings.deliveryPercent) { mutableStateOf(numberOrEmpty(settings.deliveryPercent)) }
+            // Delivery is not subsidised any more: the company supports the items, the person pays the delivery. The
+            // setting is gone from this screen, and the server's own value is sent back untouched so a save cannot fail.
             var daily by rememberSaveable(settings.dailyCap) { mutableStateOf(numberOrEmpty(settings.dailyCap)) }
             var monthly by rememberSaveable(settings.monthlyCap) { mutableStateOf(numberOrEmpty(settings.monthlyCap)) }
             var perOrder by rememberSaveable(settings.perOrderCap) { mutableStateOf(numberOrEmpty(settings.perOrderCap)) }
@@ -475,7 +476,6 @@ fun AdminAllowanceScreen(container: AppContainer, onBack: () -> Unit) {
                     // Every number here is printed the way the rest of the app prints numbers, and read back whatever
                     // digits the keyboard gives.
                     FormField(numberText(foodPct), { foodPct = numberText(it) }, t("Food %", "نسبة الأكل ٪"), keyboard = KeyboardType.Decimal)
-                    FormField(numberText(deliveryPct), { deliveryPct = numberText(it) }, t("Delivery %", "نسبة التوصيل ٪"), keyboard = KeyboardType.Decimal)
                     FormField(numberText(daily), { daily = numberText(it) }, t("Daily cap", "السقف اليومي"), keyboard = KeyboardType.Decimal)
                     Text(t("Most the company pays in one day. Leave it empty for no cap.", "أقصى حاجة الشركة بتدفعها في اليوم. سيبه فارغ لو مفيش حد."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     FormField(numberText(monthly), { monthly = numberText(it) }, t("Monthly cap", "السقف الشهري"), keyboard = KeyboardType.Decimal)
@@ -490,7 +490,7 @@ fun AdminAllowanceScreen(container: AppContainer, onBack: () -> Unit) {
                                 container.admin.setAllowanceSettings(
                                     com.app.mealflow.core.network.AllowanceSettingsDto(
                                         mealPercent = parseNumber(foodPct) ?: settings.mealPercent,
-                                        deliveryPercent = parseNumber(deliveryPct) ?: settings.deliveryPercent,
+                                        deliveryPercent = settings.deliveryPercent,
                                         dailyCap = parseNumber(daily),
                                         monthlyCap = parseNumber(monthly),
                                         perOrderCap = parseNumber(perOrder),

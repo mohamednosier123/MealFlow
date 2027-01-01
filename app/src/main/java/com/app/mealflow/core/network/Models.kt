@@ -725,7 +725,7 @@ data class UnifiedReportDto(
 
 @Serializable data class AuditEventDto(
     val id: String,val actorId: String? = null,val action: String,val resourceType: String,
-    val resourceId: String,val details: String,val createdAt: String
+    val resourceId: String? = null,val details: String = "{}",val createdAt: String
 )
 
 @Serializable data class MyBuffetReservationDto(

@@ -647,9 +647,14 @@ fun AdminAuditScreen(container: AppContainer,onBack:()->Unit) {
                     items(events,key={it.id}) { event ->
                         SectionCard {
                             Text(auditActionLabel(event.action),style=MaterialTheme.typography.titleMedium)
-                            // What was touched, in words. The row's own id and the JSON payload are the server's bookkeeping,
-                            // not something a person reads: they were on this card and told the reader nothing.
-                            Text(auditResourceLabel(event.resourceType),style=MaterialTheme.typography.bodySmall)
+                            // What was touched, in words, with the record's own short reference so an administrator can tell
+                            // two office orders apart: "طلب مكتب #7D907F61". The id is optional on the server, so a row
+                            // without one simply carries no reference; the JSON payload stays off the card.
+                            Text(
+                                auditResourceLabel(event.resourceType) +
+                                    (event.resourceId?.take(8)?.uppercase()?.let { " #" + it } ?: ""),
+                                style=MaterialTheme.typography.bodySmall,
+                            )
                             Text(
                                 t("By ", "بواسطة ") + (event.actorId?.let { t("an account", "حساب مستخدم") } ?: t("the system", "النظام")),
                                 style=MaterialTheme.typography.bodySmall,
