@@ -58,6 +58,7 @@ fun statusLabel(status: String): String = when (status) {
     "READY_FOR_DELIVERY" -> t("Ready", "جاهز")
     "OUT_FOR_DELIVERY" -> t("On the way", "في الطريق")
     "DELIVERED" -> t("Delivered", "تم التسليم")
+    "RECEIVED" -> t("Received by the employee", "استلمه الموظف")
     "CANCELLED" -> t("Cancelled", "ملغي")
     "REJECTED" -> t("Rejected", "مرفوض")
     "REQUESTED" -> t("Requested", "تم الطلب")
