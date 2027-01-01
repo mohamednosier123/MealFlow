@@ -1,5 +1,8 @@
 package com.app.mealflow.feature.office
 
+import kotlinx.coroutines.launch
+import com.app.mealflow.core.network.userMessage
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -197,6 +200,10 @@ fun OfficeCheckoutScreen(container: AppContainer, onBack: () -> Unit, onPlaced: 
     var note by rememberSaveable { mutableStateOf("") }
     var method by rememberSaveable { mutableStateOf("") }
     var creditTerm by rememberSaveable { mutableStateOf("WEEK") }
+    // A refusal such as an unsettled week has to stay readable while the person fixes it, so it sits under the button.
+    var refusal by rememberSaveable { mutableStateOf("") }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val key = rememberSaveable { UUID.randomUUID().toString() }       // one key per checkout, so pressing twice cannot order twice
     ScreenScaffold(title = t("Checkout", "إتمام الطلب"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { (settings, locations) ->
@@ -228,8 +235,18 @@ fun OfficeCheckoutScreen(container: AppContainer, onBack: () -> Unit, onPlaced: 
                     FormField(note, { note = it }, t("Note for the office (optional)", "ملاحظة للمكتب (اختياري)"))
                     Button(
                         enabled = location != null, modifier = Modifier.fillMaxWidth().height(52.dp),
-                        onClick = { actions.run { val order = container.office.placeOrder(location!!, locationNote, chosen, note, key, creditTerm); onPlaced(order.id) } },
+                        onClick = {
+                            refusal = ""
+                            scope.launch {
+                                runCatching { container.office.placeOrder(location!!, locationNote, chosen, note, key, creditTerm) }
+                                    .onSuccess { onPlaced(it.id) }
+                                    .onFailure { refusal = it.userMessage(context) }
+                            }
+                        },
                     ) { Text(t("Place order", "تأكيد الطلب"), style = MaterialTheme.typography.titleMedium) }
+                    if (refusal.isNotBlank()) {
+                        Text(refusal, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                    }
                 }
             }
         }
