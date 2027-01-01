@@ -274,8 +274,12 @@ fun OfficeOrdersScreen(
     // The coordinator answers for what everybody asked the office for, so his copy of this screen starts with that
     // list instead of his own empty one. Nobody else sees the tab at all.
     val coordinator = session != null && ("SERVICE_COORDINATOR" in session.roles || session.isCompanyAdmin)
-    val teamOrders = rememberLoader("office-team-orders") { if (coordinator) container.office.allOrders() else emptyList() }
-    val teamRequests = rememberLoader("office-team-requests") { if (coordinator) container.office.allRequests() else emptyList() }
+    // One loader for the two lists: the coordinator's tab is the company's whole office work, orders and product
+    // requests together, and a half-loaded tab reads as "there is nothing" when there is.
+    val team = rememberLoader("office-team") {
+        if (coordinator) container.office.allOrders() to container.office.allRequests()
+        else emptyList<OfficeOrderDto>() to emptyList<OfficeRequestDto>()
+    }
     ScreenScaffold(title = t("My office orders", "طلباتي من المكتب"), onBack = onBack, actions = {
         TextButton(onClick = { orders.load(); requests.load() }) { Text(t("Refresh", "تحديث")) }
     }) { padding ->
@@ -293,12 +297,16 @@ fun OfficeOrdersScreen(
             }
             if (teamTab) {
                 // Both lists in one place: an order to hand over and a product request to price are the same job.
-                Column(Modifier.fillMaxSize()) {
-                    StateContent(teamOrders) { list ->
-                        if (list.isEmpty()) EmptyView(t("No employee orders yet.", "مفيش طلبات من الموظفين لسه."))
-                        else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            items(list, key = { it.id }) { o -> OfficeOrderCard(o, showEmployee = true) { onOpenOrder(o.id) } }
-                        }
+                // Reading only: the buttons that move an order or price a request belong to the office boy.
+                StateContent(team) { (orders, requests) ->
+                    if (orders.isEmpty() && requests.isEmpty()) EmptyView(t("No employee orders or requests yet.", "مفيش طلبات من الموظفين لسه."))
+                    else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        item { SectionTitle(t("Orders", "الطلبات")) }
+                        if (orders.isEmpty()) item { Text(t("No office orders yet.", "مفيش طلبات مكتب لسه."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        items(orders, key = { "o-" + it.id }) { o -> OfficeOrderCard(o, showEmployee = true) { onOpenOrder(o.id) } }
+                        item { SectionTitle(t("Product requests", "طلبات المنتجات")) }
+                        if (requests.isEmpty()) item { Text(t("No product requests yet.", "مفيش طلبات منتجات لسه."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        items(requests, key = { "r-" + it.id }) { r -> OfficeRequestCard(r, showEmployee = true) { onOpenRequest(r.id) } }
                     }
                 }
             }
