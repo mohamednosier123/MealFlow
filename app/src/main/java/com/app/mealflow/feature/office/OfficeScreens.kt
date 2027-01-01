@@ -242,24 +242,53 @@ private fun EmptyViewInline(text: String) = Text(text, color = MaterialTheme.col
 // ------------------------------------------------------------------ my orders and requests
 
 @Composable
-fun OfficeOrdersScreen(container: AppContainer, onBack: () -> Unit, onOpenOrder: (String) -> Unit, onOpenRequest: (String) -> Unit) {
+fun OfficeOrdersScreen(
+    container: AppContainer,
+    onBack: () -> Unit,
+    onOpenOrder: (String) -> Unit,
+    onOpenRequest: (String) -> Unit,
+    session: com.app.mealflow.core.network.Session? = null,
+) {
     val orders = rememberLoader("office-my-orders") { container.office.myOrders() }
     val requests = rememberLoader("office-my-requests") { container.office.myRequests() }
     var tab by rememberSaveable { mutableStateOf(0) }
+    // The coordinator answers for what everybody asked the office for, so his copy of this screen starts with that
+    // list instead of his own empty one. Nobody else sees the tab at all.
+    val coordinator = session != null && ("SERVICE_COORDINATOR" in session.roles || session.isCompanyAdmin)
+    val teamOrders = rememberLoader("office-team-orders") { if (coordinator) container.office.allOrders() else emptyList() }
+    val teamRequests = rememberLoader("office-team-requests") { if (coordinator) container.office.allRequests() else emptyList() }
     ScreenScaffold(title = t("My office orders", "طلباتي من المكتب"), onBack = onBack, actions = {
         TextButton(onClick = { orders.load(); requests.load() }) { Text(t("Refresh", "تحديث")) }
     }) { padding ->
         Column(Modifier.padding(padding)) {
-            TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(t("Orders", "الطلبات")) })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(t("Requests", "طلبات المنتجات")) })
+            val tabs = buildList {
+                if (coordinator) add(t("Employees' requests", "طلبات الموظفين"))
+                add(t("Orders", "الطلبات"))
+                add(t("Requests", "طلبات المنتجات"))
             }
-            if (tab == 0) StateContent(orders) { list ->
+            val teamTab = coordinator && tab == 0
+            val ordersTab = if (coordinator) 1 else 0
+            val requestsTab = if (coordinator) 2 else 1
+            TabRow(selectedTabIndex = tab) {
+                tabs.forEachIndexed { index, label -> Tab(selected = tab == index, onClick = { tab = index }, text = { Text(label) }) }
+            }
+            if (teamTab) {
+                // Both lists in one place: an order to hand over and a product request to price are the same job.
+                Column(Modifier.fillMaxSize()) {
+                    StateContent(teamOrders) { list ->
+                        if (list.isEmpty()) EmptyView(t("No employee orders yet.", "مفيش طلبات من الموظفين لسه."))
+                        else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            items(list, key = { it.id }) { o -> OfficeOrderCard(o, showEmployee = true) { onOpenOrder(o.id) } }
+                        }
+                    }
+                }
+            }
+            if (tab == ordersTab) StateContent(orders) { list ->
                 if (list.isEmpty()) EmptyView(t("No orders yet.", "مفيش طلبات لسه."))
                 else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     items(list, key = { it.id }) { o -> OfficeOrderCard(o) { onOpenOrder(o.id) } }
                 }
-            } else StateContent(requests) { list ->
+            } else if (tab == requestsTab) StateContent(requests) { list ->
                 if (list.isEmpty()) EmptyView(t("No product requests yet.", "مفيش طلبات منتجات لسه."))
                 else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     items(list, key = { it.id }) { r -> OfficeRequestCard(r) { onOpenRequest(r.id) } }

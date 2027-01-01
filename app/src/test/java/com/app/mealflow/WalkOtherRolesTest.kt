@@ -40,6 +40,16 @@ class WalkBuffetTest : WalkBase() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
 class WalkDriverTest : WalkBase() {
+    /** The coordinator's copy of the office screen: employees' requests first. */
+    @Test fun coordinatorOfficeRequests() {
+        seed("coordinator")
+        render("coordinator-office-requests", waitMs = 20000) {
+            com.app.mealflow.feature.office.OfficeOrdersScreen(
+                AppContainer(context()), onBack = {}, onOpenOrder = {}, onOpenRequest = {}, session = session("coordinator"),
+            )
+        }
+    }
+
     @Test fun deliveries() { seed("driver"); render("driver-deliveries") { DriverDeliveriesScreen(AppContainer(context())) } }
     @Test fun orders() { seed("driver"); render("driver-orders") { OrdersScreen(AppContainer(context()), {}, {}, {}) } }
 }

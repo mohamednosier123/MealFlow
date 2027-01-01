@@ -88,6 +88,10 @@ class OfficeRepository(private val api: ApiService) {
     // ---- requests
     suspend fun createRequest(r: OfficeCreateRequest) = api.createOfficeRequest(r)
     suspend fun myRequests() = api.myOfficeRequests()
+
+    /** Every employee's office order and product request, the list the office boy works from. */
+    suspend fun allOrders(status: String? = null) = api.providerOfficeOrders(status)
+    suspend fun allRequests(status: String? = null) = api.providerOfficeRequests(status)
     suspend fun request(id: String) = api.officeRequest(id)
     suspend fun approvePrice(id: String, quotationId: String) = api.approveOfficePrice(id, OfficeApproveRequest(quotationId))
     suspend fun declinePrice(id: String, reason: String?) = api.declineOfficePrice(id, OfficeReasonRequest(reason?.ifBlank { null }))

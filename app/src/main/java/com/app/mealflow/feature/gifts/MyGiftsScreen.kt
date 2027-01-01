@@ -51,9 +51,17 @@ import java.time.LocalDate
  */
 @Composable
 fun MyGiftsScreen(container: AppContainer, onBack: () -> Unit) {
-    val vm = rememberLoader("my-gifts") { container.gifts.mine() }
     ScreenScaffold(title = t("My gifts", "هداياي"), onBack = onBack) { padding ->
-        StateContent(vm, Modifier.padding(padding)) { gifts: List<GiftMineDto> ->
+        MyGiftsContent(container, Modifier.padding(padding))
+    }
+}
+
+/** The same list without its own scaffold, so it can live as a tab inside the gifts screen. */
+@Composable
+fun MyGiftsContent(container: AppContainer, modifier: Modifier = Modifier) {
+    val vm = rememberLoader("my-gifts") { container.gifts.mine() }
+    run {
+        StateContent(vm, modifier) { gifts: List<GiftMineDto> ->
             if (gifts.isEmpty()) {
                 GiftEmptyState(Modifier.fillMaxSize().padding(Spacing.lg))
             } else {

@@ -56,12 +56,12 @@ fun DriverDeliveriesScreen(container: AppContainer) {
             }
         }){Text(if(liveLocation) t("Stop live GPS", "وقّف الموقع المباشر") else t("Start live GPS", "شغّل الموقع المباشر"))}
     }) { padding ->
-        LazyColumn(Modifier.padding(padding), contentPadding=PaddingValues(16.dp), verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            item { PoolSection(poolVm, container, onTaken = { poolVm.load(); vm.load() }) }
-        }
         StateContent(vm,Modifier.padding(padding)) { deliveries ->
-            if(deliveries.isEmpty()) EmptyView(stringResource(R.string.driver_no_deliveries))
-            else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            // One list, with the pool on top of it: two lists side by side in the same screen meant the second one
+            // drew over the first and the pool was invisible.
+            LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                item { PoolSection(poolVm, container, onTaken = { poolVm.load(); vm.load() }) }
+                if (deliveries.isEmpty()) item { Text(t("No deliveries assigned to you yet.", "مفيش توصيلات متعيّنة لك لسه."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(deliveries.sortedBy { it.status in setOf("DELIVERED", "FAILED", "CANCELLED") },key={it.id}) { delivery ->
                     var latitude by rememberSaveable(delivery.id) { mutableStateOf("") }
                     var longitude by rememberSaveable(delivery.id) { mutableStateOf("") }

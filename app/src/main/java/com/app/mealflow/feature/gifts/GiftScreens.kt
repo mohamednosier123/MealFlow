@@ -1,5 +1,7 @@
 package com.app.mealflow.feature.gifts
 
+import com.app.mealflow.core.ui.numberText
+import com.app.mealflow.core.ui.formatDay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,6 +61,9 @@ fun GiftsScreen(container: AppContainer, session: Session, onBack: () -> Unit, o
     var busy by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var quoting by remember { mutableStateOf<GiftCampaignDto?>(null) }
+    // One door, two tabs: what I was given, and the campaigns the company runs. The old build made them two doors
+    // and a person had to guess which one held his own gift.
+    var tab by rememberSaveable { mutableStateOf(if (staff) 1 else 0) }
 
     LaunchedEffect(reload) {
         error = null
@@ -81,7 +87,15 @@ fun GiftsScreen(container: AppContainer, session: Session, onBack: () -> Unit, o
             TextButton(onClick = onBack) { Text(t("Back", "رجوع")) }
             Text(t("Gifts and occasions", "الهدايا والمناسبات"), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))
         }
-        if (session.isCompanyAdmin || session.isPlatformAdmin) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(t("My gifts", "هداياي"), t("Campaigns", "الحملات")).forEachIndexed { index, label ->
+                if (index == tab) Button(onClick = { tab = index }, modifier = Modifier.weight(1f)) { Text(label) }
+                else OutlinedButton(onClick = { tab = index }, modifier = Modifier.weight(1f)) { Text(label) }
+            }
+        }
+        // The list owns the rest of the screen: a lazy list inside a card would be measured with no height at all.
+        if (tab == 0) com.app.mealflow.feature.gifts.MyGiftsContent(container, Modifier.weight(1f).fillMaxWidth())
+        if (tab == 1 && (session.isCompanyAdmin || session.isPlatformAdmin)) {
             Button(onClick = onNew, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Text(t("Raise a campaign", "اعمل حملة هدايا"))
             }
@@ -89,6 +103,7 @@ fun GiftsScreen(container: AppContainer, session: Session, onBack: () -> Unit, o
         error?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 4.dp))
         }
+        if (tab != 1) return@Column
         val list = campaigns
         if (list == null) {
             Text(t("Loading…", "جاري التحميل…"), modifier = Modifier.padding(16.dp))
@@ -160,8 +175,9 @@ private fun CampaignCard(
             }
             Text(occasionLabel(campaign.occasion, campaign.occasionLabel), style = MaterialTheme.typography.bodyMedium)
             Text(
-                t("${campaign.totalQuantity} gifts · ${campaign.recipientCount} people · deliver ${campaign.deliveryDate}",
-                    "${campaign.totalQuantity} هدية · ${campaign.recipientCount} شخص · التسليم ${campaign.deliveryDate}"),
+                // Every number on this line goes through the formatter, and the date is said the way the app says dates.
+                t("${numberText(campaign.totalQuantity.toString())} gifts · ${numberText(campaign.recipientCount.toString())} people · deliver ${giftDay(campaign.deliveryDate)}",
+                    "${numberText(campaign.totalQuantity.toString())} هدية · ${numberText(campaign.recipientCount.toString())} شخص · التسليم ${giftDay(campaign.deliveryDate)}"),
                 style = MaterialTheme.typography.bodySmall,
             )
             campaign.supplierName?.let { Text(t("Supplier: $it", "المورد: $it"), style = MaterialTheme.typography.bodySmall) }
@@ -250,8 +266,8 @@ private fun QuoteDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    t("${campaign.totalQuantity} gifts for ${campaign.recipientCount} people",
-                        "${campaign.totalQuantity} هدية لـ ${campaign.recipientCount} شخص"),
+                    t("${numberText(campaign.totalQuantity.toString())} gifts for ${numberText(campaign.recipientCount.toString())} people",
+                        "${numberText(campaign.totalQuantity.toString())} هدية لـ ${numberText(campaign.recipientCount.toString())} شخص"),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 val list = suppliers
@@ -482,4 +498,11 @@ internal fun Throwable.friendly(): String {
     val marker = raw.indexOf(": ")
     val cleaned = if (marker in 1..80) raw.substring(marker + 2) else raw
     return if (cleaned.length > 200) cleaned.take(200) else cleaned
+}
+
+/** A campaign date as the app says dates: ١ فبراير ٢٠٢٧, not 2027-02-01. */
+private fun giftDay(iso: String): String = try {
+    com.app.mealflow.core.ui.formatDay(java.time.LocalDate.parse(iso.take(10)))
+} catch (e: Exception) {
+    iso.take(10)
 }

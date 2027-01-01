@@ -232,7 +232,7 @@ private fun MainShell(container: AppContainer, session: Session) {
             composable(Routes.OfficeCheckout) {
                 com.app.mealflow.feature.office.OfficeCheckoutScreen(container, onBack = { nav.popBackStack() }, onPlaced = { id -> nav.navigate(Routes.officeOrder(id)) { popUpTo(Routes.OfficeHome) } })
             }
-            composable(Routes.OfficeOrders) { com.app.mealflow.feature.office.OfficeOrdersScreen(container, onBack = { nav.popBackStack() }, onOpenOrder = { nav.navigate(Routes.officeOrder(it)) }, onOpenRequest = { nav.navigate(Routes.officeRequest(it)) }) }
+            composable(Routes.OfficeOrders) { com.app.mealflow.feature.office.OfficeOrdersScreen(container, onBack = { nav.popBackStack() }, onOpenOrder = { nav.navigate(Routes.officeOrder(it)) }, onOpenRequest = { nav.navigate(Routes.officeRequest(it)) }, session = session) }
             composable(Routes.OfficeOrder, arguments = listOf(navArgument("id") { type = NavType.StringType })) {
                 com.app.mealflow.feature.office.OfficeOrderDetailScreen(container, it.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
             }

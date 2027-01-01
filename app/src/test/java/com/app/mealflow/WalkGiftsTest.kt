@@ -19,6 +19,14 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
 class WalkGiftsTest : WalkBase() {
 
+    /** One door with two tabs: the campaigns and the gifts I was given. */
+    @Test fun giftsTabs() {
+        seed("admin")
+        render("gifts-tabs", waitMs = 20000) {
+            com.app.mealflow.feature.gifts.GiftsScreen(AppContainer(context()), session("admin"), onBack = {}, onNew = {}, onHandouts = {})
+        }
+    }
+
     @Test fun myGiftsWithGift() {
         seed("driver")
         render("gifts-mine", waitMs = 18000) { MyGiftsScreen(AppContainer(context()), onBack = {}) }
