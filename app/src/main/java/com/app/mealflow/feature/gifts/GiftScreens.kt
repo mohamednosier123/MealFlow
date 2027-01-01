@@ -484,6 +484,17 @@ private fun statusLabel(status: String): String = when (status) {
 
 /** The message the server sent, without the HTTP noise. The server writes these in English with a code in front. */
 internal fun Throwable.friendly(): String {
+    // A refusal is not a message to read out: "HTTP 403 Forbidden" on an Arabic screen tells the person nothing.
+    // The status is turned into the sentence that goes with it, the same way every other screen does it.
+    if (this is retrofit2.HttpException) {
+        return when (code()) {
+            401 -> "الجلسة انتهت. سجّل الدخول تاني."
+            403 -> "مالكش صلاحية للإجراء ده."
+            404 -> "الحاجة دي مش موجودة."
+            in 500..599 -> "السيرفر مش بيرد دلوقتي. جرّب تاني بعد شوية."
+            else -> "الإجراء ما تمّش. جرّب تاني."
+        }
+    }
     // a failure has to say what failed: the server's own words when it answered, otherwise the kind of failure
     val raw = message?.takeIf { it.isNotBlank() }
     if (raw == null) {

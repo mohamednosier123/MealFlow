@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.mealflow.AppContainer
 import com.app.mealflow.R
 import com.app.mealflow.core.network.DeliveryTrackingDto
+import com.app.mealflow.core.network.userMessage
 import com.app.mealflow.core.network.EmployeeDto
 import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.Spacing
@@ -75,7 +76,7 @@ fun DeliverySection(container: AppContainer, orderId: String, orderStatus: Strin
         Text(stringResource(R.string.delivery_title), style = MaterialTheme.typography.titleMedium)
         when (val st = state) {
             UiState.Loading -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-            is UiState.Error -> Text(st.error.message ?: "", color = MaterialTheme.colorScheme.error)
+            is UiState.Error -> Text(st.error.userMessage(androidx.compose.ui.platform.LocalContext.current), color = MaterialTheme.colorScheme.error)
             is UiState.Success -> {
                 val d = st.data
                 if (d == null) {

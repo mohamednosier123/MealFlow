@@ -53,9 +53,13 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
     val itemsVm = rememberLoader("admin-buffet-items-$sessionId") { container.buffets.items(sessionId) }
     val sessionState by sessions.state.collectAsStateWithLifecycle()
     val session = (sessionState as? UiState.Success)?.data?.firstOrNull { it.id == sessionId }
+    // The stock list is the kitchen's own inventory, which a buffet operator is not allowed to read: asking for it put a
+    // red "no permission" card on his screen. He has no use for it, so the app does not ask.
+    val me = container.sessionStore.session.collectAsStateWithLifecycle(initialValue = null).value
+    val canReadStock = me != null && (me.isStaff || me.isCompanyAdmin || me.isPlatformAdmin)
     // the vendor arrives with the session, so the stock list follows it instead of loading once with nothing
     val stockVm = rememberLoader("admin-buffet-stock-${session?.vendorId}") {
-        session?.vendorId?.let { container.inventory.list(it) }.orEmpty()
+        if (canReadStock) session?.vendorId?.let { container.inventory.list(it) }.orEmpty() else emptyList()
     }
     val actions = rememberActions()
     val toast = toastOf()
@@ -170,6 +174,7 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                     NumberField(quantity, { quantity = it }, t("Portions", "الكمية"), decimals = false)
                 }
             }
+            if (canReadStock) {
             item { SectionTitle(t("Stock link (optional)", "ربط بالمخزون (اختياري)")) }
             item {
                 StateContent(stockVm) { stocks ->
@@ -189,6 +194,7 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                         }
                     }
                 }
+            }
             }
             item {
                 Button(

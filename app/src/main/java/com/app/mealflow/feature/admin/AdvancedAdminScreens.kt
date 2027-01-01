@@ -713,9 +713,10 @@ fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
                         actions.run { preview = container.payments.previewVendorSettlement(vendorId, from, to, rate()) }
                     }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_preview)) }
                     preview?.let { p ->
-                        LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_gross), "${p.gross} (${androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_orders, p.orderCount)})")
-                        LabeledRow("%", p.commission)
-                        LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), p.net, emphasized = true)
+                        LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_gross), egp(p.gross.toString()) + " (" + androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_orders, p.orderCount) + ")")
+                        LabeledRow(t("Commission rate", "نسبة العمولة"), (p.commissionRate * 100).toInt().toString() + "%")
+                        LabeledRow(t("Commission", "العمولة"), egp(p.commission.toString()))
+                        LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), egp(p.net.toString()), emphasized = true)
                         Button(enabled = p.orderCount > 0, modifier = Modifier.fillMaxWidth(), onClick = {
                             actions.run(onSuccess = { preview = null; vm.load(); toast(tx("Done", "تم")) }) { container.payments.createVendorSettlement(vendorId, from, to, rate()) }
                         }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_create)) }
@@ -744,7 +745,7 @@ private fun SettlementCard(s: VendorSettlementDto, container: AppContainer, relo
             com.app.mealflow.core.ui.StatusPill(s.status, when (s.status) { "PAID" -> MaterialTheme.extra.success; "APPROVED" -> MaterialTheme.extra.info; "VOID" -> MaterialTheme.colorScheme.error; else -> MaterialTheme.extra.warning })
         }
         Text("${s.periodStart} → ${s.periodEnd} · ${androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_orders, s.orderCount)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), s.net, emphasized = true)
+        LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), egp(s.net.toString()), emphasized = true)
         s.payoutReference?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         when (s.status) {
             "DRAFT" -> Button(modifier = Modifier.fillMaxWidth(), onClick = { actions.run(onSuccess = reload) { container.payments.approveVendorSettlement(s.id) } }) {

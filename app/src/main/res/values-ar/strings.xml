@@ -427,7 +427,7 @@
     <string name="admin_empty_polls">لا توجد استطلاعات نشطة</string>
     <string name="admin_empty_recurring">لا توجد طلبات متكررة</string>
     <string name="admin_empty_deliveries">لا توجد طلبات في انتظار التوصيل</string>
-    <string name="admin_empty_settlements">لا توجد تسويات نقدية أو رواتب معلقة</string>
+    <string name="admin_empty_settlements">مفيش مدفوعات مستنية تأكيد التسوية</string>
     <string name="admin_empty_audit">لا توجد أحداث في سجل التدقيق</string>
     <string name="driver_channel_name">موقع المندوب</string>
     <string name="driver_notif_title">تتبع التوصيل في كانتين</string>

@@ -436,7 +436,7 @@
     <string name="admin_empty_polls">No active polls</string>
     <string name="admin_empty_recurring">No recurring orders</string>
     <string name="admin_empty_deliveries">No orders awaiting delivery</string>
-    <string name="admin_empty_settlements">No pending cash or payroll settlements</string>
+    <string name="admin_empty_settlements">No payments waiting for a settlement to be confirmed</string>
     <string name="admin_empty_audit">No audit events</string>
     <string name="driver_channel_name">Driver location</string>
     <string name="driver_notif_title">Canteen delivery tracking</string>

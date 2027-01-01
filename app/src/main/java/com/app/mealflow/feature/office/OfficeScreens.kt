@@ -583,7 +583,7 @@ fun <T> StateContentInline(vm: com.app.mealflow.core.ui.LoadViewModel<T>, conten
     when (val st = state) {
         com.app.mealflow.core.ui.UiState.Loading -> androidx.compose.material3.CircularProgressIndicator()
         is com.app.mealflow.core.ui.UiState.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(st.error.message ?: "", color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+            Text(st.error.userMessage(androidx.compose.ui.platform.LocalContext.current), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
             TextButton(onClick = vm::load) { Text(t("Retry", "إعادة المحاولة")) }
         }
         is com.app.mealflow.core.ui.UiState.Success -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { content(st.data) }
