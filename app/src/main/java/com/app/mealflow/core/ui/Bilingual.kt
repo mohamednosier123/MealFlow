@@ -38,7 +38,9 @@ fun localized(ar: String?, en: String?, combined: String? = null): String {
     val arabic = ar?.trim().takeUnless { it.isNullOrEmpty() }
     val english = en?.trim().takeUnless { it.isNullOrEmpty() }
     val picked = if (languageIsArabic()) arabic ?: english else english ?: arabic
-    return picked ?: (combined ?: "").localizedName()
+    // A name is printed the way every other word on an Arabic screen is printed: "موظف تجريبي 2" carries a Latin digit
+    // that belongs to no reader, and the same rule turns it into ٢.
+    return numberText(picked ?: (combined ?: "").localizedName())
 }
 
 fun VendorDto.displayName(): String = localized(nameAr, nameEn, name)
@@ -58,7 +60,7 @@ fun CategoryDto.displayName(): String = localized(nameAr, nameEn, name)
  * bidi, so this keeps only the half that matches the language the app is running in.
  */
 fun String.localizedName(): String {
-    val text = trim()
+    val text = numberText(trim())
     if (text.isEmpty()) return text
 
     val firstLatin = text.indexOfFirst { it in 'a'..'z' || it in 'A'..'Z' }

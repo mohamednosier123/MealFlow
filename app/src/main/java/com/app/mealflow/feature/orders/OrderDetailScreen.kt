@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.app.mealflow.AppContainer
 import com.app.mealflow.R
 import com.app.mealflow.core.network.OrderDto
+import com.app.mealflow.core.network.userMessage
 import com.app.mealflow.core.ui.Divider
 import com.app.mealflow.core.ui.LabeledRow
 import com.app.mealflow.core.ui.ScreenScaffold
@@ -76,7 +77,11 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                             StatusChip(statusLabel(order.status), statusColor(order.status))
                         }
                         Text(formatInstant(order.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(Modifier.padding(top = 8.dp)) { StatusChip(paymentLabel(order.paymentStatus), MaterialTheme.colorScheme.tertiary) }
+                        // A cancelled or refused order owes nothing: the chip would have to say "unpaid" about money
+                        // nobody will ever pay, so it is not shown at all and the status chip carries the truth.
+                        if (order.status !in listOf("CANCELLED", "REJECTED")) {
+                            Row(Modifier.padding(top = 8.dp)) { StatusChip(paymentLabel(order.paymentStatus), MaterialTheme.colorScheme.tertiary) }
+                        }
                     }
                 }
                 // Why it ended, in the restaurant's own words. A closed order with no reason reads as an arbitrary one.
@@ -326,7 +331,7 @@ private fun RatingCard(container: AppContainer, orderId: String) {
                     ) { Text(t("Send rating", "ابعت التقييم")) }
                 }
             }
-            is UiState.Error -> Text(state.error.message ?: "", color = MaterialTheme.colorScheme.error)
+            is UiState.Error -> Text(state.error.userMessage(androidx.compose.ui.platform.LocalContext.current), color = MaterialTheme.colorScheme.error)
             else -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
         }
     }

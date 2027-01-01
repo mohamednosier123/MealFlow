@@ -95,8 +95,10 @@ private fun NotificationRow(n: NotificationDto, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.padding(top = 6.dp).size(10.dp).background(if (n.read) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.primary, CircleShape))
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
-            Text(n.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (n.read) FontWeight.Normal else FontWeight.Bold)
-            if (n.body.isNotBlank()) Text(n.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // The server writes the sentence in both languages, but the figures inside it are Latin: on an Arabic screen
+            // they are printed the way every other number on the screen is printed.
+            Text(com.app.mealflow.core.ui.numberText(n.title), style = MaterialTheme.typography.titleSmall, fontWeight = if (n.read) FontWeight.Normal else FontWeight.Bold)
+            if (n.body.isNotBlank()) Text(com.app.mealflow.core.ui.numberText(n.body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(formatInstant(n.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         }
     }

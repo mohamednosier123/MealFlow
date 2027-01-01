@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.admin
 
+import com.app.mealflow.core.ui.localizedName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -131,7 +132,7 @@ private fun owedPhrase(value: Double): String {
 @Composable
 private fun EmployeeRow(row: UnifiedReportRowDto) {
     SectionCard {
-        Text(row.employee, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(row.employee.localizedName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         // A service nobody used stays off the card; a zero line is noise, not information. Every owed figure is said as
         // what it is - owed by the person, or owed back to them - so no column ever shows a minus sign.
         if (row.restaurantsSpent > 0.0 || row.restaurantsOwed != 0.0) {

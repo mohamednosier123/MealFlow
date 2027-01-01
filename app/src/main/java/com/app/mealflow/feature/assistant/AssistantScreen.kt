@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.assistant
 
+import com.app.mealflow.core.ui.localizedName
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -225,7 +226,7 @@ private fun DraftCard(d: DraftDto, placed: Boolean, onConfirm: () -> Unit) {
     SectionCard {
         Text(stringResource(R.string.draft_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
         Text(d.vendorName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        d.lines.forEach { LabeledRow("${it.quantity} x ${it.name}", it.unitPrice.label()) }
+        d.lines.forEach { LabeledRow("${it.quantity} x ${it.name.localizedName()}", it.unitPrice.label()) }
         Divider()
         LabeledRow(stringResource(R.string.items_total), d.itemsTotal.label())
         LabeledRow(stringResource(R.string.delivery_fee), d.deliveryFee.label())

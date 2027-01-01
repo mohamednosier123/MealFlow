@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.restaurants
 
+import com.app.mealflow.core.ui.displayName
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +65,7 @@ fun OptionsDialog(item: MenuItemDto, groups: List<OptionGroupDto>, onDismiss: ()
         ) {
             Column {
                 Text(
-                    item.name,
+                    item.displayName(),
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.End,
                 )

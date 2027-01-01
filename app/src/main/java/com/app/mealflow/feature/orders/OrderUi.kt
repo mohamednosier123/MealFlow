@@ -67,7 +67,7 @@ fun OrderRow(order: OrderDto, onClick: () -> Unit, modifier: Modifier = Modifier
             Text(formatInstant(order.createdAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
             Text(order.employeePays.label(), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 12.dp))
         }
-        Text(order.lines.joinToString { com.app.mealflow.core.ui.bidi("${it.name} × ${com.app.mealflow.core.ui.latin(it.quantity)}") + (it.options?.let { o -> " ($o)" } ?: "") }, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(order.lines.joinToString { com.app.mealflow.core.ui.bidi("${it.name.localizedName()} × ${com.app.mealflow.core.ui.latin(it.quantity)}") + (it.options?.let { o -> " ($o)" } ?: "") }, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         // what this order needs from the person, or what is happening to it: the list should not be a dead end
         val hint = orderHint(order.status)
         if (hint.isNotBlank()) Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)

@@ -64,7 +64,7 @@ fun AdminBuffetsScreen(container: AppContainer, onBack: () -> Unit, onOpenSessio
         AlertDialog(onDismissRequest={create=false}, title={Text(t("Create buffet session", "إنشاء جلسة بوفيه"))},
             text={ Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 if(vendorList.isEmpty()) Text(t("Create a vendor first.", "اعمل مطعم الأول."))
-                else vendorList.forEach { v -> Row { RadioButton(vendorId==v.id,{vendorId=v.id}); Text(v.name,Modifier.padding(top=12.dp)) } }
+                else vendorList.forEach { v -> Row { RadioButton(vendorId==v.id,{vendorId=v.id}); Text(v.displayName(),Modifier.padding(top=12.dp)) } }
                 OutlinedTextField(name,{name=it},label={Text(t("Session name", "اسم الجلسة"))})
                 OutlinedTextField(description,{description=it},label={Text(t("Description", "الوصف"))})
                 com.app.mealflow.core.ui.DateTimeField(start,{start=it},"Start")
@@ -840,16 +840,107 @@ private fun paymentStatusLabel(status: String): String = when (status.uppercase(
     else -> status.lowercase().replace('_', ' ')
 }
 
-/** Audit actions arrive as server codes; the common ones get a plain sentence, the rest keep their words. */
+/**
+ * Every action the server records, said in the reader's language. A log that answers "another change" for most of its
+ * rows is a log nobody can read: the restaurant's own orders were there all along and the screen never named them.
+ */
 @androidx.compose.runtime.Composable
 private fun auditActionLabel(action: String): String = when (action.uppercase()) {
-    "PAYMENT_SETTLED" -> t("Payment settled", "تم تحصيل دفعة")
-    "PAYMENT_CONFIRMED" -> t("Payment confirmed", "تم تأكيد دفعة")
-    "OFFICE_REFUND" -> t("Pantry refund", "استرداد من المكتب")
+    // the restaurant order and the shared one
+    "ORDER_PLACED" -> t("Order placed", "اتعمل طلب")
     "ORDER_ACCEPTED" -> t("Order accepted", "تم قبول طلب")
     "ORDER_REJECTED" -> t("Order rejected", "تم رفض طلب")
-    "DRIVER_ASSIGNED" -> t("Driver assigned", "تم إسناد سواق")
+    "ORDER_PREPARING" -> t("Order being prepared", "الطلب بيتحضّر")
+    "ORDER_READY" -> t("Order ready", "الطلب جاهز")
+    "ORDER_DELIVERED" -> t("Order delivered", "تم تسليم طلب")
+    "ORDER_CANCELLED" -> t("Order cancelled", "تم إلغاء طلب")
+    "ORDER_DELETED" -> t("Order deleted", "اتمسح طلب")
+    "GROUP_ORDER_DELETED" -> t("Shared order deleted", "اتمسح طلب جماعي")
+    // the buffet
+    "BUFFET_RESERVED" -> t("Buffet booked", "حجز بوفيه")
+    "BUFFET_RESERVATION_CANCELLED" -> t("Buffet booking cancelled", "إلغاء حجز بوفيه")
+    "BUFFET_RESERVATION_DELIVERED" -> t("Buffet booking handed over", "تسليم حجز بوفيه")
+    "BUFFET_RESERVATION_DELETED" -> t("Buffet booking deleted", "مسح حجز بوفيه")
+    "BUFFET_WEEK_CASH_COLLECTED" -> t("Week's cash collected", "تحصيل كاش الأسبوع")
+    "BUFFET_WEEK_BLOCK_WAIVED" -> t("Late-week block waived", "إعفاء من منع الأسبوع المتأخر")
+    // the office shop and its requests
+    "OFFICE_ORDER_PLACED" -> t("Office order placed", "اتعمل طلب مكتب")
+    "OFFICE_ORDER_ACCEPTED" -> t("Office order accepted", "تم قبول طلب مكتب")
+    "OFFICE_ORDER_PREPARING" -> t("Office order being prepared", "طلب المكتب بيتجهّز")
+    "OFFICE_ORDER_READY_FOR_DELIVERY" -> t("Office order ready", "طلب المكتب جاهز")
+    "OFFICE_ORDER_OUT_FOR_DELIVERY" -> t("Office order on the way", "طلب المكتب في الطريق")
+    "OFFICE_ORDER_DELIVERED" -> t("Office order delivered", "تم تسليم طلب مكتب")
+    "OFFICE_ORDER_CANCELLED" -> t("Office order cancelled", "تم إلغاء طلب مكتب")
+    "OFFICE_REQUEST_CREATED" -> t("Product requested", "اتعمل طلب منتج")
+    "OFFICE_REQUEST_UNDER_REVIEW" -> t("Request under review", "طلب منتج تحت المراجعة")
+    "OFFICE_REQUEST_APPROVED" -> t("Request approved", "تمت الموافقة على الطلب")
+    "OFFICE_REQUEST_PRICE_PROPOSED", "OFFICE_PRICE_PROPOSED" -> t("Price proposed", "تم اقتراح سعر")
+    "OFFICE_REQUEST_PRICE_APPROVED", "OFFICE_PRICE_APPROVED" -> t("Price approved", "تمت الموافقة على السعر")
+    "OFFICE_REQUEST_PURCHASE_METHOD" -> t("How it is paid for", "طريقة الدفع اتحددت")
+    "OFFICE_REQUEST_PURCHASING" -> t("Being bought", "جاري الشراء")
+    "OFFICE_REQUEST_READY" -> t("Ready with the office boy", "جاهز عند الأوفيس بوي")
+    "OFFICE_REQUEST_DELIVERED" -> t("Product delivered", "تم تسليم المنتج")
+    "OFFICE_REQUEST_CANCELLED" -> t("Request cancelled", "تم إلغاء الطلب")
+    "OFFICE_PAYMENT_RECORDED" -> t("Office payment recorded", "تم تسجيل دفعة للمكتب")
+    "OFFICE_REFUND" -> t("Pantry refund", "استرداد من المكتب")
+    "OFFICE_PROVIDER_CREDIT_PAID" -> t("Office boy's credit paid", "سداد ائتمان الأوفيس بوي")
+    "OFFICE_WEEK_BLOCK_WAIVED" -> t("Office week block waived", "إعفاء من منع الأسبوع")
+    "OFFICE_SUBSCRIPTION_RAISED" -> t("Subscription raised", "اتعمل اشتراك")
+    "OFFICE_SUBSCRIPTION_CONFIRMED" -> t("Subscription confirmed", "تم تأكيد الاشتراك")
+    "OFFICE_SUBSCRIPTION_DELIVERED" -> t("Subscription delivered", "تم تسليم الاشتراك")
+    "OFFICE_SUBSCRIPTION_INVOICE_PAID" -> t("Subscription paid", "تم سداد الاشتراك")
+    "OFFICE_SUBSCRIPTION_SKIPPED" -> t("Subscription skipped", "تم تخطي الاشتراك")
+    // maintenance
+    "MAINTENANCE_REQUESTED" -> t("Fault reported", "اتبلّغ عن عطل")
+    "MAINTENANCE_APPROVED" -> t("Maintenance approved", "تمت الموافقة على الصيانة")
+    "MAINTENANCE_ASSIGNED" -> t("Sent to a workshop", "اتحوّل لورشة")
+    "MAINTENANCE_QUOTED" -> t("Workshop sent a price", "الورشة بعتت سعر")
+    "MAINTENANCE_OFFER_SELECTED" -> t("Workshop chosen", "تم اختيار الورشة")
+    "MAINTENANCE_PRICE_APPROVED" -> t("Price approved", "تمت الموافقة على السعر")
+    "MAINTENANCE_CONFIRMED" -> t("Work confirmed", "تم تأكيد الشغل")
+    "MAINTENANCE_PAID" -> t("Maintenance paid", "تم سداد الصيانة")
+    "MAINTENANCE_REJECTED" -> t("Maintenance refused", "تم رفض الصيانة")
+    "MAINTENANCE_REQUEST_DELETED" -> t("Maintenance request deleted", "اتمسح طلب الصيانة")
+    // gifts
+    "GIFT_CAMPAIGN_CREATED" -> t("Gift campaign started", "اتعملت حملة هدايا")
+    "GIFT_CAMPAIGN_APPROVED" -> t("Gift campaign approved", "تمت الموافقة على الحملة")
+    "GIFT_CAMPAIGN_RECEIVED" -> t("Gifts received", "الهدايا وصلت")
+    "GIFT_QUOTE_PROPOSED" -> t("Gift price proposed", "اتقترح سعر للهدايا")
+    "GIFT_QUOTE_SELECTED" -> t("Gift price chosen", "تم اختيار سعر الهدايا")
+    "GIFT_HANDED_OUT" -> t("Gift handed out", "تم تسليم هدية")
+    "GIFT_HANDOUT_UNDONE" -> t("Gift hand-out undone", "تم التراجع عن تسليم هدية")
+    // delivery
+    "DELIVERY_ASSIGNED" -> t("Driver assigned", "تم إسناد سواق")
+    "DELIVERY_CLAIMED" -> t("Driver took the order", "السواق خد الطلب")
+    "DELIVERY_PICKED_UP" -> t("Order picked up", "الطلب اتستلم من المطعم")
+    "DELIVERY_DELIVERED" -> t("Order handed over", "الطلب اتسلّم")
+    // money
+    "PAYMENT_INTENT_CREATED" -> t("Payment started", "بدأت عملية دفع")
+    "PAYMENT_SETTLED" -> t("Payment settled", "تم تحصيل دفعة")
+    "PAYMENT_SETTLED_BY_WEBHOOK" -> t("Payment settled by the provider", "تم تحصيل دفعة من مزوّد الدفع")
+    "PAYMENT_FAILED_BY_WEBHOOK" -> t("Payment failed", "الدفع فشل")
+    "PAYMENT_CONFIRMED" -> t("Payment confirmed", "تم تأكيد دفعة")
+    "PAYMENT_REFUNDED" -> t("Payment refunded", "تم رد دفعة")
+    "PENDING_PAYMENT_CANCELLED" -> t("Pending payment cancelled", "اتلغت دفعة معلّقة")
+    "VENDOR_SETTLEMENT_CREATED", "SUPPLIER_SETTLEMENT_DRAFTED" -> t("Settlement drafted", "اتعملت مسودة تسوية")
+    "VENDOR_SETTLEMENT_APPROVED" -> t("Settlement approved", "تم اعتماد التسوية")
+    "VENDOR_SETTLEMENT_PAID" -> t("Settlement paid", "تم سداد التسوية")
+    "VENDOR_SETTLEMENT_VOIDED", "SUPPLIER_SETTLEMENT_VOIDED" -> t("Settlement cancelled", "اتلغت التسوية")
+    // the rest of the day
+    "TEAM_POLL_CREATED" -> t("Poll started", "اتعمل استطلاع")
+    "TEAM_POLL_CLOSED" -> t("Poll closed", "اتقفل الاستطلاع")
+    "TEAM_POLL_VOTED" -> t("Vote cast", "تم التصويت")
+    "RECURRING_ORDER_CREATED" -> t("Recurring order added", "اتضاف طلب متكرر")
+    "RECURRING_ORDER_DEACTIVATED" -> t("Recurring order stopped", "اتوقف طلب متكرر")
+    "INVENTORY_ITEM_CREATED" -> t("Stock item added", "اتضاف صنف للمخزون")
+    "INVENTORY_ADJUSTED" -> t("Stock adjusted", "تم تعديل المخزون")
+    "INVENTORY_RECIPE_REPLACED" -> t("Recipe changed", "اتغيرت الوصفة")
+    "INVENTORY_RESERVATION_COMMITTED" -> t("Stock taken", "اتخصم من المخزون")
+    "INVENTORY_RESERVATION_RELEASED" -> t("Stock returned", "اترجّع للمخزون")
+    "NUTRITION_UPDATED" -> t("Nutrition updated", "اتحدثت بيانات التغذية")
+    "NUTRITION_VERIFIED" -> t("Nutrition verified", "تم التحقق من التغذية")
     "SUBSIDY_POLICY_CREATED" -> t("Subsidy policy added", "تمت إضافة سياسة دعم")
+    "DEMO_DATA_CLEANUP" -> t("Demo data cleaned up", "تنظيف بيانات تجريبية")
     "LOGIN" -> t("Sign in", "تسجيل دخول")
     // A code this build has no words for still has to read as Arabic: the raw code is not a sentence.
     else -> t("Another change", "تغيير تاني")
@@ -858,14 +949,24 @@ private fun auditActionLabel(action: String): String = when (action.uppercase())
 /** What the change was on, in words. */
 @androidx.compose.runtime.Composable
 private fun auditResourceLabel(type: String): String = when (type.uppercase()) {
+    "ORDER" -> t("Order", "طلب مطعم")
+    "GROUP_ORDER" -> t("Shared order", "طلب جماعي")
     "OFFICE_ORDER" -> t("Office order", "طلب مكتب")
     "OFFICE_REQUEST" -> t("Pantry request", "طلب منتج")
-    "ORDER" -> t("Order", "طلب")
+    "OFFICE_CREDIT" -> t("Office credit", "ائتمان المكتب")
+    "BUFFET_SESSION" -> t("Buffet session", "جلسة بوفيه")
+    "BUFFET_RESERVATION" -> t("Buffet booking", "حجز بوفيه")
+    "DELIVERY" -> t("Delivery", "توصيل")
     "PAYMENT" -> t("Payment", "دفعة")
+    "PAYMENT_INTENT" -> t("Payment attempt", "محاولة دفع")
     "EMPLOYEE" -> t("Employee", "موظف")
     "MAINTENANCE" -> t("Maintenance", "صيانة")
     "GIFT_CAMPAIGN" -> t("Gift campaign", "حملة هدايا")
-    "SETTLEMENT" -> t("Settlement", "تسوية")
+    "TEAM_POLL" -> t("Poll", "استطلاع")
+    "RECURRING_ORDER" -> t("Recurring order", "طلب متكرر")
+    "CATERING_EVENT" -> t("Catering event", "طلب كاترينج")
+    "STOCK_ITEM", "INVENTORY" -> t("Stock", "مخزون")
+    "SETTLEMENT", "VENDOR_SETTLEMENT", "SUPPLIER_SETTLEMENT" -> t("Settlement", "تسوية")
     else -> t("A record", "سجل")
 }
 

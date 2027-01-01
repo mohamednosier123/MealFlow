@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.catering
 
+import com.app.mealflow.core.ui.displayName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -265,7 +266,7 @@ fun CateringEventScreen(eventId: String, container: AppContainer, onBack: () -> 
                     vendors.forEach { vendor ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             androidx.compose.material3.RadioButton(selected = vendorId == vendor.id, onClick = { vendorId = vendor.id })
-                            Text(vendor.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(vendor.displayName(), style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                     FormField(perPerson, { perPerson = it.filter { c -> c.isDigit() || c == '.' } }, t("Price per person EGP", "السعر للفرد بالجنيه"))

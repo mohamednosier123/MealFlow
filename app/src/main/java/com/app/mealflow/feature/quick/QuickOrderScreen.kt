@@ -72,7 +72,7 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
                             SectionCard {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(v.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                        Text(v.displayName(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                         Text(tx("delivery ", "التوصيل ") + com.app.mealflow.core.ui.money(v.deliveryFee.amount) + " " + stringResource(com.app.mealflow.R.string.currency_egp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     IconButton(onClick = { favourites.toggle(v.id) }) { Icon(Icons.Filled.Star, contentDescription = "Remove from favourites") }
@@ -89,7 +89,7 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
                         vendors.forEach { v ->
                             SectionCard {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(v.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                    Text(v.displayName(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                     IconButton(onClick = { favourites.toggle(v.id) }) {
                                         Icon(if (savedIds.contains(v.id)) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = "Toggle favourite")
                                     }
@@ -107,7 +107,7 @@ fun QuickOrderScreen(container: AppContainer, onBack: () -> Unit, onOpenCart: ()
                         orders.forEach { order ->
                             SectionCard {
                                 Text(order.vendorName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Text(order.lines.joinToString(", ") { "${it.quantity}x ${it.name}" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(order.lines.joinToString(", ") { "${it.quantity}x ${it.name.localizedName()}" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(tx("you paid ", "دفعت ") + com.app.mealflow.core.ui.money(order.employeePays.amount) + " " + stringResource(com.app.mealflow.R.string.currency_egp), style = MaterialTheme.typography.bodySmall)
                                 Button(
                                     onClick = {

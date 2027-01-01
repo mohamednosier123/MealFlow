@@ -1,5 +1,6 @@
 package com.app.mealflow.feature.admin
 
+import com.app.mealflow.core.ui.displayName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,7 +52,7 @@ fun ItemOptionsAdminDialog(item: MenuItemDto, container: AppContainer, onDismiss
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(item.name) },
+        title = { Text(item.displayName()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (groups.isEmpty()) Text(stringResource(R.string.option_none), color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -167,6 +167,11 @@
     <string name="err_login">Wrong email or password</string>
     <string name="err_forbidden">You do not have access to this</string>
     <string name="err_not_found">Not found</string>
+    <string name="err_refused">That is not possible right now. Try again, or ask an administrator.</string>
+    <string name="err_validation">Some of the details are missing or not right.</string>
+    <string name="err_office_staff_only">This is for the office staff only.</string>
+    <string name="err_no_profile">This account is not linked to an employee record.</string>
+    <string name="err_auth_required">Your session ended. Sign in again.</string>
     <string name="err_item_unavailable">%1$s is not available right now</string>
     <string name="err_vendor_inactive">This place is not taking orders</string>
     <string name="err_not_cancellable">This order can no longer be cancelled</string>

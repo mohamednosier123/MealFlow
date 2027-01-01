@@ -158,6 +158,11 @@
     <string name="err_login">البريد الإلكتروني أو كلمة المرور غير صحيحة</string>
     <string name="err_forbidden">ليست لديك صلاحية لهذا الإجراء</string>
     <string name="err_not_found">غير موجود</string>
+    <string name="err_refused">مش ممكن دلوقتي. جرّب تاني أو كلّم المسؤول.</string>
+    <string name="err_validation">فيه بيانات ناقصة أو مش صح.</string>
+    <string name="err_office_staff_only">الحاجة دي للأوفيس بوي والأدمن بس.</string>
+    <string name="err_no_profile">الحساب ده مش مربوط بموظف.</string>
+    <string name="err_auth_required">الجلسة خلصت. سجّل دخول تاني.</string>
     <string name="err_item_unavailable">%1$s غير متاح حالياً</string>
     <string name="err_vendor_inactive">هذا المكان لا يستقبل طلبات حالياً</string>
     <string name="err_not_cancellable">لم يعد بالإمكان إلغاء هذا الطلب</string>

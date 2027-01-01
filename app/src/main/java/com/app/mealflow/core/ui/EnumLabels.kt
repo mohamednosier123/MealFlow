@@ -72,6 +72,8 @@ fun paymentStateLabel(status: String?): String {
         "REFUND_PENDING" -> t("Refund on the way", "الاسترداد في الطريق")
         "REFUNDED" -> t("Refunded", "اتردّت")
         "FAILED" -> t("Payment failed", "الدفع فشل")
+        // nothing is owed on it: the order was called off before any money was asked for
+        "NONE" -> t("Nothing to pay", "مفيش مطلوب")
         else -> humanizeCode(status)
     }
 }
