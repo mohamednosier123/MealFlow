@@ -138,7 +138,7 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                                 // after a week; week cash waits until the meal is in their hands. A deferred order is the
                                 // company's, and it is settled with the operator, so the counter collects nothing from it.
                                 // The buffet names its week cash CASH_IN_A_WEEK (the office calls the same idea CREDIT_WEEK).
-                                val mode = r.paymentMode.uppercase()
+                                val mode = r.paymentMode.orEmpty().uppercase()
                                 val weekCash = mode == "CREDIT_WEEK" || mode == "CASH_IN_A_WEEK"
                                 val deferred = mode == "DEFERRED" || mode == "TAB"
                                 when {
