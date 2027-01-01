@@ -724,7 +724,7 @@ data class UnifiedReportDto(
 @Serializable data class ConfirmSettlementRequest(val settlementReference: String)
 
 @Serializable data class AuditEventDto(
-    val id: String,val actorId: String,val action: String,val resourceType: String,
+    val id: String,val actorId: String? = null,val action: String,val resourceType: String,
     val resourceId: String,val details: String,val createdAt: String
 )
 

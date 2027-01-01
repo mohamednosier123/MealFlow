@@ -647,10 +647,14 @@ fun AdminAuditScreen(container: AppContainer,onBack:()->Unit) {
                     items(events,key={it.id}) { event ->
                         SectionCard {
                             Text(auditActionLabel(event.action),style=MaterialTheme.typography.titleMedium)
-                            Text("${event.resourceType.replace('_',' ').lowercase()} · " + event.resourceId.take(8),style=MaterialTheme.typography.bodySmall)
-                            Text(t("Actor: ", "الفاعل: ") + event.actorId.take(8),style=MaterialTheme.typography.bodySmall)
+                            // What was touched, in words. The row's own id and the JSON payload are the server's bookkeeping,
+                            // not something a person reads: they were on this card and told the reader nothing.
+                            Text(auditResourceLabel(event.resourceType),style=MaterialTheme.typography.bodySmall)
+                            Text(
+                                t("By ", "بواسطة ") + (event.actorId?.let { t("an account", "حساب مستخدم") } ?: t("the system", "النظام")),
+                                style=MaterialTheme.typography.bodySmall,
+                            )
                             Text(com.app.mealflow.core.ui.formatInstant(event.createdAt),style=MaterialTheme.typography.labelSmall)
-                            if(event.details!="{}") Text(event.details,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -742,11 +746,11 @@ private fun SettlementCard(s: VendorSettlementDto, container: AppContainer, relo
     SectionCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(s.vendorName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            com.app.mealflow.core.ui.StatusPill(s.status, when (s.status) { "PAID" -> MaterialTheme.extra.success; "APPROVED" -> MaterialTheme.extra.info; "VOID" -> MaterialTheme.colorScheme.error; else -> MaterialTheme.extra.warning })
+            com.app.mealflow.core.ui.StatusPill(settlementStatusLabel(s.status), when (s.status) { "PAID" -> MaterialTheme.extra.success; "APPROVED" -> MaterialTheme.extra.info; "VOID" -> MaterialTheme.colorScheme.error; else -> MaterialTheme.extra.warning })
         }
-        Text("${s.periodStart} → ${s.periodEnd} · ${androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_orders, s.orderCount)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(periodText(s.periodStart, s.periodEnd) + " · " + androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_orders, s.orderCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), egp(s.net.toString()), emphasized = true)
-        s.payoutReference?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        s.payoutReference?.let { Text(t("Payment reference: ", "مرجع الدفع: ") + it, style = MaterialTheme.typography.bodySmall) }
         when (s.status) {
             "DRAFT" -> Button(modifier = Modifier.fillMaxWidth(), onClick = { actions.run(onSuccess = reload) { container.payments.approveVendorSettlement(s.id) } }) {
                 Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_approve))
@@ -842,5 +846,37 @@ private fun auditActionLabel(action: String): String = when (action.uppercase())
     "DRIVER_ASSIGNED" -> t("Driver assigned", "تم إسناد سواق")
     "SUBSIDY_POLICY_CREATED" -> t("Subsidy policy added", "تمت إضافة سياسة دعم")
     "LOGIN" -> t("Sign in", "تسجيل دخول")
-    else -> action.replace('_',' ').lowercase()
+    // A code this build has no words for still has to read as Arabic: the raw code is not a sentence.
+    else -> t("Another change", "تغيير تاني")
 }
+
+/** What the change was on, in words. */
+@androidx.compose.runtime.Composable
+private fun auditResourceLabel(type: String): String = when (type.uppercase()) {
+    "OFFICE_ORDER" -> t("Office order", "طلب مكتب")
+    "OFFICE_REQUEST" -> t("Pantry request", "طلب منتج")
+    "ORDER" -> t("Order", "طلب")
+    "PAYMENT" -> t("Payment", "دفعة")
+    "EMPLOYEE" -> t("Employee", "موظف")
+    "MAINTENANCE" -> t("Maintenance", "صيانة")
+    "GIFT_CAMPAIGN" -> t("Gift campaign", "حملة هدايا")
+    "SETTLEMENT" -> t("Settlement", "تسوية")
+    else -> t("A record", "سجل")
+}
+
+/** A settlement's state in the reader's language: the server's word is DRAFT, APPROVED, PAID or VOID. */
+@androidx.compose.runtime.Composable
+private fun settlementStatusLabel(status: String): String = when (status.uppercase()) {
+    "DRAFT" -> t("Draft", "مسودة")
+    "APPROVED" -> t("Approved", "معتمدة")
+    "PAID" -> t("Paid", "مدفوعة")
+    "VOID" -> t("Cancelled", "ملغاة")
+    else -> t("Not known", "غير معروفة")
+}
+
+/** The period a settlement covers, said the way the app says dates. */
+@androidx.compose.runtime.Composable
+private fun periodText(start: String, end: String): String = runCatching {
+    com.app.mealflow.core.ui.formatDay(java.time.LocalDate.parse(start.take(10))) + " ← " +
+        com.app.mealflow.core.ui.formatDay(java.time.LocalDate.parse(end.take(10)))
+}.getOrDefault(start + " ← " + end)
