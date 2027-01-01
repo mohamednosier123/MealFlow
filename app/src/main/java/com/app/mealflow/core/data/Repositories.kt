@@ -300,6 +300,7 @@ class ReportingRepository(private val api: ApiService) {
     suspend fun summary() = api.orderReportSummary()
     suspend fun byDepartment() = api.orderReportByDepartment()
     suspend fun byVendor() = api.orderReportByVendor()
+    suspend fun unified(from: String?, to: String?) = api.unifiedReport(from?.takeIf { it.isNotBlank() }, to?.takeIf { it.isNotBlank() })
     suspend fun polls() = api.teamPolls()
     suspend fun createPoll(request: CreateTeamPollRequest) = api.createTeamPoll(request)
     suspend fun pollResults(id: String) = api.teamPollResults(id)

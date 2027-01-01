@@ -195,6 +195,8 @@ interface ApiService {
 
     @GET("api/v1/reports/orders/summary") suspend fun orderReportSummary(): OrderReportSummaryDto
     @GET("api/v1/reports/orders/by-department") suspend fun orderReportByDepartment(): List<ReportDimensionDto>
+    /** Every service in one table: per employee, what he spent and what he still owes. */
+    @GET("api/v1/reports/unified") suspend fun unifiedReport(@Query("from") from: String? = null, @Query("to") to: String? = null): UnifiedReportDto
     @GET("api/v1/reports/orders/by-vendor") suspend fun orderReportByVendor(): List<ReportDimensionDto>
     @GET("api/v1/team-polls") suspend fun teamPolls(): List<TeamPollDto>
     @POST("api/v1/team-polls") suspend fun createTeamPoll(@Body request: CreateTeamPollRequest): TeamPollDto

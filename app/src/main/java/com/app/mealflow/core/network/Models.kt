@@ -658,6 +658,43 @@ data class StockDto(
     val fatG: Double,val fiberG: Double,val calorieTarget: Int? = null
 )
 
+/** One employee's line in the unified report: what he spent on each service and what he still owes. */
+@Serializable
+data class UnifiedReportRowDto(
+    val employeeId: String = "",
+    val employee: String = "",
+    val email: String = "",
+    val restaurantsSpent: Double = 0.0,
+    val restaurantsOwed: Double = 0.0,
+    val buffetSpent: Double = 0.0,
+    val buffetOwed: Double = 0.0,
+    val officeSpent: Double = 0.0,
+    val officeOwed: Double = 0.0,
+    val allowanceUsed: Double = 0.0,
+    val totalSpent: Double = 0.0,
+    val totalOwed: Double = 0.0,
+)
+
+@Serializable
+data class UnifiedReportTotalsDto(
+    /** Everything spent, the company's share included — not the same thing as the wallet's totalSpending. */
+    val consumption: Double = 0.0,
+    val allowances: Double = 0.0,
+    val restaurantsSpent: Double = 0.0,
+    val buffetSpent: Double = 0.0,
+    val officeSpent: Double = 0.0,
+    /** What the employees owe; this is the number the wallet calls outstanding. */
+    val owedByEmployees: Double = 0.0,
+)
+
+@Serializable
+data class UnifiedReportDto(
+    val from: String = "",
+    val to: String = "",
+    val totals: UnifiedReportTotalsDto = UnifiedReportTotalsDto(),
+    val rows: List<UnifiedReportRowDto> = emptyList(),
+)
+
 @Serializable data class ReportDimensionDto(val name: String,val orders: Long,val amount: String,val companySubsidy: String,val employeePays: String)
 
 @Serializable data class CreatePaymentRequest(val provider: String,val amount: Double,val idempotencyKey: String,val orderId: String)

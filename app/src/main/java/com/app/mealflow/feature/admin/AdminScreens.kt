@@ -110,6 +110,7 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
             add(R.string.admin_departments to Routes.AdminDepartments)
             add(R.string.admin_allowance to Routes.AdminAllowance)
             add(R.string.admin_reports to Routes.AdminReports)
+            add(R.string.admin_unified_reports to Routes.AdminUnifiedReports)
             add(R.string.admin_audit to Routes.AdminAudit)
         }
         if (session.isStaff) {
@@ -132,7 +133,10 @@ fun AdminHubScreen(session: Session, onNavigate: (String) -> Unit) {
         // Finance answers for the money, so it reads the reports too; the server allows it (ReportingController).
         // A buffet operator runs their own buffet and sees nothing else here; the server refuses anything else.
         if (session.isBuffetOperator && !session.isStaff) add(R.string.admin_buffets to Routes.AdminBuffets)
-        if (session.isFinanceAdmin && !session.isCompanyAdmin) add(R.string.admin_reports to Routes.AdminReports)
+        if (session.isFinanceAdmin && !session.isCompanyAdmin) {
+            add(R.string.admin_reports to Routes.AdminReports)
+            add(R.string.admin_unified_reports to Routes.AdminUnifiedReports)
+        }
         if (session.isFinanceAdmin) add(R.string.admin_payments to Routes.AdminPayments)
         // The office boy's own account: what employees owe the pantry, and the cash collected against it.
         if (session.isFinanceAdmin || session.isCompanyAdmin) add(R.string.admin_office_accounts to Routes.OfficeAccounts)

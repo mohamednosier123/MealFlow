@@ -77,6 +77,7 @@ object Routes {
     const val AdminVendorSettlements = "admin/vendor-settlements"
     const val AdminAudit = "admin/audit"
     const val AdminReports = "admin/reports"
+    const val AdminUnifiedReports = "admin/unified-reports"
     const val TeamAutomation = "team/automation"
     const val DriverDeliveries = "driver/deliveries"
 }

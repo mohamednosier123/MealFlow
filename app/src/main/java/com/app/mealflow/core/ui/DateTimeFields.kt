@@ -71,7 +71,8 @@ fun DateField(value: String, onChange: (String) -> Unit, label: String, modifier
     var open by remember { mutableStateOf(false) }
     val date = runCatching { LocalDate.parse(value) }.getOrNull()
     PickerField(
-        text = date?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)).orEmpty(), label = label,
+        // The same rule as every other number on an Arabic screen: the digits come from Format, not from the formatter.
+        text = com.app.mealflow.core.ui.numberText(date?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)).orEmpty()), label = label,
         icon = Icons.Filled.CalendarMonth, onClick = { open = true }, onClear = if (clearable) ({ onChange("") }) else null,
     )
     if (open) {
