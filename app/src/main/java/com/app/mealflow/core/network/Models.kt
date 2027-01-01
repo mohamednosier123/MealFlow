@@ -49,6 +49,10 @@ data class WalletDto(
     val ordersOwed: MoneyDto? = null,
     val buffetOwed: MoneyDto? = null,
     val groupOwed: MoneyDto? = null,
+    /** Money on the account that belongs to no order: it is part of the total and gets its own line. */
+    val otherOwed: MoneyDto? = null,
+    /** What the office boy is owed: the company tab plus his own credit. One component, one name, here and in the report. */
+    val officeOwed: MoneyDto? = null,
     /** What the orders statement adds up to, so the two screens can be reconciled instead of argued about. */
     val ordersLedgerTotal: MoneyDto? = null,
     /** The part of those orders already paid in cash, so "orders" and "still owed" can both be explained. */
@@ -690,6 +694,8 @@ data class UnifiedReportRowDto(
     val buffetOwed: Double = 0.0,
     val officeSpent: Double = 0.0,
     val officeOwed: Double = 0.0,
+    val groupOwed: Double = 0.0,
+    val otherOwed: Double = 0.0,
     val allowanceUsed: Double = 0.0,
     val totalSpent: Double = 0.0,
     val totalOwed: Double = 0.0,

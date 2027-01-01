@@ -121,22 +121,32 @@ private fun DownloadCard(container: AppContainer, from: String, to: String) {
     }
 }
 
+/** What a person owes, or what is owed back to them: the sign is said in words, not printed as a minus. */
+@Composable
+private fun owedPhrase(value: Double): String {
+    val shown = egp(kotlin.math.abs(value).toString())
+    return if (value < 0) t("owes them ", "ليه ") + shown else t("owes ", "عليه ") + shown
+}
+
 @Composable
 private fun EmployeeRow(row: UnifiedReportRowDto) {
     SectionCard {
         Text(row.employee, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        // A service nobody used stays off the card; a zero line is noise, not information.
-        if (row.restaurantsSpent > 0.0 || row.restaurantsOwed > 0.0) {
-            LabeledRow(t("Restaurants", "المطاعم"), egp(row.restaurantsSpent.toString()) + " · " + t("owes ", "عليه ") + egp(row.restaurantsOwed.toString()))
+        // A service nobody used stays off the card; a zero line is noise, not information. Every owed figure is said as
+        // what it is - owed by the person, or owed back to them - so no column ever shows a minus sign.
+        if (row.restaurantsSpent > 0.0 || row.restaurantsOwed != 0.0) {
+            LabeledRow(t("Restaurants", "المطاعم"), egp(row.restaurantsSpent.toString()) + " · " + owedPhrase(row.restaurantsOwed))
         }
-        if (row.buffetSpent > 0.0 || row.buffetOwed > 0.0) {
-            LabeledRow(t("Buffet", "البوفيه"), egp(row.buffetSpent.toString()) + " · " + t("owes ", "عليه ") + egp(row.buffetOwed.toString()))
+        if (row.buffetSpent > 0.0 || row.buffetOwed != 0.0) {
+            LabeledRow(t("Buffet", "البوفيه"), egp(row.buffetSpent.toString()) + " · " + owedPhrase(row.buffetOwed))
         }
-        if (row.officeSpent > 0.0 || row.officeOwed > 0.0) {
-            LabeledRow(t("Office pantry", "الأوفيس"), egp(row.officeSpent.toString()) + " · " + t("owes ", "عليه ") + egp(row.officeOwed.toString()))
+        if (row.officeSpent > 0.0 || row.officeOwed != 0.0) {
+            LabeledRow(t("Office pantry", "الأوفيس"), egp(row.officeSpent.toString()) + " · " + owedPhrase(row.officeOwed))
         }
+        if (row.groupOwed != 0.0) LabeledRow(t("Group orders", "طلبات جماعية"), owedPhrase(row.groupOwed))
+        if (row.otherOwed != 0.0) LabeledRow(t("Adjustments", "تسويات"), owedPhrase(row.otherOwed))
         if (row.allowanceUsed > 0.0) LabeledRow(t("Allowance used", "البدل المستخدم"), egp(row.allowanceUsed.toString()))
         Divider()
-        LabeledRow(t("Currently owed", "المستحق الحالي"), egp(row.totalOwed.toString()), emphasized = true)
+        LabeledRow(t("Currently owed", "المستحق الحالي"), owedPhrase(row.totalOwed), emphasized = true)
     }
 }

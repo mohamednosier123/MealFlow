@@ -75,6 +75,15 @@ fun OrderStatementDialog(container: AppContainer, onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.End) {
                     PillTabs(listOf(t("This month", "الشهر ده"), t("Last 30 days", "آخر ٣٠ يوم")), period, { period = it })
                 }
+                // A cancelled order is history, not spending: it is out of the list and out of the totals unless the
+                // person asks to see it, so adding the column up by eye gives the same answer as the total underneath.
+                var showClosed by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.End) {
+                    PillTabs(
+                        listOf(t("Counted orders", "الطلبات المحسوبة"), t("Everything", "كل الطلبات")),
+                        if (showClosed) 1 else 0, { showClosed = it == 1 },
+                    )
+                }
                 StateContent(vm, Modifier.padding(horizontal = 14.dp)) { statement ->
                     if (statement.rows.isEmpty()) {
                         StatePanel(
@@ -83,7 +92,16 @@ fun OrderStatementDialog(container: AppContainer, onDismiss: () -> Unit) {
                             body = t("Orders appear here as soon as you place one.", "الطلبات هتظهر هنا أول ما تطلب."),
                         )
                     } else Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        statement.rows.forEach { row -> StatementRow(row) }
+                        val shown = if (showClosed) statement.rows else statement.rows.filter { it.status != "CANCELLED" && it.status != "REJECTED" }
+                        shown.forEach { row -> StatementRow(row) }
+                        if (showClosed && shown.any { it.status == "CANCELLED" || it.status == "REJECTED" }) {
+                            Text(
+                                t("Cancelled and rejected orders are shown for the record; they are not in the totals below.",
+                                  "الطلبات الملغية والمرفوضة ظاهرة للسجل، ومش محسوبة في الإجماليات اللي تحت."),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                         Surface(
                             Modifier.fillMaxWidth().padding(top = 4.dp),
                             shape = RoundedCornerShape(14.dp),

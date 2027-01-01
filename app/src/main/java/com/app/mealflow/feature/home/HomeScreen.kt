@@ -228,14 +228,17 @@ fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
         Text(w.outstanding.label().removePrefix("-"), style = MaterialTheme.typography.displaySmall)
         // The card answers two questions on the home screen: how much is owed, and how much allowance is left today.
         // The full breakdown lives one tap away in the wallet, so the button a person came for is not pushed off screen.
-        // Where the number above comes from: orders, the buffet, group orders. A source at zero says nothing at all.
+        // Where the number above comes from: every part of the account, each under its own name, so the parts add up to
+        // the whole. A negative part is money the company owes the person, and it is said as that, never as minus.
         listOf(
             t("Orders", "طلبات") to w.ordersOwed,
             t("Buffet", "بوفيه") to w.buffetOwed,
             t("Group orders", "طلبات جماعية") to w.groupOwed,
+            t("Office pantry", "الأوفيس") to w.officeOwed,
+            t("Adjustments", "تسويات") to w.otherOwed,
         ).forEach { (label, amount) ->
             val value = amount?.amount?.toDoubleOrNull() ?: 0.0
-            if (value != 0.0) LabeledRow(label, amount.label())
+            if (value != 0.0) LabeledRow(label, owedText(amount))
             // What was already settled in cash sits right under the orders it belongs to, not in a line of its own.
             if (label == t("Orders", "طلبات")) {
                 w.ordersPaidCash?.takeIf { (it.amount.toDoubleOrNull() ?: 0.0) != 0.0 }?.let {
@@ -249,6 +252,14 @@ fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
         if (w.remainingDailyAllowance != null) LabeledRow(stringResource(R.string.allowance_day_left), w.remainingDailyAllowance.label())
         if (onClick != null) TextButton(onClick = onClick) { Text(stringResource(R.string.history_title)) }
     }
+}
+
+/** An owed amount as a person reads it: what they owe, or what is owed back to them. Never a minus sign. */
+@Composable
+fun owedText(amount: com.app.mealflow.core.network.MoneyDto?): String {
+    val value = amount?.amount?.toDoubleOrNull() ?: 0.0
+    val shown = com.app.mealflow.core.ui.egp(kotlin.math.abs(value).toString())
+    return if (value < 0) t("owes you ", "ليه ") + shown else shown
 }
 
 @Composable
