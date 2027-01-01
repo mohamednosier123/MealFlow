@@ -229,6 +229,7 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
         var amount by rememberSaveable { mutableStateOf("") }
         var note by rememberSaveable { mutableStateOf("") }
         var reason by rememberSaveable { mutableStateOf("") }
+        var visit by rememberSaveable { mutableStateOf("") }
         // A second price is a new price after the visit: it has to say why the first one changed, and the person who
         // asked for the work reads that reason before he pays more.
         val revised = m.quoteAmount != null
@@ -240,13 +241,19 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
                     FormField(amount, { amount = it.filter { c -> c.isDigit() || c == '.' } }, t("Price (EGP)", "السعر (جنيه)"), keyboard = KeyboardType.Number)
                     FormField(note, { note = it }, t("What it covers (optional)", "بيشمل إيه (اختياري)"))
                     if (revised) FormField(reason, { reason = it }, t("Why the price changed", "السعر اتغير ليه"))
+                    // The visit is priced on its own, and only when the work stops there. Declared once, with the first
+                    // offer: an undeclared visit costs nothing.
+                    if (!revised) FormField(visit, { visit = it.filter { c -> c.isDigit() || c == '.' } },
+                        t("Visit fee, if the work stops (optional)", "رسوم المعاينة لو الشغل وقف (اختياري)"), keyboard = KeyboardType.Number)
                     save.message()
                 }
             },
             confirmButton = {
                 TextButton(enabled = !save.saving && amount.toDoubleOrNull() != null && (!revised || reason.isNotBlank()), onClick = {
                     val value = amount.toDouble()
-                    save.submit(actions, onDone = { quoting = null; vm.load() }) { container.office.maintenanceQuote(m.id, value, note, reason) }
+                    save.submit(actions, onDone = { quoting = null; vm.load() }) {
+                        container.office.maintenanceQuote(m.id, value, note, reason, visit.toDoubleOrNull())
+                    }
                 }) { Text(if (save.saving) t("Sending…", "بيتبعت…") else t("Send", "إرسال")) }
             },
             dismissButton = { TextButton(enabled = !save.saving, onClick = { quoting = null }) { Text(t("Cancel", "إلغاء")) } },
