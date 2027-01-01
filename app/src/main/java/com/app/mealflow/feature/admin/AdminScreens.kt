@@ -511,7 +511,7 @@ fun AdminCatalogScreen(container: AppContainer, onBack: () -> Unit, onOpenVendor
                 container.admin.setVendorPrepMinutes(v.id, minutes.trim().toIntOrNull())
             }
         }) {
-            FormField(minutes, { minutes = it }, t("Minutes from order to ready (5 to 240)", "دقائق من الطلب لحد الجاهزية (5 إلى 240)"), keyboard = KeyboardType.Number)
+            FormField(minutes, { minutes = it }, t("Minutes from order to ready (5 to 240)", "دقائق من الطلب لحد الجاهزية (٥ إلى ٢٤٠)"), keyboard = KeyboardType.Number)
             Text(t("Leave it empty to hide the line on the card.", "سيبه فاضي لو مش عايز تظهر على الكارت."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

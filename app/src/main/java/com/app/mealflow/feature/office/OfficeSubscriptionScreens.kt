@@ -117,7 +117,7 @@ fun OfficeSubscriptionsScreen(container: AppContainer, onBack: () -> Unit) {
                 FormField(vendor, { vendor = it }, t("Supplier (Al Arosa, Nestlé water...)", "المورد (الأروسة، مياه نستله...)"))
                 FormField(quantity, { quantity = it.filter(Char::isDigit).take(5) }, t("Quantity per month", "الكمية شهرياً"), keyboard = KeyboardType.Number)
                 FormField(price, { price = it.filter { c -> c.isDigit() || c == '.' } }, t("Agreed unit price (EGP)", "سعر الوحدة المتفق عليه (جنيه)"), keyboard = KeyboardType.Decimal)
-                FormField(day, { day = it.filter(Char::isDigit).take(2) }, t("Delivery day of the month (1-28)", "يوم التسليم في الشهر (1-28)"), keyboard = KeyboardType.Number)
+                FormField(day, { day = it.filter(Char::isDigit).take(2) }, t("Delivery day of the month (1-28)", "يوم التسليم في الشهر (١-٢٨)"), keyboard = KeyboardType.Number)
                 StateContent(places) { locations -> LocationPicker(locations, location) { location = it } }
                 Button(
                     enabled = productId.isNotBlank() && vendor.isNotBlank() && (quantity.toIntOrNull() ?: 0) > 0 && price.toDoubleOrNull() != null && location != null,
