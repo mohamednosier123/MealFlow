@@ -129,6 +129,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class OfficePaymentResultDto(val paymentId: String = "", val amount: Double = 0.0, val replay: Boolean = false, val balanceAfter: Double = 0.0)
 @Serializable data class OfficePerformanceDto(
     val completed: Int = 0, val totalSales: Double = 0.0, val outstandingCollections: Double = 0.0, val avgPrepMinutes: Double? = null, val avgDeliveryMinutes: Double? = null, val cancelled: Int = 0,
+    /** The items the company gives away that he handed over, and what employees took on the company's tab. */
+    val companyFreeItems: Int = 0, val companyDeferred: Double = 0.0,
 )
 @Serializable data class OfficeProviderDto(val employeeId: String, val fullName: String, val active: Boolean = false, val locationIds: List<String> = emptyList())
 @Serializable data class OfficeProviderRequest(val active: Boolean, val locationIds: List<String> = emptyList())

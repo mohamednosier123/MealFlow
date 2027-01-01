@@ -86,11 +86,18 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
     ScreenScaffold(title = t("Office dashboard", "لوحة المكتب"), onBack = onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (ownBooks) StateContentInline(perf) { p ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                    Stat(t("Completed", "المكتمل"), numberText(p.completed.toString()), Modifier.weight(1f), labelLines = 2)
-                    Stat(t("Sales", "المبيعات"), egp(p.totalSales), Modifier.weight(1f), labelLines = 2)
-                    Stat(t("To collect", "للتحصيل"), egp(p.outstandingCollections), Modifier.weight(1f), labelLines = 2)
-                    Stat(t("Avg. prep", "متوسط التجهيز"), p.avgPrepMinutes?.let { numberText("%.0f".format(it)) + " " + t("min", "د") } ?: "—", Modifier.weight(1f), labelLines = 2)
+                Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        Stat(t("Completed", "المكتمل"), numberText(p.completed.toString()), Modifier.weight(1f), labelLines = 2)
+                        Stat(t("Sales", "المبيعات"), egp(p.totalSales), Modifier.weight(1f), labelLines = 2)
+                        Stat(t("To collect", "للتحصيل"), egp(p.outstandingCollections), Modifier.weight(1f), labelLines = 2)
+                        Stat(t("Avg. prep", "متوسط التجهيز"), p.avgPrepMinutes?.let { numberText("%.0f".format(it)) + " " + t("min", "د") } ?: "—", Modifier.weight(1f), labelLines = 2)
+                    }
+                    // His own sales are above; these two are what the company pays through him.
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        Stat(t("Company items handed over", "حاجات الشركة اللي سلمتها"), numberText(p.companyFreeItems.toString()), Modifier.weight(1f), labelLines = 2)
+                        Stat(t("On the company's tab", "آجل على الشركة"), egp(p.companyDeferred), Modifier.weight(1f), labelLines = 2)
+                    }
                 }
             }
             ScrollableTabRow(selectedTabIndex = current, edgePadding = Spacing.xs) {
