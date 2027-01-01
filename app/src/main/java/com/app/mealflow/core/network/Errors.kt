@@ -37,6 +37,8 @@ fun Throwable.userMessage(context: Context): String {
         // the server renamed the code; both spellings are accepted until every build in the field is updated
         detail.startsWith("CREDIT_WEEK_UNSETTLED") || detail.startsWith("CASH_IN_A_WEEK_UNSETTLED") -> context.getString(R.string.err_credit_week_open)
         detail.startsWith("CANNOT_DEACTIVATE_YOURSELF") -> context.getString(R.string.err_deactivate_self)
+        // The week's cash was already taken: the second press says so instead of collecting it again.
+        detail.startsWith("ALREADY_COLLECTED") -> context.getString(R.string.err_already_collected)
         code() == 401 -> context.getString(R.string.err_login)
         code() == 403 -> context.getString(R.string.err_forbidden)
         // The app only calls fixed paths, so a 404 means the address is not this backend.

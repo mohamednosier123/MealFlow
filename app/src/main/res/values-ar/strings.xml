@@ -436,6 +436,7 @@
     <string name="err_bad_address">عنوان الخادم غلط أو الخادم مش شغال. اخرج وراجع العنوان.</string>
     <string name="err_deactivate_self">مش ممكن تعطّل حسابك إنت.</string>
     <string name="err_credit_week_open">فيه أسبوع متأخر لسه ما اتسددش، لازم يتقفل الأول.</string>
+    <string name="err_already_collected">الكاش بتاع الحجز ده اتخصّل خلاص.</string>
     <string name="err_server_down">الخادم مش بيرد (كود %1$d). ممكن يكون بيقوم؛ حاول تاني بعد دقيقة.</string>
     <string name="err_timeout">الخادم اتأخر في الرد. حاول تاني.</string>
     <string name="err_logout_change_server">خروج وتغيير عنوان الخادم</string>

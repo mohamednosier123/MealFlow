@@ -6,6 +6,8 @@ import com.app.mealflow.R
 import com.app.mealflow.core.ui.formatInstant
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -53,6 +55,13 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
                                 // When to turn up, not just what was booked.
                                 Text("${formatInstant(r.startsAt)} – ${formatInstant(r.endsAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(t("Charge ${money(r.chargeAmount.toString())} EGP", "الرسوم ${money(r.chargeAmount.toString())} ج.م"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                // How it was paid, and when a week's cash is due: the person should not have to remember.
+                                val how = r.paymentMode?.takeIf { it.isNotBlank() }?.let { com.app.mealflow.core.ui.paymentMethodLabel(it) }
+                                if (how != null) {
+                                    val due = r.cashDueAt?.takeIf { it.isNotBlank() }?.let { " · " + t("due ${formatInstant(it)}", "الاستحقاق ${formatInstant(it)}") } ?: ""
+                                    val collected = if (r.cashCollected) " · " + t("collected", "اتحصّل") else ""
+                                    Text(t("Payment: $how", "الدفع: $how") + due + collected, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                                 if (r.status == "CONFIRMED") {
                                     var confirmCancel by remember(r.id) { mutableStateOf(false) }
                                     TextButton(onClick = { confirmCancel = true }) { Text(t("Cancel booking", "إلغاء الحجز")) }
@@ -123,6 +132,8 @@ fun BuffetSessionScreen(sessionId: String, container: AppContainer, onBack: () -
     val chosen = remember { mutableStateMapOf<String, Int>() }
     var price by remember { mutableStateOf<BuffetPriceDto?>(null) }
     var priceError by remember { mutableStateOf<String?>(null) }
+    // How the person pays, chosen here and sent as chosen: the server keeps the word instead of renaming it.
+    var mode by rememberSaveable { mutableStateOf("CASH") }
 
     val lines = chosen.filter { it.value > 0 }.map { BuffetLineRequest(it.key, it.value) }
     LaunchedEffect(lines.map { it.buffetItemId to it.quantity }.toList(), people) {
@@ -174,6 +185,12 @@ fun BuffetSessionScreen(sessionId: String, container: AppContainer, onBack: () -
                     Text(t("Choose at least one dish to see the price.", "اختار صنف واحد على الأقل علشان يظهر السعر."),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                // The same three choices as everywhere else in the product, in the person's own words.
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    listOf("CASH", "CASH_IN_A_WEEK", "DEFERRED").forEach { m ->
+                        FilterChip(selected = mode == m, onClick = { mode = m }, label = { Text(com.app.mealflow.core.ui.paymentMethodLabel(m)) })
+                    }
+                }
                 priceError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                 price?.let { p ->
                     HorizontalDivider()
@@ -185,7 +202,7 @@ fun BuffetSessionScreen(sessionId: String, container: AppContainer, onBack: () -
                     enabled = price != null && lines.isNotEmpty(),
                     onClick = {
                         actions.run(onSuccess = { toast(tx("Booked", "تم الحجز")); onBooked() }) {
-                            container.buffets.reserve(sessionId, people, lines)
+                            container.buffets.reserve(sessionId, people, lines, mode)
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(Dimens.minTouch),

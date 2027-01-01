@@ -49,7 +49,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class OfficeCreateRequest(
     val name: String, val description: String? = null, val quantity: Int, val note: String? = null, val locationId: String, val locationNote: String? = null, val paymentMethod: String, val idempotencyKey: String,
 )
-@Serializable data class OfficeQuotationDto(val id: String, val version: Int, val total: Double, val note: String? = null, val status: String, val proposedAt: String? = null, val decidedAt: String? = null)
+@Serializable data class OfficeQuotationDto(val id: String, val version: Int, val total: Double, val note: String? = null, val status: String, val proposedAt: String? = null, val decidedAt: String? = null,
+    /** The substitute item this price comes with, so two prices that offer different things read as two choices. */
+    val alternative: String? = null)
 @Serializable data class OfficeRequestDto(
     val id: String, val employeeId: String, val employeeName: String = "", val name: String, val description: String? = null, val quantity: Int = 1, val photoUrl: String? = null, val note: String? = null,
     val locationId: String = "", val locationName: String = "", val locationNote: String? = null, val paymentMethod: String, val status: String, val rejectReason: String? = null,
@@ -128,10 +130,12 @@ import kotlinx.serialization.Serializable
 @Serializable data class OfficePaymentRequest(val amount: Double, val method: String, val reference: String? = null, val idempotencyKey: String)
 @Serializable data class OfficePaymentResultDto(val paymentId: String = "", val amount: Double = 0.0, val replay: Boolean = false, val balanceAfter: Double = 0.0)
 @Serializable data class OfficePerformanceDto(
-    val completed: Int = 0, val totalSales: Double = 0.0, val outstandingCollections: Double = 0.0, val avgPrepMinutes: Double? = null, val avgDeliveryMinutes: Double? = null, val cancelled: Int = 0,
+    val completed: Int = 0, val avgPrepMinutes: Double? = null, val avgDeliveryMinutes: Double? = null, val cancelled: Int = 0,
     /** The items the company gives away that he handed over, and what employees took on the company's tab. */
     val companyFreeItems: Int = 0, val companyDeferred: Double = 0.0,
 )
+/** The office boy's own money, from its own answer: his sales and what people still owe him for them. */
+@Serializable data class OfficeMySalesDto(val totalSales: Double = 0.0, val outstandingCollections: Double = 0.0, val orders: Int = 0)
 @Serializable data class OfficeProviderDto(val employeeId: String, val fullName: String, val active: Boolean = false, val locationIds: List<String> = emptyList())
 @Serializable data class OfficeProviderRequest(val active: Boolean, val locationIds: List<String> = emptyList())
 

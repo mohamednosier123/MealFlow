@@ -128,6 +128,7 @@ class OfficeRepository(private val api: ApiService) {
     suspend fun collect(employeeId: String, amount: Double, method: String, reference: String?, key: String) =
         api.collectOfficePayment(employeeId, OfficePaymentRequest(amount, method, reference?.ifBlank { null }, key))
     suspend fun performance() = api.officePerformance()
+    suspend fun mySales() = api.officeMySales()
     suspend fun providers() = api.officeProviders()
     suspend fun setProvider(employeeId: String, active: Boolean, locationIds: List<String>) = api.setOfficeProvider(employeeId, OfficeProviderRequest(active, locationIds))
     // ---- coffee and water contracts

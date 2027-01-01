@@ -300,6 +300,7 @@ interface ApiService {
     @GET("api/v1/office/accounts/{employeeId}/statements") suspend fun officeEmployeeStatement(@Path("employeeId") employeeId: String, @Query("period") period: String): OfficeStatementDto
     @POST("api/v1/office/accounts/{employeeId}/payments") suspend fun collectOfficePayment(@Path("employeeId") employeeId: String, @Body request: OfficePaymentRequest): OfficePaymentResultDto
     @GET("api/v1/office/provider/performance") suspend fun officePerformance(): OfficePerformanceDto
+    @GET("api/v1/office/provider/my-sales") suspend fun officeMySales(): OfficeMySalesDto
     @GET("api/v1/office/admin/providers") suspend fun officeProviders(): List<OfficeProviderDto>
     @PUT("api/v1/office/admin/providers/{employeeId}") suspend fun setOfficeProvider(@Path("employeeId") employeeId: String, @Body request: OfficeProviderRequest): OfficeProviderDto
     // ---- coffee and water contracts (the company pays; the employee orders nothing)

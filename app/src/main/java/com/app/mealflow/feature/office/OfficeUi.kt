@@ -81,6 +81,16 @@ fun statusColor(status: String): Color = when (status) {
 
 @Composable fun OfficeStatusChip(status: String) = StatusChip(statusLabel(status), statusColor(status))
 
+/** Where one offered price stands, in the person's language: live, accepted, refused, or replaced. */
+@Composable
+fun quotationStatusLabel(status: String): String = when (status) {
+    "PROPOSED" -> t("Waiting for you", "في انتظارك")
+    "APPROVED" -> t("Approved", "موافق عليه")
+    "DECLINED" -> t("Declined", "مرفوض")
+    "SUPERSEDED" -> t("Replaced", "اتغيّر")
+    else -> com.app.mealflow.core.ui.unknownCodeLabel(status)
+}
+
 @Composable
 fun methodLabel(method: String): String = com.app.mealflow.core.ui.paymentMethodLabel(method)
 

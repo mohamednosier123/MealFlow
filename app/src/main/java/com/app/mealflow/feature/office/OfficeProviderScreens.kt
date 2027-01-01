@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import com.app.mealflow.AppContainer
 import com.app.mealflow.R
@@ -73,6 +74,8 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
     // The numbers on top are those same books. A coordinator reads the queue and nothing else, so asking for them would
     // put a permission error above a screen that is working: a section that has nothing to show shows nothing.
     val perf = rememberLoader("office-performance-$ownBooks") { if (ownBooks) container.office.performance() else com.app.mealflow.core.network.OfficePerformanceDto() }
+    // His own sales are his business, and they are asked for on their own so they never sit among the company's figures.
+    val sales = rememberLoader("office-my-sales-$ownBooks") { if (ownBooks) container.office.mySales() else com.app.mealflow.core.network.OfficeMySalesDto() }
     val tabs = buildList {
         add(t("Orders", "الطلبات"))
         add(t("Requests", "طلبات المنتجات"))
@@ -87,16 +90,20 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (ownBooks) StateContentInline(perf) { p ->
                 Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    // These are the company's numbers: what it pays through him.
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         Stat(t("Completed", "المكتمل"), numberText(p.completed.toString()), Modifier.weight(1f), labelLines = 2)
-                        Stat(t("Sales", "المبيعات"), egp(p.totalSales), Modifier.weight(1f), labelLines = 2)
-                        Stat(t("To collect", "للتحصيل"), egp(p.outstandingCollections), Modifier.weight(1f), labelLines = 2)
                         Stat(t("Avg. prep", "متوسط التجهيز"), p.avgPrepMinutes?.let { numberText("%.0f".format(it)) + " " + t("min", "د") } ?: "—", Modifier.weight(1f), labelLines = 2)
-                    }
-                    // His own sales are above; these two are what the company pays through him.
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         Stat(t("Company items handed over", "حاجات الشركة اللي سلمتها"), numberText(p.companyFreeItems.toString()), Modifier.weight(1f), labelLines = 2)
                         Stat(t("On the company's tab", "آجل على الشركة"), egp(p.companyDeferred), Modifier.weight(1f), labelLines = 2)
+                    }
+                    // His own money, under its own heading: sales he made and what people still owe him for them.
+                    StateContentInline(sales) { m ->
+                        Text(t("My sales", "مبيعاتي"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                            Stat(t("Sold", "اللي بعته"), egp(m.totalSales), Modifier.weight(1f), labelLines = 2)
+                            Stat(t("Owed to me", "لسه عليهم"), egp(m.outstandingCollections), Modifier.weight(1f), labelLines = 2)
+                        }
                     }
                 }
             }
@@ -290,9 +297,13 @@ private fun ProviderRequestsTab(container: AppContainer, readOnly: Boolean = fal
                         Text(r.employeeName + " · " + r.locationName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         r.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                         r.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                        val open = r.quotations.lastOrNull { it.status == "PROPOSED" }
+                        // Every live price is listed: three can stand at once, and the office boy needs to see which of
+                        // his offers the person is actually choosing between.
+                        val live = r.quotations.filter { it.status == "PROPOSED" }
                         if (r.approvedTotal != null) LabeledRow(t("Approved price", "السعر الموافق عليه"), egp(r.approvedTotal), emphasized = true)
-                        else if (open != null) LabeledRow(t("Proposed (waiting for the employee)", "المقترح (في انتظار الموظف)"), egp(open.total))
+                        else live.forEach { q ->
+                            LabeledRow(t("Offered (waiting for the employee)", "معروض (في انتظار الموظف)") + (q.alternative?.takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""), egp(q.total))
+                        }
                         r.purchasePaymentMethod?.takeIf { it.isNotBlank() }?.let {
                             LabeledRow(t("Paid the supplier", "دفع للمورد"), com.app.mealflow.core.ui.paymentMethodLabel(it))
                         }

@@ -300,8 +300,8 @@ class BuffetRepository(private val api: ApiService) {
     suspend fun items(id: String) = api.buffetItems(id)
     suspend fun addItem(id: String, request: CreateBuffetItemRequest) = api.addBuffetItem(id, request)
     suspend fun quote(id: String, people: Int, lines: List<BuffetLineRequest>?) = api.quoteBuffet(id, BuffetQuoteRequest(people, lines))
-    suspend fun reserve(id: String, people: Int, lines: List<BuffetLineRequest>? = null) =
-        api.reserveBuffet(id, BuffetReservationRequest(people, java.util.UUID.randomUUID().toString(), lines))
+    suspend fun reserve(id: String, people: Int, lines: List<BuffetLineRequest>? = null, paymentMode: String? = null) =
+        api.reserveBuffet(id, BuffetReservationRequest(people, java.util.UUID.randomUUID().toString(), lines, paymentMode))
 }
 class ReportingRepository(private val api: ApiService) {
     suspend fun summary() = api.orderReportSummary()

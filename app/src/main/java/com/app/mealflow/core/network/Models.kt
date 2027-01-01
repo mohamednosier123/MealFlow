@@ -550,7 +550,9 @@ data class StockDto(
 @Serializable data class CreateBuffetItemRequest(val name: String, val description: String? = null, val price: Double, val quantity: Int,
     val stockItemId: String? = null,val perPersonQuantity: Double? = null)
 @Serializable data class BuffetLineRequest(val buffetItemId: String, val quantity: Int)
-@Serializable data class BuffetReservationRequest(val headCount: Int, val idempotencyKey: String, val lines: List<BuffetLineRequest>? = null)
+@Serializable data class BuffetReservationRequest(val headCount: Int, val idempotencyKey: String, val lines: List<BuffetLineRequest>? = null,
+    /** Cash now, cash in a week, or the tab: sent as chosen, and the server keeps that word. */
+    val paymentMode: String? = null)
 @Serializable data class BuffetQuoteRequest(val headCount: Int, val lines: List<BuffetLineRequest>? = null)
 @Serializable data class BuffetPriceDto(val itemsTotal: Double = 0.0, val companySubsidy: Double = 0.0, val employeePays: Double = 0.0)
 @Serializable data class BuffetReservationDto(val id: String, val sessionId: String, val headCount: Int, val status: String, val createdAt: String,
@@ -737,7 +739,13 @@ data class UnifiedReportDto(
     val id: String,val sessionId: String,val sessionName: String,val sessionNameEn: String? = null,val headCount: Int,val status: String,val startsAt: String,val endsAt: String,
     val chargeAmount: Double = 0.0,
     /** When the meal was handed over; null means it has not been collected yet. */
-    val deliveredAt: String? = null
+    val deliveredAt: String? = null,
+    /** The way it was booked, as chosen: CASH, CASH_IN_A_WEEK, or DEFERRED. */
+    val paymentMode: String? = null,
+    /** What this person pays themselves, and when a week's cash falls due. */
+    val employeePays: Double = 0.0,
+    val cashDueAt: String? = null,
+    val cashCollected: Boolean = false,
 )
 
 /** One line of a buffet session's consumption: who collected, how many, and when. */

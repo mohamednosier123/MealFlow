@@ -67,6 +67,7 @@ import com.app.mealflow.core.ui.QuantityStepper
 import com.app.mealflow.core.ui.ScreenScaffold
 import com.app.mealflow.core.ui.SectionCard
 import com.app.mealflow.core.ui.SectionTitle
+import com.app.mealflow.core.ui.SoftPill
 import com.app.mealflow.core.ui.SoftProgress
 import com.app.mealflow.core.ui.Spacing
 import com.app.mealflow.core.ui.Stat
@@ -486,22 +487,35 @@ fun OfficeRequestDetailScreen(container: AppContainer, requestId: String, onBack
                     r.rejectReason?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     r.alternative?.let { Text(t("Suggested alternative: ", "بديل مقترح: ") + it, style = MaterialTheme.typography.bodyMedium) }
                 }
-                val open = r.quotations.lastOrNull { it.status == "PROPOSED" }
-                if (r.status == "PRICE_PROPOSED" && open != null) {
+                // Every live price stands in front of the person at once, each with its own substitute item, so they
+                // compare and pick instead of only ever seeing the newest one.
+                val live = r.quotations.filter { it.status == "PROPOSED" }
+                if (r.status == "PRICE_PROPOSED" && live.isNotEmpty()) {
                     HeroCard {
-                        Text(t("Price proposed", "السعر المقترح"), style = MaterialTheme.typography.labelLarge)
-                        Text(priceLabel(open.total), style = MaterialTheme.typography.displaySmall)
-                        open.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                        Text(t("You are not charged until you approve this exact price.", "مش هتتحاسب إلا بعد ما توافق على السعر ده بالظبط."), style = MaterialTheme.typography.bodySmall)
-                        Button(onClick = { actions.run(onSuccess = vm::load) { container.office.approvePrice(r.id, open.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Approve price", "الموافقة على السعر")) }
-                        OutlinedButton(onClick = { declining = true }, modifier = Modifier.fillMaxWidth()) { Text(t("Decline price", "رفض السعر")) }
+                        Text(if (live.size > 1) t("${live.size} prices to choose from", "${live.size} عروض تختار منهم") else t("Price proposed", "السعر المقترح"),
+                            style = MaterialTheme.typography.labelLarge)
+                        Text(t("You are not charged until you approve one exact price.", "مش هتتحاسب إلا بعد ما توافق على سعر واحد بالظبط."), style = MaterialTheme.typography.bodySmall)
+                        live.forEach { q ->
+                            SectionCard {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(priceLabel(q.total), style = MaterialTheme.typography.headlineSmall)
+                                    q.alternative?.takeIf { it.isNotBlank() }?.let { SoftPill(t("Instead of the item", "بدل الصنف"), MaterialTheme.colorScheme.primary) }
+                                }
+                                q.alternative?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                                q.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                Button(onClick = { actions.run(onSuccess = vm::load) { container.office.approvePrice(r.id, q.id) } }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(t("Approve this price", "وافق على السعر ده"))
+                                }
+                            }
+                        }
+                        OutlinedButton(onClick = { declining = true }, modifier = Modifier.fillMaxWidth()) { Text(t("Decline the prices", "رفض العروض")) }
                     }
                 } else if (r.approvedTotal != null) {
                     SectionCard { LabeledRow(t("Approved price", "السعر الموافق عليه"), egp(r.approvedTotal), emphasized = true) }
                 }
                 if (r.quotations.isNotEmpty()) {
                     SectionTitle(t("Price history", "تاريخ الأسعار"))
-                    SectionCard { r.quotations.forEach { q -> LabeledRow("#${q.version} · " + q.status, egp(q.total)) } }
+                    SectionCard { r.quotations.forEach { q -> LabeledRow("#${q.version} · " + quotationStatusLabel(q.status) + (q.alternative?.takeIf { it.isNotBlank() }?.let { " · " + it } ?: ""), egp(q.total)) } }
                 }
                 OfficeTimeline(r.events.map { it.to to it.at })
                 if (r.status == "READY") Button(onClick = { actions.run(onSuccess = vm::load) { container.office.receiveRequest(r.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("I received it", "استلمت المنتج")) }
