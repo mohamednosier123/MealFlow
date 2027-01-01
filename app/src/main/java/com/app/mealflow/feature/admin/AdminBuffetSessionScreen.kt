@@ -70,8 +70,6 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
     var selectedStock by rememberSaveable(sessionId) { mutableStateOf("") }
     var perPerson by rememberSaveable(sessionId) { mutableStateOf("1") }
     var delivery by remember(sessionId) { mutableStateOf(false) }
-    // The order whose attendance is being recorded: a number at the counter, no camera and no code to scan.
-    var attending by remember(sessionId) { mutableStateOf<com.app.mealflow.core.network.BuffetReservationDto?>(null) }
     // Who booked, and how much of the capacity is taken: the two things the person at the door needs.
     val bookingsVm = rememberLoader("buffet-bookings-$sessionId") { container.buffets.reservations(sessionId) }
 
@@ -161,17 +159,6 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
                                         Text(t("Collect the cash ", "حصّل الكاش ") + egp(r.employeePays.toString()))
                                     }
                                 }
-                                // Who came: the operator marks the person in with how many of them turned up. It is a record,
-                                // not a re-price - the order keeps the price it was booked at.
-                                if (r.attendedCount != null) {
-                                    Text(
-                                        t("Attended ", "حضر ") + com.app.mealflow.core.ui.latin(r.attendedCount) + " / " + com.app.mealflow.core.ui.latin(r.headCount) +
-                                            (r.attendedAt?.let { " · " + formatInstant(it) } ?: ""),
-                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
-                                    )
-                                } else {
-                                    TextButton(onClick = { attending = r }) { Text(t("Mark attended", "حضر")) }
-                                }
                             }
                         }
                     }
@@ -244,34 +231,4 @@ fun AdminBuffetSessionScreen(container: AppContainer, sessionId: String, onBack:
         }
     }
     if (delivery) com.app.mealflow.feature.buffet.BuffetDeliveryDialog(sessionId, session?.name.orEmpty(), container, onDismiss = { delivery = false })
-
-    attending?.let { order ->
-        var came by rememberSaveable(order.id) { mutableStateOf(order.headCount.toString()) }
-        val number = came.toIntOrNull()
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { attending = null },
-            title = { Text(t("Who came?", "مين اللي حضر؟")) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        t("The order is for ", "الطلب محجوز لـ ") + com.app.mealflow.core.ui.latin(order.headCount) + t(" people.", " أفراد."),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    com.app.mealflow.core.ui.FormField(
-                        came, { came = it.filter(Char::isDigit).take(3) },
-                        t("How many came", "عدد اللي حضروا"),
-                        keyboard = androidx.compose.ui.text.input.KeyboardType.Number,
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = number != null && number in 0..order.headCount, onClick = {
-                    actions.run(onSuccess = { attending = null; bookingsVm.load() }) {
-                        container.buffets.attend(sessionId, order.id, number)
-                    }
-                }) { Text(t("Save", "حفظ")) }
-            },
-            dismissButton = { TextButton(onClick = { attending = null }) { Text(t("Cancel", "إلغاء")) } },
-        )
-    }
 }
