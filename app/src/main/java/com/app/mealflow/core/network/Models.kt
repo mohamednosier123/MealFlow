@@ -187,6 +187,11 @@ data class OrderDto(
     /** The server's own answer. Null means "work it out from the cutoff". */
     val canCancel: Boolean? = null,
     val canEdit: Boolean? = null,
+    /**
+     * The kitchen has started, so cancelling is a question now: PENDING while the restaurant has not answered, APPROVED
+     * when it called the order off, REJECTED when it refused. Null means no question was asked.
+     */
+    val cancelRequestStatus: String? = null,
     /** Where the person asked for it: the office, the room, a word for the driver. The server sends it with the order. */
     val deliveryLabel: String? = null,
     /**

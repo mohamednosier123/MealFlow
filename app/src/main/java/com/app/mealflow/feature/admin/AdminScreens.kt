@@ -841,6 +841,23 @@ fun AdminOrdersScreen(container: AppContainer, onBack: () -> Unit) {
                             o.lines.forEach { LabeledRow("${it.quantity} x ${it.name}", it.total.label()) }
                             o.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) }
                             LabeledRow(stringResource(R.string.you_pay), o.employeePays.label(), emphasized = true)
+                            // The employee asked to cancel after the kitchen started: the restaurant alone answers, and
+                            // the order keeps cooking until it does.
+                            if (o.cancelRequestStatus == "PENDING") {
+                                Text(
+                                    t("The employee asked to cancel this order. Accepting cancels it and returns the money; refusing lets it go on.",
+                                      "الموظف طلب إلغاء الطلب. لو قبلت يتلغي والفلوس ترجع، ولو رفضت الطلب يكمل."),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Button(onClick = { actions.run(onSuccess = vm::load) { container.orders.decideCancelRequest(o.id, true) } }) {
+                                        Text(t("Accept the cancellation", "موافق على الإلغاء"))
+                                    }
+                                    OutlinedButton(onClick = { actions.run(onSuccess = vm::load) { container.orders.decideCancelRequest(o.id, false) } }) {
+                                        Text(t("Keep the order", "رفض الإلغاء"))
+                                    }
+                                }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 nextActions(o.status).forEach { (action, label) ->
                                     Button(onClick = { actions.run(onSuccess = vm::load) { container.orders.action(o.id, action) } }) { Text(stringResource(label)) }

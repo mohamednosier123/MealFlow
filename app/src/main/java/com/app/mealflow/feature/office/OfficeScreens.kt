@@ -101,6 +101,8 @@ fun OfficeHomeScreen(container: AppContainer, session: Session, onNavigate: (Str
                         OfficeTile(Icons.Default.CardGiftcard, t("Gifts and occasions", "الهدايا والمناسبات"), t("Ramadan, Eid, Sham El-Nessim: one campaign, one supplier, and who received theirs", "رمضان والعيد وشم النسيم: حملة واحدة ومورد واحد ومين استلم")) { onNavigate("gifts") }
                     }
                     OfficeTile(Icons.Default.AccountBalanceWallet, t("My account", "حسابي"), t("What I owe, my statements and payments", "اللي عليا وكشوف الحساب والمدفوعات")) { onNavigate("office/account") }
+                    // the office boy's money is a different debt from the company tab, so it gets its own way in
+                    OfficeTile(Icons.Default.AccountBalanceWallet, t("Your account with the office boy", "حسابك مع الأوفيس بوي"), t("What you took from the pantry list and what you asked him to buy", "اللي خدته من القايمة واللي طلبته منه")) { onNavigate("office/credit") }
                     // the numbers an owner asks for first: what the pantry cost and where it went
                     OfficeTile(Icons.Default.Settings, t("Maintenance", "الصيانة"), t("Report a fault with a photo, follow the vendor, the price and the visit", "بلّغ عن عطل بصورة وتابع المورد والسعر والزيارة")) { onNavigate("office/maintenance") }
                     if (session.isCompanyAdmin || "FINANCE_ADMIN" in session.roles) {

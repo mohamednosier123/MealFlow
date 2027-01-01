@@ -170,6 +170,28 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                         }
                     }
                 }
+                // Once the kitchen has started, cancelling is no longer the person's own: he asks, and the restaurant
+                // answers. The order carries on until it does, so the screen says which of the three it is.
+                if (order.status == "PREPARING" || order.status == "READY") {
+                    item {
+                        val pending = order.cancelRequestStatus == "PENDING"
+                        SectionCard {
+                            Text(
+                                when {
+                                    pending -> t("You asked the restaurant to cancel this order. It has not answered yet.", "طلبت من المطعم يلغي الطلب. لسه مردش.")
+                                    order.cancelRequestStatus == "REJECTED" -> t("The restaurant refused the cancellation, so the order is going ahead.", "المطعم رفض الإلغاء، فالطلب ماشي عادي.")
+                                    else -> t("The kitchen has started preparing, so cancelling is the restaurant's decision now. You can ask it.", "المطبخ بدأ يحضّر، فالإلغاء قرار المطعم دلوقتي. تقدر تطلب منه.")
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (!pending) OutlinedButton(
+                                onClick = { actions.run(onSuccess = { vm.load() }) { container.orders.cancel(order.id) } },
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            ) { Text(t("Ask to cancel", "طلب إلغاء")) }
+                        }
+                    }
+                }
                 // Cancelling stays open until the cutoff (pickup minus preparation) even if the kitchen started
                 // early, and the person is told the exact moment rather than finding a dead button.
                 if (OrderTiming.isOpen(order)) {

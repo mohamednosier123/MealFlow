@@ -243,6 +243,7 @@ private fun MainShell(container: AppContainer, session: Session) {
                 com.app.mealflow.feature.office.OfficeRequestDetailScreen(container, it.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })
             }
             composable(Routes.OfficeAccount) { com.app.mealflow.feature.office.OfficeAccountScreen(container, onBack = { nav.popBackStack() }) }
+            composable(Routes.OfficeCredit) { com.app.mealflow.feature.office.OfficeCreditScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.OfficeProvider) { com.app.mealflow.feature.office.OfficeProviderScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.OfficeAdmin) { com.app.mealflow.feature.office.OfficeAdminScreen(container, onBack = { nav.popBackStack() }) }
             composable(Routes.OfficeReport) { com.app.mealflow.feature.office.OfficeReportScreen(container, onBack = { nav.popBackStack() }) }

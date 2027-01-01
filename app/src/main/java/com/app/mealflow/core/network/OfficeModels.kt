@@ -69,7 +69,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class OfficeReviewRequest(val expectedMinutes: Int? = null)
 @Serializable data class OfficeCreditDto(
     val id: String, val employeeId: String = "", val employeeName: String = "", val providerEmployeeId: String = "", val providerName: String = "",
-    val orderId: String = "", val amount: Double = 0.0, val dueDate: String? = null, val status: String = "DUE", val paidAt: String? = null, val overdue: Boolean = false,
+    val orderId: String = "", val requestId: String? = null, val source: String = "ORDER", val title: String? = null,
+    val amount: Double = 0.0, val dueDate: String? = null, val status: String = "DUE", val paidAt: String? = null, val overdue: Boolean = false,
 )
 @Serializable data class OfficeMyCreditDto(val outstanding: Double = 0.0, val nextDueDate: String? = null, val rows: List<OfficeCreditDto> = emptyList())
 @Serializable data class OfficeImportFileRequest(val filename: String, val contentBase64: String)
@@ -84,7 +85,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class OfficeReportLowStockDto(val productId: String = "", val product: String = "", val stockQty: Int = 0, val minStock: Int = 0)
 @Serializable data class OfficeReportBalanceDto(val employeeId: String = "", val fullName: String = "", val balance: Double = 0.0)
 @Serializable data class OfficeReportCollectionDto(val day: String = "", val collected: Double = 0.0, val payments: Int = 0)
-@Serializable data class OfficeReportProviderDto(val employeeId: String = "", val fullName: String = "", val completed: Int = 0, val cancelled: Int = 0, val rejected: Int = 0, val sales: Double = 0.0, val avgPrepMinutes: Double? = null, val avgDeliveryMinutes: Double? = null)
+@Serializable data class OfficeReportProviderDto(val employeeId: String = "", val fullName: String = "", val completed: Int = 0, val cancelled: Int = 0, val rejected: Int = 0,
+    /** The things the company gives away that he handed to employees, and what employees took on the company's tab. */
+    val companyFreeItems: Int = 0, val companyDeferred: Double = 0.0, val avgPrepMinutes: Double? = null, val avgDeliveryMinutes: Double? = null)
 @Serializable data class OfficeReportRequestsDto(val total: Int = 0, val delivered: Int = 0, val rejectedOrUnavailable: Int = 0, val cancelled: Int = 0, val open: Int = 0, val fulfilmentRate: Double? = null)
 @Serializable data class OfficeReportDto(
     val from: String = "", val to: String = "",

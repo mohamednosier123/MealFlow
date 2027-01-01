@@ -212,7 +212,11 @@ private fun ProviderCreditTab(container: AppContainer) {
                     LabeledRow(t("Amount", "المبلغ"), egp(c.amount), emphasized = true)
                     // the server sends the date as an ISO day; the screen says it the way every other screen does
                     c.dueDate?.let { LabeledRow(t("Due date", "تاريخ الاستحقاق"), com.app.mealflow.core.ui.formatDay(java.time.LocalDate.parse(it.take(10)))) }
-                    if (c.status == "DUE") ActionButton(t("Payment received", "استلمت المبلغ")) { actions.run(onSuccess = vm::load) { container.office.markCreditPaid(c.id) } }
+                    // Confirming the money is a one-time act: once it is recorded the button is still there, shut, so
+                    // the screen says the money came in instead of offering to record it again.
+                    ActionButton(t("Payment received", "استلمت المبلغ"), enabled = c.status == "DUE") {
+                        if (c.status == "DUE") actions.run(onSuccess = vm::load) { container.office.markCreditPaid(c.id) }
+                    }
                 }
             }
             // free items the company covers: what he paid is owed back to him, not lost
@@ -243,8 +247,8 @@ private fun ProviderCreditTab(container: AppContainer) {
 }
 
 @Composable
-private fun ActionButton(label: String, primary: Boolean = true, onClick: () -> Unit) {
-    if (primary) Button(onClick = onClick) { Text(label) } else OutlinedButton(onClick = onClick) { Text(label) }
+private fun ActionButton(label: String, primary: Boolean = true, enabled: Boolean = true, onClick: () -> Unit) {
+    if (primary) Button(onClick = onClick, enabled = enabled) { Text(label) } else OutlinedButton(onClick = onClick, enabled = enabled) { Text(label) }
 }
 
 @Composable

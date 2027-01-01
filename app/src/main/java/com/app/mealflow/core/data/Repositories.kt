@@ -136,6 +136,9 @@ class OrderRepository(private val api: ApiService) {
     suspend fun share(id: String) = api.shareOrder(id)
     suspend fun all(status: String?) = api.allOrders(status, 0, 50)
     suspend fun action(id: String, action: String) = api.orderAction(id, action)
+
+    /** The kitchen's answer to an employee's cancel request: accept cancels the order, reject lets it run. */
+    suspend fun decideCancelRequest(id: String, accept: Boolean) = api.decideCancelRequest(id, if (accept) "accept" else "reject")
 }
 
 class AdminRepository(private val api: ApiService) {

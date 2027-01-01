@@ -33,6 +33,7 @@ object Routes {
     const val OfficeRequest = "office/request/{id}"
     fun officeRequest(id: String) = "office/request/$id"
     const val OfficeAccount = "office/account"
+    const val OfficeCredit = "office/credit"
     const val OfficeProvider = "office/provider"
     const val OfficeAdmin = "office/admin"
     const val OfficeReport = "office/admin/report"

@@ -70,14 +70,15 @@ fun OfficeReportScreen(container: AppContainer, onBack: () -> Unit) {
                     items(report.topProducts) { row -> SectionCard { LabeledRow(row.product + " · " + row.quantity, egp(row.sales)) } }
                 }
                 if (report.providers.isNotEmpty()) {
-                    item { SectionTitle(t("What each office boy sold", "مبيعات كل مسؤول")) }
+                    // What the company pays for, not what the office boy earns: the things it gives away that he handed
+                    // over, and what employees took on the company's tab. His own trading and his cash are his business.
+                    item { SectionTitle(t("What the company pays through the office boy", "اللي الشركة بتدفعه عن طريق الأوفيس بوي")) }
                     items(report.providers) { p ->
                         SectionCard {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(p.fullName, style = MaterialTheme.typography.titleSmall)
-                                Text(egp(p.sales), style = MaterialTheme.typography.titleSmall)
-                            }
-                            LabeledRow(t("Completed", "مكتمل"), p.completed.toString())
+                            Text(p.fullName, style = MaterialTheme.typography.titleSmall)
+                            LabeledRow(t("Company items handed over", "حاجات الشركة اللي اتسلمت"), p.companyFreeItems.toString())
+                            LabeledRow(t("On the company's tab", "آجل على الشركة"), egp(p.companyDeferred), emphasized = true)
+                            LabeledRow(t("Orders completed", "طلبات مكتملة"), p.completed.toString())
                             p.avgPrepMinutes?.let { LabeledRow(t("Average prep", "متوسط التجهيز"), "%.0f".format(it) + " " + t("min", "دقيقة")) }
                         }
                     }
@@ -102,7 +103,7 @@ fun OfficeReportScreen(container: AppContainer, onBack: () -> Unit) {
                                 report.lowStock.forEach { append("low_stock,\"${it.product}\",,${it.stockQty},${it.minStock}\n") }
                                 report.outstandingBalances.forEach { append("owed,\"${it.fullName}\",,,${it.balance}\n") }
                                 report.collections.forEach { append("collected,${it.day},,${it.payments},${it.collected}\n") }
-                                report.providers.forEach { append("provider,\"${it.fullName}\",,${it.completed},${it.sales}\n") }
+                                report.providers.forEach { append("provider,\"${it.fullName}\",company_items,${it.companyFreeItems},${it.companyDeferred}\n") }
                             }
                             val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                                 type = "text/csv"
