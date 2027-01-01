@@ -65,6 +65,14 @@ interface ApiService {
     @POST("api/v1/settlements/vendors/{id}/pay") suspend fun payVendorSettlement(@Path("id") id: String, @Body request: VendorSettlementPayRequest): VendorSettlementDto
     @POST("api/v1/settlements/vendors/{id}/void") suspend fun voidVendorSettlement(@Path("id") id: String, @Body request: VendorSettlementVoidRequest): VendorSettlementDto
 
+    // Office stock bought from a registered supplier: the coordinator records it, or the supplier says what he delivered.
+    @POST("api/v1/supplies/purchases") suspend fun recordSuppliesPurchase(@Body request: SuppliesPurchaseRequest): SuppliesPurchaseDto
+    @GET("api/v1/supplies/purchases") suspend fun suppliesPurchases(@Query("vendorId") vendorId: String? = null): List<SuppliesPurchaseDto>
+    @POST("api/v1/supplies/purchases/mine") suspend fun recordMySuppliesPurchase(@Body request: SuppliesPurchaseRequest): SuppliesPurchaseDto
+    @GET("api/v1/supplies/purchases/mine") suspend fun mySuppliesPurchases(): List<SuppliesPurchaseDto>
+    /** What happened to the money on one order, a refund and its reference included. */
+    @GET("api/v1/payments/orders/{orderId}/payments") suspend fun orderPayments(@Path("orderId") orderId: String): List<PaymentIntentDto>
+
     @POST("api/v1/orders/quote") suspend fun quote(@Body request: PlaceOrderRequest): OrderQuoteDto
     @POST("api/v1/orders") suspend fun placeOrder(@Body request: PlaceOrderRequest, @Header("Idempotency-Key") key: String): OrderDto
     @GET("api/v1/orders/mine") suspend fun myOrders(@Query("page") page: Int, @Query("size") size: Int): List<OrderDto>

@@ -737,7 +737,9 @@ data class UnifiedReportDto(
 @Serializable data class CreatePaymentRequest(val provider: String,val amount: Double,val idempotencyKey: String,val orderId: String)
 @Serializable data class PaymentIntentDto(
     val id: String,val provider: String,val providerReference: String? = null,val amount: Double,val currency: String,
-    val status: String,val checkoutUrl: String? = null,val failureReason: String? = null,val createdAt: String,val settledAt: String? = null
+    val status: String,val checkoutUrl: String? = null,val failureReason: String? = null,val createdAt: String,val settledAt: String? = null,
+    /** The payment provider's own reference for a refund; null when the provider gave none. */
+    val refundReference: String? = null,val refundedAt: String? = null
 )
 @Serializable data class PaymentBalanceDto(val orderId: String,val employeeContribution: Double,val reservedOrPaid: Double,val remaining: Double)
 
@@ -746,6 +748,13 @@ data class UnifiedReportDto(
     val amount: Double,val status: String,val createdAt: String
 )
 @Serializable data class ConfirmSettlementRequest(val settlementReference: String)
+
+/** One purchase of office stock from a registered supplier. The supplier is left out when the supplier himself records it. */
+@Serializable data class SuppliesPurchaseRequest(val vendorId: String? = null, val purchasedOn: String? = null, val amount: String,
+    val item: String? = null, val note: String? = null, val idempotencyKey: String? = null)
+@Serializable data class SuppliesPurchaseDto(val id: String, val vendorId: String, val vendorName: String, val purchasedOn: String,
+    val amount: Double, val item: String? = null, val note: String? = null, val settled: Boolean = false,
+    val recordedBySupplier: Boolean = false, val createdAt: String)
 
 @Serializable data class AuditEventDto(
     val id: String,val actorId: String? = null,val action: String,val resourceType: String,

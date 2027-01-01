@@ -370,6 +370,8 @@ class PaymentRepository(private val api: ApiService) {
     suspend fun cancelPending(orderId: String) = api.cancelPendingPayment(orderId)
     suspend fun pending() = api.pendingPayments()
     suspend fun confirm(id: String,reference: String) = api.confirmSettlement(id,ConfirmSettlementRequest(reference))
+    /** The payments on one order, newest first: what was charged and what came back. */
+    suspend fun orderPayments(orderId: String) = api.orderPayments(orderId)
 
     // vendor settlements: the server computes every amount from delivered orders
     // One kind at a time: meals, office supplies, repairs, gifts or catering are five different settlements.

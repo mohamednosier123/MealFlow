@@ -49,6 +49,7 @@ import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.StatusChip
 import com.app.mealflow.core.ui.formatInstant
 import com.app.mealflow.core.ui.label
+import com.app.mealflow.core.ui.egp
 import com.app.mealflow.core.ui.rememberActions
 import com.app.mealflow.core.ui.rememberLoader
 import com.app.mealflow.core.ui.toastOf
@@ -61,6 +62,13 @@ private val STEPS = listOf("SUBMITTED", "ACCEPTED", "PREPARING", "READY", "DELIV
 fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Unit, onOpenGroup: (String) -> Unit) {
     val vm = rememberLoader("order-$orderId") { container.orders.order(orderId) }
     val paymentBalanceVm = rememberLoader("payment-balance-$orderId") { container.payments.balance(orderId) }
+    // What happened to the money on this order: a refund carries the provider's own reference, or says it has none.
+    val paymentsVm = rememberLoader("order-payments-$orderId") { container.payments.orderPayments(orderId) }
+    val paymentsState by paymentsVm.state.collectAsStateWithLifecycle()
+    val refundedPayment = when (val st = paymentsState) {
+        is UiState.Success -> st.data.firstOrNull { it.status.equals("REFUNDED", true) }
+        else -> null
+    }
     LaunchedEffect(orderId) { while (true) { delay(15_000); vm.load(); paymentBalanceVm.load() } }   // live tracking
     val actions = rememberActions()
     val toast = toastOf()
@@ -81,6 +89,17 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                         // nobody will ever pay, so it is not shown at all and the status chip carries the truth.
                         if (order.status !in listOf("CANCELLED", "REJECTED")) {
                             Row(Modifier.padding(top = 8.dp)) { StatusChip(paymentLabel(order.paymentStatus), MaterialTheme.colorScheme.tertiary) }
+                        }
+                    }
+                }
+                refundedPayment?.let { refunded ->
+                    item {
+                        SectionCard {
+                            Text(t("The money was refunded", "الفلوس اتردّت"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            LabeledRow(t("Refund", "الاسترداد"), egp(refunded.amount.toString()))
+                            // A refund the provider left without a reference is said in words: an empty line reads as a bug.
+                            LabeledRow(t("Refund reference", "مرجع الاسترداد"),
+                                refunded.refundReference?.takeIf { it.isNotBlank() } ?: t("No reference", "من غير مرجع"))
                         }
                     }
                 }

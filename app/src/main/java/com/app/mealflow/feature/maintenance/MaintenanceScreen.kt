@@ -48,6 +48,7 @@ import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.StatusChip
 import com.app.mealflow.core.ui.bidi
 import com.app.mealflow.core.ui.defaultDateTime
+import com.app.mealflow.feature.supplies.SuppliesPurchaseDialog
 import com.app.mealflow.core.ui.displayName
 import com.app.mealflow.feature.office.egp
 import com.app.mealflow.core.ui.extra
@@ -92,8 +93,12 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
     var declining by remember { mutableStateOf<MaintenanceRequestDto?>(null) }
     var completing by remember { mutableStateOf<MaintenanceRequestDto?>(null) }
     var rejecting by remember { mutableStateOf<MaintenanceRequestDto?>(null) }
+    // Office stock bought from a registered supplier is the coordinator's other job: two facts and it is a bill the
+    // supplies settlement can pay.
+    var buyingSupplies by remember { mutableStateOf(false) }
 
     ScreenScaffold(title = t("Maintenance", "الصيانة"), onBack = onBack, actions = {
+        if (canAssign) TextButton(onClick = { buyingSupplies = true }) { Text(t("Record a purchase", "سجّل شراء مستلزمات")) }
         TextButton(onClick = { creating = true }) { Text(t("New request", "طلب جديد")) }
     }) { padding ->
         StateContent(vm, Modifier.padding(padding)) { list ->
@@ -312,6 +317,8 @@ fun MaintenanceScreen(container: AppContainer, onBack: () -> Unit) {
             dismissButton = { TextButton(enabled = !save.saving, onClick = { rejecting = null }) { Text(t("Cancel", "إلغاء")) } },
         )
     }
+
+    if (buyingSupplies) SuppliesPurchaseDialog(container, onDismiss = { buyingSupplies = false }, onSaved = { vm.load() })
 }
 
 /** The coordinator's step: a registered vendor from the list, and the day the vendor comes. */

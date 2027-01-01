@@ -728,9 +728,6 @@ fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
                             "حملة الهدايا بتتسجل وقت اعتماد سعرها، وبتظهر هنا بنوعها."))
                         "CATERING" -> Text(t("A catered event is billed when the food is received, and it appears here with its kind.",
                             "المناسبة بتتسجل وقت استلام الأكل، وبتظهر هنا بنوعها."))
-                        // Nothing records a purchase from a registered supplier of office stock yet.
-                        "SUPPLIES" -> Text(t("Nothing is recorded yet as bought from a supplier of office stock, so there is nothing to settle here.",
-                            "مفيش مشتريات مسجّلة من مورد مستلزمات لسه، فمفيش حاجة تتسوّى هنا."))
                         else -> {
                             InlineState(vendors) { list ->
                                 val fits = list.filter { vendorFitsKind(it.type, kind) }

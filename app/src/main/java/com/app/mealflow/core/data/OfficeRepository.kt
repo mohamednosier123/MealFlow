@@ -143,4 +143,11 @@ class OfficeRepository(private val api: ApiService) {
     suspend fun confirmSubscriptionDelivery(id: String, quantity: Int, photoUrl: String?, note: String?) =
         api.confirmSubscriptionDelivery(id, OfficeSubscriptionConfirmRequest(quantity, photoUrl?.ifBlank { null }, note?.ifBlank { null }))
     suspend fun skipSubscriptionDelivery(id: String, reason: String?) = api.skipSubscriptionDelivery(id, OfficeReasonRequest(reason?.ifBlank { null }))
+    // ---- office stock bought from a registered supplier, settled in the supplies settlement
+    suspend fun recordSuppliesPurchase(vendorId: String, amount: String, item: String?) =
+        api.recordSuppliesPurchase(SuppliesPurchaseRequest(vendorId = vendorId, amount = amount, item = item?.ifBlank { null }))
+    suspend fun recordMySuppliesPurchase(amount: String, item: String?) =
+        api.recordMySuppliesPurchase(SuppliesPurchaseRequest(amount = amount, item = item?.ifBlank { null }))
+    suspend fun suppliesPurchases(vendorId: String? = null) = api.suppliesPurchases(vendorId)
+    suspend fun mySuppliesPurchases() = api.mySuppliesPurchases()
 }

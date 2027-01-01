@@ -49,6 +49,7 @@ import com.app.mealflow.feature.orders.statusLabel
 import com.app.mealflow.core.network.OrderDto
 import com.app.mealflow.core.ui.formatInstant
 import com.app.mealflow.core.ui.t
+import com.app.mealflow.feature.supplies.SupplierSuppliesCard
 
 @Composable
 fun HomeScreen(
@@ -87,6 +88,8 @@ fun HomeScreen(
                     }
                 } else {
                     item { Text(stringResource(R.string.home_greeting, data.me.fullName), style = MaterialTheme.typography.headlineSmall) }
+                    // A supplier of office stock records what he delivered from here: his bills, and one button to add one.
+                    if (session.isVendorManager) item { SupplierSuppliesCard(container) }
                     // The office boy opens this app to do the office job: that door comes before anything else.
                     if (session.isOfficeProvider) {
                         item { Button(onClick = onOpenOffice, modifier = Modifier.fillMaxWidth().height(Dimens.minTouch + Spacing.xxs)) { Text(t("Office requests", "طلبات المكتب"), style = MaterialTheme.typography.titleMedium) } }
