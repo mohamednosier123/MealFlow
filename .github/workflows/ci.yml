@@ -40,7 +40,16 @@ jobs:
           path: /tmp/shots/*.png
           if-no-files-found: warn
       - name: Unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.app.mealflow.core.*"
+        shell: bash
+        run: |
+          set +e
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.app.mealflow.core.*" 2>&1 | tee test.log
+          code=${PIPESTATUS[0]}
+          if [ $code -ne 0 ]; then
+            summary=$(grep -E "^e: |error:|FAILED|What went wrong|Execution failed|Unresolved reference" -A1 test.log | head -40 | cut -c1-320 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Unit tests failed::${summary}"
+          fi
+          exit $code
       - name: Build and test
         shell: bash
         run: |
