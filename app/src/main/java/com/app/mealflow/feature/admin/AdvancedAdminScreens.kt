@@ -902,6 +902,10 @@ private fun paymentMethodLabel(provider: String): String = when (provider.upperc
 @androidx.compose.runtime.Composable
 private fun paymentStatusLabel(status: String): String = when (status.uppercase()) {
     "PENDING_CASH_CONFIRMATION" -> t("cash waiting for confirmation", "كاش مستني تأكيد")
+    // The order was called off after the cash was collected: the money has to go back, so the line says that and not
+    // "waiting" on a confirmation that will never come.
+    "REFUND_PENDING" -> t("cash to give back", "كاش مطلوب رجوعه")
+    "PENDING_PAYROLL_EXPORT" -> t("salary deduction waiting for export", "خصم مرتب مستني التصدير")
     "PENDING" -> t("waiting", "مستني")
     "CONFIRMED" -> t("confirmed", "متأكد")
     "SETTLED" -> t("settled", "اتسوّى")
