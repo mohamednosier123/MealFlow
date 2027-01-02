@@ -30,7 +30,7 @@ fun <T> StateContentInline(vm: com.app.mealflow.core.ui.LoadViewModel<T>, conten
             Text(st.error.userMessage(androidx.compose.ui.platform.LocalContext.current), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
             TextButton(onClick = vm::load) { Text(t("Retry", "إعادة المحاولة")) }
         }
-        is com.app.mealflow.core.ui.UiState.Success -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { content(st.data) }
+        is com.app.mealflow.core.ui.UiState.Success<*> -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { content(st.data) }
     }
 }
 
