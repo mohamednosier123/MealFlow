@@ -372,6 +372,9 @@ class PaymentRepository(private val api: ApiService) {
     suspend fun balance(orderId: String) = api.paymentBalance(orderId)
     suspend fun cancelPending(orderId: String) = api.cancelPendingPayment(orderId)
     suspend fun pending() = api.pendingPayments()
+    /** The office boy's own short list: cash he still has to collect, and cash he already has in his hand. */
+    suspend fun cashQueue() = api.cashQueue()
+    suspend fun cashCollected(id: String) = api.cashCollected(id)
     suspend fun confirm(id: String,reference: String) = api.confirmSettlement(id,ConfirmSettlementRequest(reference))
     /** The payments on one order, newest first: what was charged and what came back. */
     suspend fun orderPayments(orderId: String) = api.orderPayments(orderId)

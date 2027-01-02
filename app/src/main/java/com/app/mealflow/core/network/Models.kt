@@ -750,7 +750,16 @@ data class UnifiedReportDto(
 
 @Serializable data class PendingPaymentDto(
     val id: String,val provider: String,val orderId: String,val employeeName: String,val employeeEmail: String,
-    val amount: Double,val status: String,val createdAt: String
+    val amount: Double,val status: String,val createdAt: String,
+    // A cancelled order where the office boy already took the cash owes a refund; one cancelled before he took it owes
+    // nothing. The flag is what tells the finance person which of the two he is reading.
+    val cashCollected: Boolean = false
+)
+
+/** One cash payment the office boy still has to collect, or has collected and may have to give back. */
+@Serializable data class CashToCollectDto(
+    val id: String,val orderId: String,val employeeName: String,val amount: Double,val status: String,
+    val createdAt: String,val cashCollectedAt: String? = null
 )
 @Serializable data class ConfirmSettlementRequest(val settlementReference: String)
 

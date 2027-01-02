@@ -611,12 +611,24 @@ fun AdminPaymentsScreen(container: AppContainer,onBack:()->Unit) {
                         Text(payment.employeeEmail,style=MaterialTheme.typography.bodySmall)
                         Text(paymentMethodLabel(payment.provider) + " · " + egp(payment.amount.toString()))
                         Text(tx("Order ", "طلب ") + "${payment.orderId.take(8)} · " + paymentStatusLabel(payment.status),style=MaterialTheme.typography.bodySmall)
-                        OutlinedTextField(reference,{reference=it},label={Text(t("Settlement reference", "مرجع التسوية"))},modifier=Modifier.fillMaxWidth())
-                        Button(enabled=reference.isNotBlank(),onClick={
-                            actions.run(onSuccess={vm.load();toast(tx("Settlement posted to employee ledger", "تم ترحيل التسوية على حساب الموظف"))}) {
-                                container.payments.confirm(payment.id,reference)
+                        // Money that is not waiting for a settlement says which kind it is: a refund owed because the
+                        // cash was already in the office boy's hand, or an order called off before anybody took it.
+                        when {
+                            payment.status == "REFUND_PENDING" -> Text(
+                                t("Refund pending - the cash was collected", "مسترد معلّق (الكاش اتقبض)"),
+                                style=MaterialTheme.typography.bodyMedium, color=MaterialTheme.colorScheme.error)
+                            payment.status == "CANCELLED" -> Text(
+                                t("Cancelled before collection - nothing is owed", "ملغي قبل القبض - مفيش مبلغ مطلوب"),
+                                style=MaterialTheme.typography.bodyMedium, color=MaterialTheme.colorScheme.onSurfaceVariant)
+                            else -> {
+                                OutlinedTextField(reference,{reference=it},label={Text(t("Settlement reference", "مرجع التسوية"))},modifier=Modifier.fillMaxWidth())
+                                Button(enabled=reference.isNotBlank(),onClick={
+                                    actions.run(onSuccess={vm.load();toast(tx("Settlement posted to employee ledger", "تم ترحيل التسوية على حساب الموظف"))}) {
+                                        container.payments.confirm(payment.id,reference)
+                                    }
+                                },modifier=Modifier.fillMaxWidth()){Text(t("Confirm settlement", "تأكيد التسوية"))}
                             }
-                        },modifier=Modifier.fillMaxWidth()){Text(t("Confirm settlement", "تأكيد التسوية"))}
+                        }
                     }
                 }
             }
