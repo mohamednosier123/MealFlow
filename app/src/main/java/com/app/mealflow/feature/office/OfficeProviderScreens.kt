@@ -222,7 +222,7 @@ private fun ProviderCreditTab(container: AppContainer) {
                     Text(egp(owedToHim), style = MaterialTheme.typography.displaySmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                         Stat(t("In your hand", "اتحصّل"), egp(collected), Modifier.weight(1f), labelLines = 2)
-                        Stat(t("Given back", "اترجّع"), egp(givenBack), Modifier.weight(1f), labelLines = 2)
+                        Stat(t("Given back to employees", "رجّعت للموظفين"), egp(givenBack), Modifier.weight(1f), labelLines = 2)
                     }
                 }
             }
@@ -297,6 +297,7 @@ private fun ActionButton(label: String, primary: Boolean = true, enabled: Boolea
 
 @Composable
 private fun ProviderRequestsTab(container: AppContainer, readOnly: Boolean = false) {
+    // The other side of the same number the employee reads: what he has given back, and for what.
     var onlyOpen by rememberSaveable { mutableStateOf(true) }
     val vm = rememberLoader("pr-all") { container.office.providerRequests() }
     LaunchedEffect(Unit) { while (true) { delay(20_000); vm.load() } }
@@ -304,6 +305,7 @@ private fun ProviderRequestsTab(container: AppContainer, readOnly: Boolean = fal
     var pricing by remember { mutableStateOf<Pair<OfficeRequestDto, String>?>(null) }     // request and "quote" or "ready"
     var refusing by remember { mutableStateOf<Pair<OfficeRequestDto, String>?>(null) }    // request and "reject" or "unavailable"
     var buying by remember { mutableStateOf<OfficeRequestDto?>(null) }                     // who paid the supplier
+    var returning by remember { mutableStateOf<OfficeRequestDto?>(null) }                  // the item came back after delivery
     Column {
         Row(Modifier.padding(Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             FilterChip(selected = onlyOpen, onClick = { onlyOpen = true }, label = { Text(t("Open", "المفتوحة")) })
@@ -341,6 +343,8 @@ private fun ProviderRequestsTab(container: AppContainer, readOnly: Boolean = fal
                                 "APPROVED" -> ActionButton(t("Start buying", "بدء الشراء")) { buying = r }
                                 "PURCHASING" -> ActionButton(t("Bought - ready", "تم الشراء - جاهز")) { pricing = r to "ready" }
                                 "READY" -> ActionButton(t("Delivered", "تم التسليم")) { actions.run(onSuccess = vm::load) { container.office.requestAction(r.id, "deliver") } }
+                                // Wrong, damaged, not what was asked for: the money he took for it is the employee's again.
+                                "DELIVERED" -> ActionButton(t("Returned", "مرتجع"), false) { returning = r }
                             }
                             if (r.status in listOf("REQUESTED", "UNDER_REVIEW", "PRICE_PROPOSED")) {
                                 ActionButton(t("Not available", "غير متاح"), false) { refusing = r to "unavailable" }
@@ -386,6 +390,12 @@ private fun ProviderRequestsTab(container: AppContainer, readOnly: Boolean = fal
             },
             dismissButton = { TextButton(onClick = { buying = null }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+    returning?.let { r ->
+        ReasonDialog(t("Why did it go back?", "ليه رجع؟"), onDismiss = { returning = null }) { reason ->
+            returning = null
+            actions.run(onSuccess = vm::load) { container.office.returnRequest(r.id, reason) }
+        }
     }
     refusing?.let { (r, kind) ->
         ReasonDialog(if (kind == "reject") t("Reject this request", "رفض الطلب") else t("Mark as not available", "غير متاح"), onDismiss = { refusing = null }) { reason ->

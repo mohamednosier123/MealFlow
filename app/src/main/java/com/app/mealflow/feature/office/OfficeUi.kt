@@ -68,6 +68,7 @@ fun statusLabel(status: String): String = when (status) {
     "PURCHASING" -> t("Being bought", "جاري الشراء")
     "READY" -> t("Ready", "جاهز")
     "UNAVAILABLE" -> t("Not available", "غير متاح")
+    "RETURNED" -> t("Returned", "مرتجع")
     else -> com.app.mealflow.core.ui.unknownCodeLabel(status)
 }
 
@@ -75,6 +76,7 @@ fun statusLabel(status: String): String = when (status) {
 fun statusColor(status: String): Color = when (status) {
     "DELIVERED" -> MaterialTheme.extra.success
     "CANCELLED", "REJECTED", "UNAVAILABLE" -> MaterialTheme.colorScheme.error
+    "RETURNED" -> MaterialTheme.extra.warning
     "PRICE_PROPOSED" -> MaterialTheme.extra.warning
     "PENDING", "REQUESTED", "UNDER_REVIEW" -> MaterialTheme.extra.info
     else -> MaterialTheme.colorScheme.primary

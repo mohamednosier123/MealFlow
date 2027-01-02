@@ -303,6 +303,9 @@ interface ApiService {
     @POST("api/v1/office/provider/requests/{id}/free") suspend fun markOfficeRequestFree(@Path("id") id: String): OfficeRequestDto
     @POST("api/v1/office/provider/orders/{id}/{action}") suspend fun providerOrderAction(@Path("id") id: String, @Path("action") action: String, @Body request: OfficeReasonRequest): OfficeOrderDto
     @GET("api/v1/office/provider/requests") suspend fun providerOfficeRequests(@Query("status") status: String? = null): List<OfficeRequestDto>
+    /** The item went back after delivery: the office boy (or an administrator) says so, with the reason. */
+    @POST("api/v1/office/provider/requests/{id}/return") suspend fun returnOfficeRequest(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeRequestDto
+    @GET("api/v1/office/provider/credit/refunded") suspend fun refundedOfficeCredit(): OfficeRefundedToEmployeesDto
     @POST("api/v1/office/provider/requests/{id}/quotation") suspend fun providerQuote(@Path("id") id: String, @Body request: OfficeQuotationRequest): OfficeRequestDto
     @POST("api/v1/office/provider/requests/{id}/unavailable") suspend fun providerUnavailable(@Path("id") id: String, @Body request: OfficeUnavailableRequest): OfficeRequestDto
     @POST("api/v1/office/provider/requests/{id}/reject") suspend fun providerRejectRequest(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeRequestDto

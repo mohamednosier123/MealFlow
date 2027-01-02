@@ -49,6 +49,8 @@ class OfficeRepository(private val api: ApiService) {
     suspend fun providerCredit() = api.providerOfficeCredit()
     suspend fun markCreditPaid(id: String) = api.markOfficeCreditPaid(id)
     suspend fun refundCredit(id: String, reason: String?) = api.refundOfficeCredit(id, com.app.mealflow.core.network.OfficeRefundCreditRequest(reason))
+    suspend fun returnRequest(id: String, reason: String) = api.returnOfficeRequest(id, OfficeReasonRequest(reason))
+    suspend fun refundedCredit() = api.refundedOfficeCredit()
     suspend fun reimbursements() = api.officeReimbursements()
     suspend fun settleReimbursement(id: String) = api.settleOfficeReimbursement(id)
     suspend fun platformFees(from: String? = null, to: String? = null) = api.officePlatformFees(from, to)

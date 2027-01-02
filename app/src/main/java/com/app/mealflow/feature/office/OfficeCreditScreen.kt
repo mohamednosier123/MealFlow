@@ -70,6 +70,10 @@ fun OfficeCreditScreen(container: AppContainer, onBack: () -> Unit) {
                                 valueColor = if (late > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                         }
+                        // Money the office boy handed back for items that went back: his debt to me, not part of what I owe.
+                        if (credit.refundedToMe > 0.0) {
+                            Text(t("Came back to you: ", "اترجّعلك: ") + egp(credit.refundedToMe), style = MaterialTheme.typography.bodySmall)
+                        }
                         credit.nextDueDate?.let { due ->
                             Text(t("Nearest due date: ", "أقرب استحقاق: ") + dayLabel(due), style = MaterialTheme.typography.bodySmall)
                         }

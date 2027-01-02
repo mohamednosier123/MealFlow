@@ -79,7 +79,9 @@ import kotlinx.serialization.Serializable
     /** The office boy took the money and the thing never happened: [refundDue] is the row he still has to answer for. */
     val refundedAt: String? = null, val refundReason: String? = null, val refundDue: Boolean = false,
 )
-@Serializable data class OfficeMyCreditDto(val outstanding: Double = 0.0, val nextDueDate: String? = null, val rows: List<OfficeCreditDto> = emptyList())
+/** The money the office boy has given back to employees: the mirror of what one employee got back. */
+@Serializable data class OfficeRefundedToEmployeesDto(val total: Double = 0.0, val count: Int = 0, val rows: List<OfficeCreditDto> = emptyList())
+@Serializable data class OfficeMyCreditDto(val outstanding: Double = 0.0, val nextDueDate: String? = null, val rows: List<OfficeCreditDto> = emptyList(), val refundedToMe: Double = 0.0)
 @Serializable data class OfficeImportFileRequest(val filename: String, val contentBase64: String)
 @Serializable data class OfficeImportProductRow(val row: Int = 0, val name: String = "", val price: Double? = null, val category: String = "", val stock: Int? = null, val free: Boolean = false, val error: String? = null)
 @Serializable data class OfficeImportProductPreview(val total: Int = 0, val ready: Int = 0, val rows: List<OfficeImportProductRow> = emptyList())
