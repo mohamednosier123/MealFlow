@@ -16,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -242,12 +243,6 @@ fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
         ).forEach { (label, amount) ->
             val value = amount?.amount?.toDoubleOrNull() ?: 0.0
             if (value != 0.0) LabeledRow(label, owedText(amount))
-            // What was already settled in cash sits right under the orders it belongs to, not in a line of its own.
-            if (label == t("Orders", "طلبات")) {
-                w.ordersPaidCash?.takeIf { (it.amount.toDoubleOrNull() ?: 0.0) != 0.0 }?.let {
-                    LabeledRow(t("Paid in cash", "دفعتها كاش"), it.label())
-                }
-            }
         }
         // A part that is negative is money the company owes back, and it lowers the total. Said in one line, because a
         // "credit" line among debts otherwise reads as a mistake.
@@ -261,8 +256,18 @@ fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        // The statement's own total, named: it is what explains a difference before anybody asks about it.
-        w.ordersLedgerTotal?.let { LabeledRow(t("Orders statement", "كشف الطلبات"), it.label()) }
+        // Figures that explain the account but are not parts of the total are kept apart and said to be so: listed among
+        // the parts, they read as numbers that fail to add up.
+        val paidCash = w.ordersPaidCash?.takeIf { (it.amount.toDoubleOrNull() ?: 0.0) != 0.0 }
+        if (paidCash != null || w.ordersLedgerTotal != null) {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Text(
+                t("For reference, not added to the total", "للعلم بس، مش داخلين في الإجمالي"),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            w.ordersLedgerTotal?.let { LabeledRow(t("Orders statement", "كشف الطلبات"), it.label()) }
+            paidCash?.let { LabeledRow(t("Paid in cash", "دفعتها كاش"), it.label()) }
+        }
         AllowanceBar(R.string.allowance_month_left, w.remainingMonthlyAllowance, w.monthlyAllowance)
         if (w.remainingDailyAllowance != null) LabeledRow(stringResource(R.string.allowance_day_left), w.remainingDailyAllowance.label())
         if (onClick != null) TextButton(onClick = onClick) { Text(stringResource(R.string.history_title)) }
