@@ -184,7 +184,13 @@ fun OfficeOrderDetailScreen(container: AppContainer, orderId: String, onBack: ()
                 }
                 OfficeTimeline(o.events.map { it.to to it.at })
                 if (o.status in listOf("READY_FOR_DELIVERY", "OUT_FOR_DELIVERY")) {
-                    Button(onClick = { actions.run(onSuccess = vm::load) { container.office.receiveOrder(o.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("I received it", "استلمت الطلب")) }
+                    // Received is also paid: an order handed over on the tab or in cash has to have the money recorded
+                    // first, or "received" says the goods left and nothing says they were paid for.
+                    // The tab and the allowance need nothing at the door; cash and the week's cash are collected first.
+                    val paid = o.paymentMethod in listOf("TAB", "ALLOWANCE") || o.collectedAt != null
+                    Button(enabled = paid, onClick = { actions.run(onSuccess = vm::load) { container.office.receiveOrder(o.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("I received it", "استلمت الطلب")) }
+                    if (!paid) Text(t("Record the payment first, then the hand-over.", "سجّل الدفع الأول، وبعدها التسليم."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (o.status in listOf("PENDING", "ACCEPTED")) {
                     OutlinedButton(onClick = { actions.run(onSuccess = vm::load) { container.office.cancelOrder(o.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Cancel order", "إلغاء الطلب")) }

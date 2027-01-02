@@ -54,7 +54,9 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
                                 Text(t("${peopleCount(r.headCount)} · ${statusLabel(r.status)}", "${peopleLabel(r.headCount)} · ${statusLabel(r.status)}"), style = MaterialTheme.typography.bodyMedium)
                                 // When to turn up, not just what was booked.
                                 Text("${formatInstant(r.startsAt)} – ${formatInstant(r.endsAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(t("Charge ${money(r.chargeAmount.toString())} EGP", "الرسوم ${money(r.chargeAmount.toString())} ج.م"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                // What this person pays, not what the whole order costs: the charge is the session's
+                                // total and the subsidy is the company's part of it.
+                                Text(t("Your share ${money(r.employeePays.toString())} EGP", "نصيبك ${money(r.employeePays.toString())} ج.م"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 // How it was paid, and when a week's cash is due: the person should not have to remember.
                                 val how = r.paymentMode?.takeIf { it.isNotBlank() }?.let { com.app.mealflow.core.ui.paymentMethodLabel(it) }
                                 if (how != null) {
