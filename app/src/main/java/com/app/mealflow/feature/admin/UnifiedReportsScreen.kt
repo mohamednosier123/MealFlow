@@ -73,6 +73,14 @@ fun UnifiedReportsScreen(container: AppContainer, onBack: () -> Unit) {
                               "المستحق رقم حالي مش مربوط بالفترة المختارة؛ الفترة فوق بتحدد المصروف بس."),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (r.totals.owedToOfficeBoy != 0.0) {
+                            LabeledRow(t("Between employees and the office boy", "بين الموظفين والأوفيس بوي"), egp(r.totals.owedToOfficeBoy.toString()))
+                            Text(
+                                t("His own money, not the company's, so it is not part of the figure above.",
+                                  "دي فلوسه هو مش فلوس الشركة، فمش داخلة في الرقم اللي فوق."),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Divider()
                         LabeledRow(t("Restaurants", "المطاعم"), egp(r.totals.restaurantsSpent.toString()))
                         LabeledRow(t("Buffet", "البوفيه"), egp(r.totals.buffetSpent.toString()))
@@ -149,5 +157,6 @@ private fun EmployeeRow(row: UnifiedReportRowDto) {
         if (row.allowanceUsed > 0.0) LabeledRow(t("Allowance used", "البدل المستخدم"), egp(row.allowanceUsed.toString()))
         Divider()
         LabeledRow(t("Currently owed", "المستحق الحالي"), owedPhrase(row.totalOwed), emphasized = true)
+        if (row.officeBoyOwed != 0.0) LabeledRow(t("Owed to the office boy", "للأوفيس بوي"), owedPhrase(row.officeBoyOwed))
     }
 }

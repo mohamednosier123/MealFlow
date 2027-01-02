@@ -715,6 +715,8 @@ data class UnifiedReportRowDto(
     val allowanceUsed: Double = 0.0,
     val totalSpent: Double = 0.0,
     val totalOwed: Double = 0.0,
+    /** The office boy's own money: between him and the employee, not inside totalOwed. */
+    val officeBoyOwed: Double = 0.0,
 )
 
 @Serializable
@@ -725,8 +727,10 @@ data class UnifiedReportTotalsDto(
     val restaurantsSpent: Double = 0.0,
     val buffetSpent: Double = 0.0,
     val officeSpent: Double = 0.0,
-    /** What the employees owe; this is the number the wallet calls outstanding. */
+    /** What the employees owe on the company's books. */
     val owedByEmployees: Double = 0.0,
+    /** What they owe the office boy himself; not the company's money. */
+    val owedToOfficeBoy: Double = 0.0,
 )
 
 @Serializable
