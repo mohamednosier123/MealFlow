@@ -766,7 +766,7 @@ fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
                             }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_preview)) }
                             preview?.let { p ->
                                 LabeledRow(settlementGrossLabel(kind), egp(p.gross.toString()) + " (" + settlementCountLabel(kind, p.orderCount) + ")")
-                                LabeledRow(t("Commission rate", "نسبة العمولة"), rateText(p.commissionRate))
+                                LabeledRow(t("Commission rate", "نسبة العمولة"), "${(p.commissionRate * 100).toInt()}%")
                                 LabeledRow(t("Commission", "العمولة"), egp(p.commission.toString()))
                                 LabeledRow(t("Cash already collected", "الكاش المقبوض"), egp(p.cashCollected.toString()))
                                 LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), egp(p.net.toString()), emphasized = true)
