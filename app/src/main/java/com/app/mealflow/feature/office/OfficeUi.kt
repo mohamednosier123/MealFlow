@@ -69,6 +69,16 @@ fun statusLabel(status: String): String = when (status) {
     "READY" -> t("Ready", "جاهز")
     "UNAVAILABLE" -> t("Not available", "غير متاح")
     "RETURNED" -> t("Returned", "مرتجع")
+    // The office subscriptions and their invoices: their own words, not the raw code on a chip.
+    "ACTIVE" -> t("Active", "نشط")
+    "PAUSED" -> t("Paused", "موقوف")
+    "ENDED" -> t("Ended", "منتهي")
+    "ISSUED" -> t("Invoiced", "اتصدرت فاتورة")
+    "PAID" -> t("Paid", "مدفوع")
+    "VOID" -> t("Void", "ملغي")
+    "PENDING" -> t("Waiting", "في الانتظار")
+    "CONFIRMED" -> t("Confirmed", "متأكد")
+    "SKIPPED" -> t("Skipped", "متخطي")
     else -> com.app.mealflow.core.ui.unknownCodeLabel(status)
 }
 
