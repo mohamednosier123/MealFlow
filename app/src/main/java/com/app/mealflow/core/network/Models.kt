@@ -869,3 +869,17 @@ data class SubsidyNoteDto(
 
 @Serializable data class VendorManagerDto(val employeeId: String, val fullName: String)
 @Serializable data class VendorManagerRequest(val employeeId: String)
+
+/** One of the office boy's own suppliers: his money, his purchases, his settlement day. */
+@Serializable data class SupplierAccountDto(
+    val id: String, val supplierName: String, val vendorId: String? = null, val cycle: String,
+    val owed: Double, val nextSettlement: String? = null, val lastPurchaseOn: String? = null, val lastPaymentOn: String? = null
+)
+@Serializable data class SupplierEntryDto(val id: String, val kind: String, val item: String? = null, val amount: Double,
+                                          val on: String, val reference: String? = null)
+@Serializable data class SupplierPurchaseRequest(val vendorId: String, val supplierName: String? = null, val item: String,
+                                                val amount: Double, val purchasedOn: String)
+@Serializable data class SupplierPaymentRequest(val vendorId: String, val supplierName: String? = null, val amount: Double,
+                                                val paidOn: String, val reference: String? = null)
+@Serializable data class SupplierTermsRequest(val vendorId: String, val supplierName: String? = null, val cycle: String,
+                                              val anchorDate: String? = null)

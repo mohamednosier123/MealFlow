@@ -310,6 +310,11 @@ interface ApiService {
     @POST("api/v1/office/provider/requests/{id}/return") suspend fun returnOfficeRequest(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeRequestDto
     @GET("api/v1/office/provider/credit/refunded") suspend fun refundedOfficeCredit(): OfficeRefundedToEmployeesDto
     /** His whole position in one row of numbers: cash, the week, the salary tab, in his hand, given back. */
+    @GET("api/v1/office/provider/suppliers") suspend fun supplierAccounts(): List<SupplierAccountDto>
+    @GET("api/v1/office/provider/suppliers/{id}/entries") suspend fun supplierEntries(@Path("id") id: String): List<SupplierEntryDto>
+    @POST("api/v1/office/provider/suppliers/purchases") suspend fun addSupplierPurchase(@Body request: SupplierPurchaseRequest): SupplierEntryDto
+    @POST("api/v1/office/provider/suppliers/payments") suspend fun addSupplierPayment(@Body request: SupplierPaymentRequest): SupplierEntryDto
+    @PUT("api/v1/office/provider/suppliers/terms") suspend fun setSupplierTerms(@Body request: SupplierTermsRequest): SupplierAccountDto
     @GET("api/v1/office/provider/summary") suspend fun providerOfficeSummary(): OfficeProviderSummaryDto
     @POST("api/v1/office/provider/requests/{id}/quotation") suspend fun providerQuote(@Path("id") id: String, @Body request: OfficeQuotationRequest): OfficeRequestDto
     @POST("api/v1/office/provider/requests/{id}/unavailable") suspend fun providerUnavailable(@Path("id") id: String, @Body request: OfficeUnavailableRequest): OfficeRequestDto

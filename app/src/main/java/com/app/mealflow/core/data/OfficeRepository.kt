@@ -52,6 +52,15 @@ class OfficeRepository(private val api: ApiService) {
     suspend fun returnRequest(id: String, reason: String) = api.returnOfficeRequest(id, OfficeReasonRequest(reason))
     suspend fun refundedCredit() = api.refundedOfficeCredit()
     suspend fun providerSummary() = api.providerOfficeSummary()
+    /** His own suppliers: what he bought with his money, what he paid, and the day he settles next. */
+    suspend fun supplierAccounts() = api.supplierAccounts()
+    suspend fun supplierEntries(id: String) = api.supplierEntries(id)
+    suspend fun addSupplierPurchase(vendorId: String, item: String, amount: Double, on: String) =
+        api.addSupplierPurchase(SupplierPurchaseRequest(vendorId, null, item, amount, on))
+    suspend fun addSupplierPayment(vendorId: String, amount: Double, on: String, reference: String?) =
+        api.addSupplierPayment(SupplierPaymentRequest(vendorId, null, amount, on, reference))
+    suspend fun setSupplierTerms(vendorId: String, cycle: String) =
+        api.setSupplierTerms(SupplierTermsRequest(vendorId, null, cycle, null))
     suspend fun reimbursements() = api.officeReimbursements()
     suspend fun settleReimbursement(id: String) = api.settleOfficeReimbursement(id)
     suspend fun platformFees(from: String? = null, to: String? = null) = api.officePlatformFees(from, to)
