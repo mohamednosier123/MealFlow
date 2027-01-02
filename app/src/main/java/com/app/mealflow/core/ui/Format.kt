@@ -59,6 +59,13 @@ fun formatDay(date: java.time.LocalDate): String = bidi(digits(pattern("d MMMM y
 fun latin(value: Long): String = digits(String.format(LATIN, "%d", value))
 fun latin(value: Int): String = digits(String.format(LATIN, "%d", value))
 
+/** A decimal with Latin digits and a point, to the number of places asked for, without trailing zeros. */
+fun latin(value: Double, decimals: Int = 2): String =
+    digits(java.math.BigDecimal(value).setScale(decimals, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString(), decimalMark = true)
+
+/** A number already written as text, its digits made Latin. */
+fun latin(value: String): String = digits(value, decimalMark = true)
+
 /** Money as people read it: two decimals, Latin digits. The server sends four; nobody wants to see them. */
 fun money(amount: String): String = digits(plainMoney(amount), decimalMark = true)
 

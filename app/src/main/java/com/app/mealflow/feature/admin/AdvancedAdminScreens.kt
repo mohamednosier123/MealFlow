@@ -1078,3 +1078,13 @@ private fun periodText(start: String, end: String): String = runCatching {
     com.app.mealflow.core.ui.formatDay(java.time.LocalDate.parse(start.take(10))) + " ← " +
         com.app.mealflow.core.ui.formatDay(java.time.LocalDate.parse(end.take(10)))
 }.getOrDefault(start + " ← " + end)
+
+/**
+ * A commission rate as the person typed it: 12.5% stays 12.5%. Cutting it to a whole number turned every half percent
+ * into a different rate on the screen than the one the settlement is made at.
+ */
+@androidx.compose.runtime.Composable
+private fun rateText(rate: Double): String {
+    val percent = rate * 100
+    return com.app.mealflow.core.ui.latin(percent) + "%"
+}
