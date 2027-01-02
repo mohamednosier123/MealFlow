@@ -45,6 +45,12 @@ jobs:
           set +e
           ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.app.mealflow.core.*" 2>&1 | tee test.log
           code=${PIPESTATUS[0]}
+          # A library that would not download is the network, not the code: try once more before failing.
+          if [ $code -ne 0 ] && grep -q "Could not resolve all files" test.log; then
+            sleep 30
+            ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.app.mealflow.core.*" 2>&1 | tee test.log
+            code=${PIPESTATUS[0]}
+          fi
           if [ $code -ne 0 ]; then
             summary=$(grep -E "^e: |error:|FAILED|What went wrong|Execution failed|Unresolved reference" -A1 test.log | head -40 | cut -c1-320 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=Unit tests failed::${summary}"
