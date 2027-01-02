@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,7 +31,7 @@ fun <T> StateContentInline(vm: com.app.mealflow.core.ui.LoadViewModel<T>, conten
             Text(st.error.userMessage(androidx.compose.ui.platform.LocalContext.current), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
             TextButton(onClick = vm::load) { Text(t("Retry", "إعادة المحاولة")) }
         }
-        is com.app.mealflow.core.ui.UiState.Success<*> -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { content(st.data) }
+        is com.app.mealflow.core.ui.UiState.Success<*> -> Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) { content(st.data as T) }
     }
 }
 
