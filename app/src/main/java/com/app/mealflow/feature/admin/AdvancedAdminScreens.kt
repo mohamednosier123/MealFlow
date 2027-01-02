@@ -605,12 +605,13 @@ fun AdminPaymentsScreen(container: AppContainer,onBack:()->Unit) {
             if(pending.isEmpty()) EmptyView(stringResource(R.string.admin_empty_settlements))
             else LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                 items(pending,key={it.id}) { payment ->
-                    var reference by rememberSaveable(payment.id) { mutableStateOf("SETTLEMENT-${payment.id.take(8)}") }
+                    // Empty: the reference is the provider's, and a made-up one filed the settlement as if it had one.
+                    var reference by rememberSaveable(payment.id) { mutableStateOf("") }
                     SectionCard {
                         Text(payment.employeeName,style=MaterialTheme.typography.titleMedium)
                         Text(payment.employeeEmail,style=MaterialTheme.typography.bodySmall)
                         Text(paymentMethodLabel(payment.provider) + " · " + egp(payment.amount.toString()))
-                        Text(tx("Order ", "طلب ") + "${payment.orderId.take(8)} · " + paymentStatusLabel(payment.status),style=MaterialTheme.typography.bodySmall)
+                        Text(tx("An order · ", "طلب · ") + paymentStatusLabel(payment.status),style=MaterialTheme.typography.bodySmall)
                         // Money that is not waiting for a settlement says which kind it is: a refund owed because the
                         // cash was already in the office boy's hand, or an order called off before anybody took it.
                         when {

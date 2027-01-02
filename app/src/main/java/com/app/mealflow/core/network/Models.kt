@@ -556,7 +556,9 @@ data class StockDto(
 @Serializable data class BuffetSessionDto(
     val id: String, val vendorId: String, val name: String, val nameEn: String? = null, val description: String? = null,
     val descriptionEn: String? = null,
-    val startsAt: String, val endsAt: String, val capacity: Int, val status: String
+    val startsAt: String, val endsAt: String, val capacity: Int, val status: String,
+    // How many places are still free: the number a person needs before deciding, which the screen used to leave out.
+    val bookedSeats: Int = 0, val seatsLeft: Int = capacity
 )
 @Serializable data class CreateBuffetRequest(
     val vendorId: String, val name: String, val description: String? = null,

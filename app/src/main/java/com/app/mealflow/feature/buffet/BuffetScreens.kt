@@ -111,7 +111,8 @@ fun BuffetSessionsScreen(container: AppContainer, onBack: () -> Unit, onOpenSess
                                 Text(localized(s.name, s.nameEn, s.name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 localized(s.description, s.descriptionEn, s.description)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                                 Text("${formatInstant(s.startsAt)} – ${formatInstant(s.endsAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(t("capacity ${s.capacity}", "السعة ${s.capacity}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                // The room left, not the room built: what a person needs before deciding to book.
+                                Text(t("${s.seatsLeft} seats left of ${s.capacity}", "فاضل ${s.seatsLeft} من ${s.capacity}"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }

@@ -28,6 +28,7 @@ fun paymentMethodLabel(method: String?): String {
         "ALLOWANCE" -> t("From the allowance", "من البدل")
         "WALLET" -> t("Wallet", "المحفظة")
         "CARD" -> t("Card", "بطاقة")
+        "PAYROLL" -> t("Deducted from salary", "خصم من المرتب")
         else -> humanizeCode(method)
     }
 }
