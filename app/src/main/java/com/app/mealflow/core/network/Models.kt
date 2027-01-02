@@ -102,7 +102,9 @@ data class MenuItemDto(
 
 @Serializable data class MenuCategoryDto(val id: String, val name: String, val nameAr: String? = null, val nameEn: String? = null, val items: List<MenuItemDto> = emptyList())
 
-@Serializable data class MenuDto(val vendor: VendorDto, val categories: List<MenuCategoryDto>)
+@Serializable data class MenuDto(val vendor: VendorDto, val categories: List<MenuCategoryDto>,
+    // A kitchen that is closed shows its dishes and says so, instead of letting an order be built that the server refuses.
+    val openNow: Boolean = true, val opensAt: String? = null, val closesAt: String? = null, val closedReason: String? = null)
 
 @Serializable data class OrderLineRequest(val itemId: String, val quantity: Int, val optionIds: List<String> = emptyList())
 

@@ -114,6 +114,22 @@ fun MenuScreen(vendorId: String, container: AppContainer, onBack: () -> Unit, on
                 val offeredTags = offeredDietTags(diet.values)
                 LazyColumn(Modifier.padding(padding), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { Text(menuFacts(v), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End, maxLines = 2) }
+                    // The kitchen's own hours: it says it is closed before an order is built, not after the server
+                    // refuses it. The hours are the restaurant's, so they are shown as they were set.
+                    if (menu.openNow.not()) {
+                        item {
+                            DesignCard {
+                                androidx.compose.material3.Text(
+                                    com.app.mealflow.core.ui.t("Closed now", "مقفول دلوقتي"),
+                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                androidx.compose.material3.Text(
+                                    if (menu.opensAt != null && menu.closesAt != null)
+                                        com.app.mealflow.core.ui.t("Orders from ${menu.opensAt!!.take(5)} to ${menu.closesAt!!.take(5)}", "الطلبات من ${menu.opensAt!!.take(5)} لـ ${menu.closesAt!!.take(5)}")
+                                    else com.app.mealflow.core.ui.t("Not taking orders right now", "مش بيستقبل طلبات دلوقتي"),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
                     if (!v.active) {
                         item {
                             DesignCard {
