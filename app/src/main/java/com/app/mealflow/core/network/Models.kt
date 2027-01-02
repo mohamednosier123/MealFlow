@@ -765,6 +765,8 @@ data class UnifiedReportDto(
     val createdAt: String,val cashCollectedAt: String? = null
 )
 @Serializable data class ConfirmSettlementRequest(val settlementReference: String)
+/** The reason and the reference are what makes a refund reconcilable; the amount is null for the whole payment. */
+@Serializable data class RefundPaymentRequest(val reason: String, val settlementReference: String, val amount: Double? = null)
 
 /** One purchase of office stock from a registered supplier. The supplier is left out when the supplier himself records it. */
 @Serializable data class SuppliesPurchaseRequest(val vendorId: String? = null, val purchasedOn: String? = null, val amount: String,

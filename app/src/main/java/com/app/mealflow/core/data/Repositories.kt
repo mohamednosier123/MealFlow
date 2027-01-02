@@ -376,6 +376,9 @@ class PaymentRepository(private val api: ApiService) {
     suspend fun cashQueue() = api.cashQueue()
     suspend fun cashCollected(id: String) = api.cashCollected(id)
     suspend fun confirm(id: String,reference: String) = api.confirmSettlement(id,ConfirmSettlementRequest(reference))
+    /** Money back on an order that was called off, whole or part of it. */
+    suspend fun refund(id: String, reason: String, reference: String, amount: Double? = null) =
+        api.refundPayment(id, RefundPaymentRequest(reason, reference, amount))
     /** The payments on one order, newest first: what was charged and what came back. */
     suspend fun orderPayments(orderId: String) = api.orderPayments(orderId)
 

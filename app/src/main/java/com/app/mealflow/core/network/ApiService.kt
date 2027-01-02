@@ -31,6 +31,7 @@ interface ApiService {
     @GET("api/v1/payments/cash-queue") suspend fun cashQueue(): List<CashToCollectDto>
     @POST("api/v1/payments/{id}/cash-collected") suspend fun cashCollected(@Path("id") id: String): PaymentIntentDto
     @POST("api/v1/payments/{id}/confirm-settlement") suspend fun confirmSettlement(@Path("id") id: String,@Body request: ConfirmSettlementRequest): PaymentIntentDto
+    @POST("api/v1/payments/{id}/refund") suspend fun refundPayment(@Path("id") id: String,@Body request: RefundPaymentRequest): PaymentIntentDto
 
     @GET("api/v1/me/food-preferences") suspend fun foodPreferences(): FoodPreferencesDto
     @PUT("api/v1/me/food-preferences") suspend fun updateFoodPreferences(@Body request: FoodPreferencesRequest)

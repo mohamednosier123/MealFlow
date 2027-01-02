@@ -614,9 +614,21 @@ fun AdminPaymentsScreen(container: AppContainer,onBack:()->Unit) {
                         // Money that is not waiting for a settlement says which kind it is: a refund owed because the
                         // cash was already in the office boy's hand, or an order called off before anybody took it.
                         when {
-                            payment.status == "REFUND_PENDING" -> Text(
-                                t("Refund pending - the cash was collected", "مسترد معلّق (الكاش اتقبض)"),
-                                style=MaterialTheme.typography.bodyMedium, color=MaterialTheme.colorScheme.error)
+                            payment.status == "REFUND_PENDING" -> {
+                                Text(t("Refund pending - the cash was collected", "مسترد معلّق (الكاش اتقبض)"),
+                                    style=MaterialTheme.typography.bodyMedium, color=MaterialTheme.colorScheme.error)
+                                // The money goes back from here: a reason and the reference the refund was made with,
+                                // because a refund nobody can reconcile is a refund nobody can defend.
+                                var refundReason by rememberSaveable(payment.id) { mutableStateOf("") }
+                                var refundRef by rememberSaveable(payment.id) { mutableStateOf("") }
+                                OutlinedTextField(refundReason,{refundReason=it},label={Text(t("Why the money goes back", "سبب الاسترداد"))},modifier=Modifier.fillMaxWidth())
+                                OutlinedTextField(refundRef,{refundRef=it},label={Text(t("Refund reference", "مرجع الاسترداد"))},modifier=Modifier.fillMaxWidth())
+                                Button(enabled=refundReason.isNotBlank() && refundRef.isNotBlank(),onClick={
+                                    actions.run(onSuccess={vm.load();toast(tx("Refund recorded", "تم تسجيل الاسترداد"))}) {
+                                        container.payments.refund(payment.id, refundReason, refundRef)
+                                    }
+                                },modifier=Modifier.fillMaxWidth()){Text(t("Give the money back", "ردّ الفلوس"))}
+                            }
                             payment.status == "CANCELLED" -> Text(
                                 t("Cancelled before collection - nothing is owed", "ملغي قبل القبض - مفيش مبلغ مطلوب"),
                                 style=MaterialTheme.typography.bodyMedium, color=MaterialTheme.colorScheme.onSurfaceVariant)
