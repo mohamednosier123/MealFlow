@@ -108,7 +108,6 @@ internal fun ProviderOrdersTab(container: AppContainer, readOnly: Boolean = fals
 }
 
 /** Delivery is the handover: a photo that it happened, and the cash he actually took. */
-@Composable
 
 @Composable
 private fun HandoverDialog(order: OfficeOrderDto, onDismiss: () -> Unit, onConfirm: (String?, Double?) -> Unit) {
@@ -130,7 +129,6 @@ private fun HandoverDialog(order: OfficeOrderDto, onDismiss: () -> Unit, onConfi
 }
 
 /** Who owes him money, and who is late. */
-@Composable
 
 @Composable
 internal fun ProviderRequestsTab(container: AppContainer, readOnly: Boolean = false) {
@@ -243,8 +241,6 @@ internal fun ProviderRequestsTab(container: AppContainer, readOnly: Boolean = fa
 }
 
 @Composable
-
-@Composable
 internal fun ProviderStockTab(container: AppContainer) {
     val vm = rememberLoader("po-stock") { container.office.inventory() }
     val actions = rememberActions()
@@ -287,8 +283,6 @@ internal fun ProviderStockTab(container: AppContainer) {
         }
     }
 }
-
-@Composable
 
 @Composable
 private fun AddProductDialog(container: AppContainer, onDismiss: () -> Unit, onConfirm: (OfficeProductRequest) -> Unit) {
@@ -360,8 +354,6 @@ internal fun ProviderAccountsTab(container: AppContainer) {
 // ------------------------------------------------------------------ small dialogs
 
 @Composable
-
-@Composable
 private fun CollectDialog(a: OfficeAccountRowDto, onDismiss: () -> Unit, onConfirm: (Double, String, String?) -> Unit) {
     var amount by remember { mutableStateOf(a.balance.toString()) }
     var method by remember { mutableStateOf("CASH") }
@@ -383,5 +375,3 @@ private fun CollectDialog(a: OfficeAccountRowDto, onDismiss: () -> Unit, onConfi
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Back", "رجوع")) } },
     )
 }
-
-@Composable

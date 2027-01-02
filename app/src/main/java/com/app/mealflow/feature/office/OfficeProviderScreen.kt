@@ -94,10 +94,6 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
 }
 
 @Composable
-
-@Composable
 internal fun ActionButton(label: String, primary: Boolean = true, enabled: Boolean = true, onClick: () -> Unit) {
     if (primary) Button(onClick = onClick, enabled = enabled) { Text(label) } else OutlinedButton(onClick = onClick, enabled = enabled) { Text(label) }
 }
-
-@Composable

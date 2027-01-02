@@ -112,15 +112,11 @@ internal fun ProviderCreditTab(container: AppContainer) {
 }
 
 @Composable
-
-@Composable
 internal fun ReasonDialog(title: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var reason by remember { mutableStateOf("") }
     AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = { FormField(reason, { reason = it }, t("Reason (optional)", "السبب (اختياري)")) },
         confirmButton = { TextButton(onClick = { onConfirm(reason) }) { Text(t("Confirm", "تأكيد")) } }, dismissButton = { TextButton(onClick = onDismiss) { Text(t("Back", "رجوع")) } })
 }
-
-@Composable
 
 @Composable
 internal fun PriceDialog(title: String, hint: String?, initial: Double?, askNote: Boolean, onDismiss: () -> Unit, onConfirm: (Double, String?) -> Unit) {
@@ -141,8 +137,6 @@ internal fun PriceDialog(title: String, hint: String?, initial: Double?, askNote
 }
 
 @Composable
-
-@Composable
 internal fun NumberDialog(title: String, label: String, onDismiss: () -> Unit, signed: Boolean = false, initial: String = "", onConfirm: (Double) -> Unit) {
     var v by remember { mutableStateOf(initial) }
     AlertDialog(
@@ -152,5 +146,3 @@ internal fun NumberDialog(title: String, label: String, onDismiss: () -> Unit, s
         dismissButton = { TextButton(onClick = onDismiss) { Text(t("Back", "رجوع")) } },
     )
 }
-
-@Composable
