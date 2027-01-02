@@ -45,6 +45,8 @@ import kotlinx.serialization.Serializable
     val deliveryPhotoUrl: String? = null, val collectedAmount: Double? = null, val collectedAt: String? = null, val dueDate: String? = null,
 )
 @Serializable data class OfficeReasonRequest(val reason: String? = null)
+/** Money the office boy collected for something that was cancelled: he gives it back, with the reason on record. */
+@Serializable data class OfficeRefundCreditRequest(val reason: String? = null)
 
 @Serializable data class OfficeCreateRequest(
     val name: String, val description: String? = null, val quantity: Int, val note: String? = null, val locationId: String, val locationNote: String? = null, val paymentMethod: String, val idempotencyKey: String,
@@ -74,6 +76,8 @@ import kotlinx.serialization.Serializable
     /** A line points at a catalogue order or at a request, so both ids can be absent; the source says which one it is. */
     val orderId: String? = null, val requestId: String? = null, val source: String = "ORDER", val title: String? = null,
     val amount: Double = 0.0, val dueDate: String? = null, val status: String = "DUE", val paidAt: String? = null, val overdue: Boolean = false,
+    /** The office boy took the money and the thing never happened: [refundDue] is the row he still has to answer for. */
+    val refundedAt: String? = null, val refundReason: String? = null, val refundDue: Boolean = false,
 )
 @Serializable data class OfficeMyCreditDto(val outstanding: Double = 0.0, val nextDueDate: String? = null, val rows: List<OfficeCreditDto> = emptyList())
 @Serializable data class OfficeImportFileRequest(val filename: String, val contentBase64: String)

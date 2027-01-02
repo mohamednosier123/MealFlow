@@ -464,6 +464,9 @@ fun OfficeRequestDetailScreen(container: AppContainer, requestId: String, onBack
     val actions = rememberActions()
     var declining by remember { mutableStateOf(false) }
     var reason by remember { mutableStateOf("") }
+    // The money side of the request: cash handed to the office boy for it, and never given back because it was cancelled.
+    val credit = rememberLoader("office-request-credit-$requestId") { container.office.myCredit() }
+    var refunding by remember { mutableStateOf<com.app.mealflow.core.network.OfficeCreditDto?>(null) }
     ScreenScaffold(title = t("Request details", "تفاصيل الطلب"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { r ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -522,6 +525,32 @@ fun OfficeRequestDetailScreen(container: AppContainer, requestId: String, onBack
                 if (r.status in listOf("REQUESTED", "UNDER_REVIEW", "PRICE_PROPOSED", "APPROVED")) {
                     OutlinedButton(onClick = { actions.run(onSuccess = vm::load) { container.office.cancelRequest(r.id) } }, modifier = Modifier.fillMaxWidth()) { Text(t("Cancel the request", "إلغاء طلب المنتج")) }
                 }
+                // He paid the office boy in cash for this, and it was then cancelled: the money is still with him, and the
+                // one who handed it over is the one who says he got it back.
+                StateContent(credit) { c ->
+                    val line = c.rows.firstOrNull { it.requestId == r.id && it.refundDue }
+                    if (line != null) {
+                        HeroCard {
+                            Text(t("Your money is still with the office boy", "فلوسك لسه مع الأوفيس بوي"), style = MaterialTheme.typography.labelLarge)
+                            Text(egp(line.amount), style = MaterialTheme.typography.headlineSmall)
+                            Text(
+                                t("You paid it for this request and the request was cancelled. When he gives it back to you, confirm here.", "إنت دفعتها للطلب ده والطلب اتلغى. لما يرجّعها لك، أكد هنا."),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Button(onClick = { refunding = line }, modifier = Modifier.fillMaxWidth()) { Text(t("I got my money back from the office boy", "استلمت فلوسي من الأوفيس بوي")) }
+                        }
+                    }
+                }
+            }
+            refunding?.let { line ->
+                RefundDialog(
+                    row = line,
+                    onDismiss = { refunding = null },
+                    onConfirm = { note ->
+                        refunding = null
+                        actions.run(onSuccess = { credit.load(); vm.load() }) { container.office.refundCredit(line.id, note) }
+                    },
+                )
             }
             if (declining) androidx.compose.material3.AlertDialog(
                 onDismissRequest = { declining = false },

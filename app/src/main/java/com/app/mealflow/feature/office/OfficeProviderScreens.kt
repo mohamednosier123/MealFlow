@@ -209,19 +209,38 @@ private fun ProviderCreditTab(container: AppContainer) {
     StateContent(vm) { rows ->
         // he is reminded on his own phone the morning after a debt goes late
         com.app.mealflow.core.reminders.CreditReminders.scheduleForProvider(context, rows)
+        // The three numbers are the whole of his own money: still owed to him, already in his hand, and given back
+        // because the thing it was taken for never happened. They are read off the same rows the list shows.
+        val owedToHim = rows.filter { it.status == "DUE" }.sumOf { it.amount }
+        val collected = rows.filter { it.status == "PAID" }.sumOf { it.amount }
+        val givenBack = rows.filter { it.status == "REFUNDED" }.sumOf { it.amount }
         if (rows.isEmpty()) EmptyView(t("Nobody owes you anything.", "محدش عليه حاجة."))
         else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            item {
+                HeroCard {
+                    Text(t("Still owed to you", "لسه عليهم لك"), style = MaterialTheme.typography.labelLarge)
+                    Text(egp(owedToHim), style = MaterialTheme.typography.displaySmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        Stat(t("In your hand", "اتحصّل"), egp(collected), Modifier.weight(1f), labelLines = 2)
+                        Stat(t("Given back", "اترجّع"), egp(givenBack), Modifier.weight(1f), labelLines = 2)
+                    }
+                }
+            }
             items(rows, key = { it.id }) { c ->
                 SectionCard {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(c.employeeName, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         com.app.mealflow.core.ui.StatusChip(
                             when {
+                                c.status == "REFUNDED" -> t("Returned", "اترجعت")
+                                c.refundDue -> t("To be given back", "لازم ترجّعها")
                                 c.status == "PAID" -> t("Paid", "مدفوع")
                                 c.overdue -> t("Late", "متأخر")
                                 else -> t("Due", "مستحق")
                             },
                             when {
+                                c.status == "REFUNDED" -> MaterialTheme.colorScheme.onSurfaceVariant
+                                c.refundDue -> MaterialTheme.colorScheme.error
                                 c.status == "PAID" -> MaterialTheme.extra.success
                                 c.overdue -> MaterialTheme.colorScheme.error
                                 else -> MaterialTheme.extra.warning
@@ -235,6 +254,12 @@ private fun ProviderCreditTab(container: AppContainer) {
                     // the screen says the money came in instead of offering to record it again.
                     ActionButton(t("Payment received", "استلمت المبلغ"), enabled = c.status == "DUE") {
                         if (c.status == "DUE") actions.run(onSuccess = vm::load) { container.office.markCreditPaid(c.id) }
+                    }
+                    // He does not confirm this one: the money was never his, and the person who paid it is the one who
+                    // says he got it back. His side only shows that it went back, and when.
+                    if (c.status == "REFUNDED") {
+                        c.refundedAt?.let { LabeledRow(t("Returned on", "اترجعت في"), com.app.mealflow.core.ui.formatInstant(it)) }
+                        c.refundReason?.takeIf { it.isNotBlank() }?.let { LabeledRow(t("Why", "السبب"), it) }
                     }
                 }
             }

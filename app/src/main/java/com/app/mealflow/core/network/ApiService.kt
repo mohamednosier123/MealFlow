@@ -178,7 +178,7 @@ interface ApiService {
     @GET("api/v1/buffets/{sessionId}/reservations") suspend fun buffetReservations(@Path("sessionId") sessionId: String): List<BuffetReservationDto>
     @POST("api/v1/buffets/{sessionId}/reservations/{reservationId}/deliver") suspend fun deliverBuffetReservation(
         @Path("sessionId") sessionId: String, @Path("reservationId") reservationId: String): BuffetReservationDto
-    /** Who came: the operator marks the person in with the number of people who turned up. */
+    /** Who came: the operator records the number of people who turned up. The screens do not offer it yet. */
     @POST("api/v1/buffets/{sessionId}/reservations/{reservationId}/attend") suspend fun attendBuffetReservation(
         @Path("sessionId") sessionId: String, @Path("reservationId") reservationId: String, @Body request: BuffetAttendRequest
     ): BuffetReservationDto
@@ -278,6 +278,7 @@ interface ApiService {
     @GET("api/v1/office/credit/me") suspend fun myOfficeCredit(): OfficeMyCreditDto
     @GET("api/v1/office/provider/credit") suspend fun providerOfficeCredit(): List<OfficeCreditDto>
     @POST("api/v1/office/provider/credit/{id}/paid") suspend fun markOfficeCreditPaid(@Path("id") id: String): OfficeCreditDto
+    @POST("api/v1/office/credit/{id}/refund") suspend fun refundOfficeCredit(@Path("id") id: String, @Body request: OfficeRefundCreditRequest): OfficeCreditDto
     @GET("api/v1/office/provider/reimbursements") suspend fun officeReimbursements(): List<OfficeReimbursementDto>
     @POST("api/v1/office/admin/import/products/preview") suspend fun previewProductsImport(@Body request: OfficeImportFileRequest): OfficeImportProductPreview
     @POST("api/v1/office/admin/import/products/commit") suspend fun commitProductsImport(@Body request: OfficeImportFileRequest): OfficeImportResult

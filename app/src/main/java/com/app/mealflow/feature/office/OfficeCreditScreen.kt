@@ -8,14 +8,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.app.mealflow.AppContainer
 import com.app.mealflow.core.network.OfficeCreditDto
 import com.app.mealflow.core.ui.EmptyView
+import com.app.mealflow.core.ui.FormField
 import com.app.mealflow.core.ui.HeroCard
 import com.app.mealflow.core.ui.LabeledRow
 import com.app.mealflow.core.ui.ScreenScaffold
@@ -26,6 +34,7 @@ import com.app.mealflow.core.ui.StateContent
 import com.app.mealflow.core.ui.StatusChip
 import com.app.mealflow.core.ui.extra
 import com.app.mealflow.core.ui.formatDay
+import com.app.mealflow.core.ui.rememberActions
 import com.app.mealflow.core.ui.rememberLoader
 import com.app.mealflow.core.ui.t
 import java.time.LocalDate
@@ -38,6 +47,8 @@ import java.time.LocalDate
 @Composable
 fun OfficeCreditScreen(container: AppContainer, onBack: () -> Unit) {
     val vm = rememberLoader("office-credit") { container.office.myCredit() }
+    val actions = rememberActions()
+    var refunding by remember { mutableStateOf<OfficeCreditDto?>(null) }
     ScreenScaffold(title = t("Your account with the office boy", "حسابك مع الأوفيس بوي"), onBack = onBack) { padding ->
         StateContent(vm, Modifier.padding(padding)) { credit ->
             val rows = credit.rows
@@ -89,16 +100,29 @@ fun OfficeCreditScreen(container: AppContainer, onBack: () -> Unit) {
                         }
                     }
                 } else {
-                    items(rows, key = { it.id }) { row -> CreditLine(row) }
+                    items(rows, key = { it.id }) { row -> CreditLine(row, onRefund = if (row.refundDue) ({ refunding = row }) else null) }
                 }
+            }
+            refunding?.let { row ->
+                RefundDialog(
+                    row = row,
+                    onDismiss = { refunding = null },
+                    onConfirm = { reason ->
+                        refunding = null
+                        actions.run(onSuccess = vm::load) { container.office.refundCredit(row.id, reason) }
+                    },
+                )
             }
         }
     }
 }
 
-/** One line: what it was, where it came from, what it cost, and whether it is still owed. */
+/**
+ * One line: what it was, where it came from, what it cost, and whether it is still owed. When the money was taken and the
+ * thing it was for was then cancelled, the line carries the one thing he still has to do: say he got his money back.
+ */
 @Composable
-private fun CreditLine(row: OfficeCreditDto) {
+private fun CreditLine(row: OfficeCreditDto, onRefund: (() -> Unit)? = null) {
     SectionCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -108,11 +132,15 @@ private fun CreditLine(row: OfficeCreditDto) {
             }
             StatusChip(
                 when {
+                    row.status == "REFUNDED" -> t("Money back", "فلوسك رجعت")
+                    row.refundDue -> t("Waiting for your money", "مستني فلوسك")
                     row.status == "PAID" -> t("Paid", "متسدد")
                     row.overdue -> t("Late", "متأخر")
                     else -> t("Still to pay", "لسه")
                 },
                 when {
+                    row.status == "REFUNDED" -> MaterialTheme.extra.success
+                    row.refundDue -> MaterialTheme.colorScheme.error
                     row.status == "PAID" -> MaterialTheme.extra.success
                     row.overdue -> MaterialTheme.colorScheme.error
                     else -> MaterialTheme.extra.warning
@@ -122,7 +150,50 @@ private fun CreditLine(row: OfficeCreditDto) {
         LabeledRow(t("Amount", "المبلغ"), egp(row.amount), emphasized = true)
         if (row.status != "PAID") row.dueDate?.let { LabeledRow(t("Due", "الاستحقاق"), dayLabel(it)) }
         if (row.status == "PAID") row.paidAt?.let { LabeledRow(t("Received", "اتسدد في"), com.app.mealflow.core.ui.formatInstant(it)) }
+        if (row.status == "REFUNDED") {
+            row.refundedAt?.let { LabeledRow(t("Money came back", "فلوسك رجعت في"), com.app.mealflow.core.ui.formatInstant(it)) }
+            row.refundReason?.takeIf { it.isNotBlank() }?.let { LabeledRow(t("Why", "السبب"), it) }
+        }
+        // The request was cancelled after he paid cash: the money is with the office boy, and the person who handed it
+        // over is the one who says he got it back.
+        if (onRefund != null) {
+            Text(
+                t(
+                    "This request was cancelled after you paid. When he gives you the money back, say so here.",
+                    "الطلب اتلغى بعد ما دفعت. لما يرجّعلك الفلوس، أكد هنا.",
+                ),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(onClick = onRefund) { Text(t("I got my money back from the office boy", "استلمت فلوسي من الأوفيس بوي")) }
+        }
     }
+}
+
+/**
+ * Saying the money came back is a fact about his own pocket, so he says it, and the amount and the person are on the
+ * screen before he does. The reason is his to add, not required: the record keeps the time and who confirmed it.
+ */
+@Composable
+internal fun RefundDialog(row: OfficeCreditDto, onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
+    var note by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(t("Did you get your money back?", "استلمت فلوسك؟")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Text(
+                    t(
+                        "You paid " + egp(row.amount) + " to " + (row.providerName.ifBlank { "the office boy" }) + " for " + (row.title ?: "this item") + ", and it was cancelled. Confirming records the money as returned to you, and it leaves what you owe him.",
+                        "إنت دفعت " + egp(row.amount) + " لـ" + (row.providerName.ifBlank { "الأوفيس بوي" }) + " مقابل " + (row.title ?: "الحاجة دي") + "، والطلب اتلغى. لما تأكد، الفلوس بتتسجل إنها رجعتلك، وبتنزل من اللي عليك.",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                FormField(note, { note = it }, t("Anything to add? (optional)", "حاجة تحب تضيفها؟ (اختياري)"))
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(note.trim().ifBlank { null }) }) { Text(t("Yes, I got it", "أيوه استلمتها")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t("Back", "رجوع")) } },
+    )
 }
 
 @Composable
