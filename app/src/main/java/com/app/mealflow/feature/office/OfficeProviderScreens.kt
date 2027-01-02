@@ -74,8 +74,8 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
     // The numbers on top are those same books. A coordinator reads the queue and nothing else, so asking for them would
     // put a permission error above a screen that is working: a section that has nothing to show shows nothing.
     val perf = rememberLoader("office-performance-$ownBooks") { if (ownBooks) container.office.performance() else com.app.mealflow.core.network.OfficePerformanceDto() }
-    // His own sales are his business, and they are asked for on their own so they never sit among the company's figures.
-    val sales = rememberLoader("office-my-sales-$ownBooks") { if (ownBooks) container.office.mySales() else com.app.mealflow.core.network.OfficeMySalesDto() }
+    // One row of numbers for his own money: cash, the week, the salary tab, in his hand, given back.
+    val summary = rememberLoader("office-provider-summary-$ownBooks") { if (ownBooks) container.office.providerSummary() else com.app.mealflow.core.network.OfficeProviderSummaryDto() }
     val tabs = buildList {
         add(t("Orders", "الطلبات"))
         add(t("Requests", "طلبات المنتجات"))
@@ -88,23 +88,30 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
     val current = tab.coerceIn(0, tabs.lastIndex)
     ScreenScaffold(title = t("Office dashboard", "لوحة المكتب"), onBack = onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (ownBooks) StateContentInline(perf) { p ->
+            if (ownBooks) StateContentInline(summary) { m ->
+                // His money in one place, each part named: the same numbers every other screen reads, never a second
+                // version of them. Cash and the week are what is still owed to him, split by how it is collected; the
+                // salary tab is the company's, collected through him; the last two are money already settled.
                 Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                    // These are the company's numbers: what it pays through him.
+                    Text(t("Owed to me", "عليهم لك"), style = MaterialTheme.typography.labelLarge)
+                    Text(egp(m.owedTotal), style = MaterialTheme.typography.headlineMedium)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                        Stat(t("Completed", "المكتمل"), numberText(p.completed.toString()), Modifier.weight(1f), labelLines = 2)
-                        Stat(t("Avg. prep", "متوسط التجهيز"), p.avgPrepMinutes?.let { numberText("%.0f".format(it)) + " " + t("min", "د") } ?: "—", Modifier.weight(1f), labelLines = 2)
-                        Stat(t("Company items handed over", "حاجات الشركة اللي سلمتها"), numberText(p.companyFreeItems.toString()), Modifier.weight(1f), labelLines = 2)
-                        Stat(t("On the company's tab", "آجل على الشركة"), egp(p.companyDeferred), Modifier.weight(1f), labelLines = 2)
+                        Stat(t("Cash", "كاش"), egp(m.cash), Modifier.weight(1f), labelLines = 2)
+                        Stat(t("The week", "الأسبوع"), egp(m.week), Modifier.weight(1f), labelLines = 2)
+                        Stat(t("Salary tab", "آجل المرتب"), egp(m.salaryDeferred), Modifier.weight(1f), labelLines = 2)
                     }
-                    // His own money, under its own heading: sales he made and what people still owe him for them.
-                    StateContentInline(sales) { m ->
-                        Text(t("My sales", "مبيعاتي"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                            Stat(t("Sold", "اللي بعته"), egp(m.totalSales), Modifier.weight(1f), labelLines = 2)
-                            Stat(t("Owed to me", "لسه عليهم"), egp(m.outstandingCollections), Modifier.weight(1f), labelLines = 2)
-                        }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                        Stat(t("In my hand", "في إيدي"), egp(m.inHand), Modifier.weight(1f), labelLines = 2)
+                        Stat(t("Given back", "رجّعت للموظفين"), egp(m.givenBack), Modifier.weight(1f), labelLines = 2)
                     }
+                }
+            }
+            if (ownBooks) StateContentInline(perf) { p ->
+                // The company's work, not his money: how much he got through and how fast.
+                Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                    Stat(t("Completed", "المكتمل"), numberText(p.completed.toString()), Modifier.weight(1f), labelLines = 2)
+                    Stat(t("Avg. prep", "متوسط التجهيز"), p.avgPrepMinutes?.let { numberText("%.0f".format(it)) + " " + t("min", "د") } ?: "—", Modifier.weight(1f), labelLines = 2)
+                    Stat(t("Company items handed over", "حاجات الشركة اللي سلمتها"), numberText(p.companyFreeItems.toString()), Modifier.weight(1f), labelLines = 2)
                 }
             }
             ScrollableTabRow(selectedTabIndex = current, edgePadding = Spacing.xs) {
@@ -209,23 +216,10 @@ private fun ProviderCreditTab(container: AppContainer) {
     StateContent(vm) { rows ->
         // he is reminded on his own phone the morning after a debt goes late
         com.app.mealflow.core.reminders.CreditReminders.scheduleForProvider(context, rows)
-        // The three numbers are the whole of his own money: still owed to him, already in his hand, and given back
-        // because the thing it was taken for never happened. They are read off the same rows the list shows.
-        val owedToHim = rows.filter { it.status == "DUE" }.sumOf { it.amount }
-        val collected = rows.filter { it.status == "PAID" }.sumOf { it.amount }
-        val givenBack = rows.filter { it.status == "REFUNDED" }.sumOf { it.amount }
+        // The numbers themselves live in the one summary at the top of the screen, so the same money is never written
+        // twice with two values: this tab is the list of who and what, not a second set of totals.
         if (rows.isEmpty()) EmptyView(t("Nobody owes you anything.", "محدش عليه حاجة."))
         else LazyColumn(contentPadding = PaddingValues(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            item {
-                HeroCard {
-                    Text(t("Still owed to you", "لسه عليهم لك"), style = MaterialTheme.typography.labelLarge)
-                    Text(egp(owedToHim), style = MaterialTheme.typography.displaySmall)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                        Stat(t("In your hand", "اتحصّل"), egp(collected), Modifier.weight(1f), labelLines = 2)
-                        Stat(t("Given back to employees", "رجّعت للموظفين"), egp(givenBack), Modifier.weight(1f), labelLines = 2)
-                    }
-                }
-            }
             items(rows, key = { it.id }) { c ->
                 SectionCard {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

@@ -306,6 +306,8 @@ interface ApiService {
     /** The item went back after delivery: the office boy (or an administrator) says so, with the reason. */
     @POST("api/v1/office/provider/requests/{id}/return") suspend fun returnOfficeRequest(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeRequestDto
     @GET("api/v1/office/provider/credit/refunded") suspend fun refundedOfficeCredit(): OfficeRefundedToEmployeesDto
+    /** His whole position in one row of numbers: cash, the week, the salary tab, in his hand, given back. */
+    @GET("api/v1/office/provider/summary") suspend fun providerOfficeSummary(): OfficeProviderSummaryDto
     @POST("api/v1/office/provider/requests/{id}/quotation") suspend fun providerQuote(@Path("id") id: String, @Body request: OfficeQuotationRequest): OfficeRequestDto
     @POST("api/v1/office/provider/requests/{id}/unavailable") suspend fun providerUnavailable(@Path("id") id: String, @Body request: OfficeUnavailableRequest): OfficeRequestDto
     @POST("api/v1/office/provider/requests/{id}/reject") suspend fun providerRejectRequest(@Path("id") id: String, @Body request: OfficeReasonRequest): OfficeRequestDto

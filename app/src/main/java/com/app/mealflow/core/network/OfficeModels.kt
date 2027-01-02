@@ -79,6 +79,11 @@ import kotlinx.serialization.Serializable
     /** The office boy took the money and the thing never happened: [refundDue] is the row he still has to answer for. */
     val refundedAt: String? = null, val refundReason: String? = null, val refundDue: Boolean = false,
 )
+/** One row of numbers for the office boy, so no two screens can disagree about the same money. */
+@Serializable data class OfficeProviderSummaryDto(
+    val cash: Double = 0.0, val week: Double = 0.0, val salaryDeferred: Double = 0.0, val owedTotal: Double = 0.0,
+    val inHand: Double = 0.0, val givenBack: Double = 0.0,
+)
 /** The money the office boy has given back to employees: the mirror of what one employee got back. */
 @Serializable data class OfficeRefundedToEmployeesDto(val total: Double = 0.0, val count: Int = 0, val rows: List<OfficeCreditDto> = emptyList())
 @Serializable data class OfficeMyCreditDto(val outstanding: Double = 0.0, val nextDueDate: String? = null, val rows: List<OfficeCreditDto> = emptyList(), val refundedToMe: Double = 0.0)
