@@ -849,3 +849,7 @@ data class SubsidyNoteDto(
 
 @Serializable data class VendorManagerDto(val employeeId: String, val fullName: String)
 @Serializable data class VendorManagerRequest(val employeeId: String)
+
+/** Cash the caller has to take for an order, or has to give back for one that was called off. */
+@Serializable
+data class CashLineDto(val orderId: String, val employeeName: String, val amount: Double, val toGiveBack: Boolean)

@@ -60,6 +60,7 @@ fun DriverDeliveriesScreen(container: AppContainer) {
             // One list, with the pool on top of it: two lists side by side in the same screen meant the second one
             // drew over the first and the pool was invisible.
             LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                item { com.app.mealflow.feature.payments.CashDeskCard(container) }
                 item { PoolSection(poolVm, container, onTaken = { poolVm.load(); vm.load() }) }
                 if (deliveries.isEmpty()) item { Text(t("No deliveries assigned to you yet.", "مفيش توصيلات متعيّنة لك لسه."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(deliveries.sortedBy { it.status in setOf("DELIVERED", "FAILED", "CANCELLED") },key={it.id}) { delivery ->

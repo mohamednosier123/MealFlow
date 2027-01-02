@@ -22,6 +22,9 @@ interface ApiService {
     @GET("api/v1/me/orders/statement") suspend fun ordersStatement(@Query("from") from: String?, @Query("to") to: String?): OrderStatementDto
     /** The signed-in employee changes his own order. The server's path is /mine: /lines never existed and answered 404. */
     @PUT("api/v1/orders/{id}/mine") suspend fun updateOrderLines(@Path("id") id: String, @Body request: UpdateOrderLinesRequest): OrderDto
+    @GET("api/v1/payments/cash-desk") suspend fun cashDesk(): List<CashLineDto>
+    @POST("api/v1/payments/cash-desk/{orderId}/received") suspend fun cashReceived(@Path("orderId") orderId: String)
+    @POST("api/v1/payments/cash-desk/{orderId}/returned") suspend fun cashReturned(@Path("orderId") orderId: String)
     @POST("api/v1/payments") suspend fun createPayment(@Body request: CreatePaymentRequest): PaymentIntentDto
     @GET("api/v1/payments/orders/{orderId}/balance") suspend fun paymentBalance(@Path("orderId") orderId: String): PaymentBalanceDto
     @POST("api/v1/payments/orders/{orderId}/cancel-pending") suspend fun cancelPendingPayment(@Path("orderId") orderId: String)

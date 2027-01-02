@@ -51,6 +51,7 @@ import com.app.mealflow.core.network.OrderDto
 import com.app.mealflow.core.ui.formatInstant
 import com.app.mealflow.core.ui.t
 import com.app.mealflow.feature.supplies.SupplierSuppliesCard
+import com.app.mealflow.feature.payments.CashDeskCard
 
 @Composable
 fun HomeScreen(
@@ -90,6 +91,7 @@ fun HomeScreen(
                 } else {
                     item { Text(stringResource(R.string.home_greeting, data.me.fullName), style = MaterialTheme.typography.headlineSmall) }
                     // A supplier of office stock records what he delivered from here: his bills, and one button to add one.
+                    if (session.isVendorManager) item { CashDeskCard(container) }
                     if (session.isVendorManager) item { SupplierSuppliesCard(container) }
                     // The office boy opens this app to do the office job: that door comes before anything else.
                     if (session.isOfficeProvider) {
@@ -256,17 +258,17 @@ fun WalletSummary(w: WalletDto, onClick: (() -> Unit)? = null) {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        // Figures that explain the account but are not parts of the total are kept apart and said to be so: listed among
-        // the parts, they read as numbers that fail to add up.
+        // How the orders line is reached: what was spent on orders less what was paid on it. Kept apart from the parts of
+        // the total, because neither figure is one of them.
         val paidCash = w.ordersPaidCash?.takeIf { (it.amount.toDoubleOrNull() ?: 0.0) != 0.0 }
         if (paidCash != null || w.ordersLedgerTotal != null) {
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Text(
-                t("For reference, not added to the total", "للعلم بس، مش داخلين في الإجمالي"),
+                t("Orders: spent less paid", "الطلبات = كشف الطلبات ناقص المدفوع منها"),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             w.ordersLedgerTotal?.let { LabeledRow(t("Orders statement", "كشف الطلبات"), it.label()) }
-            paidCash?.let { LabeledRow(t("Paid in cash", "دفعتها كاش"), it.label()) }
+            paidCash?.let { LabeledRow(t("Paid on them", "المدفوع منها"), it.label()) }
         }
         AllowanceBar(R.string.allowance_month_left, w.remainingMonthlyAllowance, w.monthlyAllowance)
         if (w.remainingDailyAllowance != null) LabeledRow(stringResource(R.string.allowance_day_left), w.remainingDailyAllowance.label())
