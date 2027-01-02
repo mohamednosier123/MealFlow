@@ -475,12 +475,12 @@ fun AdminAllowanceScreen(container: AppContainer, onBack: () -> Unit) {
                     Text(stringResource(R.string.allowance_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     // Every number here is printed the way the rest of the app prints numbers, and read back whatever
                     // digits the keyboard gives.
-                    FormField(numberText(foodPct), { foodPct = numberText(it) }, t("Food %", "نسبة الأكل ٪"), keyboard = KeyboardType.Decimal)
-                    FormField(numberText(daily), { daily = numberText(it) }, t("Daily cap", "السقف اليومي"), keyboard = KeyboardType.Decimal)
+                    FormField(foodPct, { foodPct = it }, t("Food %", "نسبة الأكل ٪"), keyboard = KeyboardType.Decimal)
+                    FormField(daily, { daily = it }, t("Daily cap", "السقف اليومي"), keyboard = KeyboardType.Decimal)
                     Text(t("Most the company pays in one day. Leave it empty for no cap.", "أقصى حاجة الشركة بتدفعها في اليوم. سيبه فارغ لو مفيش حد."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FormField(numberText(monthly), { monthly = numberText(it) }, t("Monthly cap", "السقف الشهري"), keyboard = KeyboardType.Decimal)
+                    FormField(monthly, { monthly = it }, t("Monthly cap", "السقف الشهري"), keyboard = KeyboardType.Decimal)
                     Text(t("Most the company pays in one month. Leave it empty for no cap.", "أقصى حاجة الشركة بتدفعها في الشهر. سيبه فارغ لو مفيش حد."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FormField(numberText(perOrder), { perOrder = numberText(it) }, stringResource(R.string.allowance_per_order), keyboard = KeyboardType.Decimal)
+                    FormField(perOrder, { perOrder = it }, stringResource(R.string.allowance_per_order), keyboard = KeyboardType.Decimal)
                     Text(t("Most the company pays on one order. Leave it empty for no cap.", "أقصى حاجة الشركة بتدفعها في الطلب الواحد. سيبه فارغ لو مفيش حد."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(
                         onClick = {
@@ -507,7 +507,7 @@ fun AdminAllowanceScreen(container: AppContainer, onBack: () -> Unit) {
 }
 
 /** A value as the field shows it: the app's digits, and nothing at all when the server has no cap. */
-private fun numberOrEmpty(value: Double?): String = value?.let { com.app.mealflow.core.ui.numberText(plainPercent(it)) }.orEmpty()
+private fun numberOrEmpty(value: Double?): String = value?.let { plainPercent(it) }.orEmpty()
 
 // ------------------------------------------------------------------ vendors and menus
 

@@ -58,6 +58,7 @@ fun formatDay(date: java.time.LocalDate): String = bidi(digits(pattern("d MMMM y
 /** A whole number with Latin digits, whatever the interface language is. */
 fun latin(value: Long): String = digits(String.format(LATIN, "%d", value))
 fun latin(value: Int): String = digits(String.format(LATIN, "%d", value))
+fun latin(value: Double, decimals: Int = 1): String = digits(String.format(LATIN, "%.${decimals}f", value), decimalMark = true)
 
 /** Money as people read it: two decimals, Latin digits. The server sends four; nobody wants to see them. */
 fun money(amount: String): String = digits(plainMoney(amount), decimalMark = true)

@@ -357,7 +357,7 @@ private fun PollCard(poll: TeamPollDto, showVoters: Boolean, onVote: (String) ->
 /** A share of the poll, written the way the screen writes numbers: ٣٣٫٣٪. */
 @Composable
 private fun percentText(percent: Double): String =
-    com.app.mealflow.core.ui.numberText(String.format(java.util.Locale.US, "%.1f", percent)) + t("%", "٪")
+    com.app.mealflow.core.ui.latin(percent, 1) + t("%", "٪")
 
 @Composable
 fun TeamAutomationScreen(container: AppContainer, onBack: () -> Unit, session: com.app.mealflow.core.network.Session) {
