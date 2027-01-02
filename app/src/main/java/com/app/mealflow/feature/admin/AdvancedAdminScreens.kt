@@ -700,7 +700,9 @@ fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
     var vendorId by rememberSaveable { mutableStateOf("") }
     var from by rememberSaveable { mutableStateOf("") }
     var to by rememberSaveable { mutableStateOf("") }
-    var commission by rememberSaveable { mutableStateOf("0") }
+    // Empty, not zero: a commission nobody typed is not a commission of nothing, and a settlement at 0% pays the
+    // supplier in full without anybody deciding to.
+    var commission by rememberSaveable { mutableStateOf("") }
     var preview by remember { mutableStateOf<VendorSettlementPreviewDto?>(null) }
     // Two requests feed this screen; when either fails say it once, with one retry.
     val listState by vm.state.collectAsStateWithLifecycle()
@@ -764,10 +766,13 @@ fun AdminVendorSettlementsScreen(container: AppContainer, onBack: () -> Unit) {
                             }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_preview)) }
                             preview?.let { p ->
                                 LabeledRow(settlementGrossLabel(kind), egp(p.gross.toString()) + " (" + settlementCountLabel(kind, p.orderCount) + ")")
-                                LabeledRow(t("Commission rate", "نسبة العمولة"), (p.commissionRate * 100).toInt().toString() + "%")
+                                LabeledRow(t("Commission rate", "نسبة العمولة"), rateText(p.commissionRate))
                                 LabeledRow(t("Commission", "العمولة"), egp(p.commission.toString()))
+                                LabeledRow(t("Cash already collected", "الكاش المقبوض"), egp(p.cashCollected.toString()))
                                 LabeledRow(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_net), egp(p.net.toString()), emphasized = true)
-                                Button(enabled = p.orderCount > 0, modifier = Modifier.fillMaxWidth(), onClick = {
+                                if (p.net < 0) Text(t("The supplier owes the company on this period.", "المورد مدين للشركة في الفترة دي."),
+                                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                Button(enabled = p.orderCount > 0 && p.net >= 0, modifier = Modifier.fillMaxWidth(), onClick = {
                                     actions.run(onSuccess = { preview = null; vm.load(); toast(tx("Done", "تم")) }) { container.payments.createVendorSettlement(vendorId, from, to, rate(), kind) }
                                 }) { Text(androidx.compose.ui.res.stringResource(com.app.mealflow.R.string.settle_create)) }
                             }

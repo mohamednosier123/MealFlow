@@ -127,7 +127,10 @@ data class MenuItemDto(
 @Serializable data class VendorSettlementVoidRequest(val reason: String)
 
 @Serializable data class VendorSettlementPreviewDto(val vendorId: String, val vendorName: String, val from: String, val to: String, val gross: Double,
-    val commissionRate: Double, val commission: Double, val net: Double, val orderCount: Int)
+    val commissionRate: Double, val commission: Double, val net: Double, val orderCount: Int,
+    // The server sends these two and the screen dropped them, so the numbers on it did not add up: the net is the
+    // gross minus the commission minus the cash the restaurant already took, and "position" says who owes whom.
+    val cashCollected: Double = 0.0, val position: String? = null)
 
 // The settlement endpoints send money as JSON numbers (90.0000), not as strings like the rest of the API. Reading them
 // as strings threw a serialization error, and the screen said "something went wrong" over data that had arrived fine.
