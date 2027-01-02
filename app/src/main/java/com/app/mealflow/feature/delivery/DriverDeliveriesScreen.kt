@@ -39,6 +39,10 @@ fun DriverDeliveriesScreen(container: AppContainer) {
     val vm=rememberLoader("driver-deliveries") { container.delivery.myDeliveries() }
     // The pool of ready orders nobody has taken. It is the driver's first stop: take one, then deliver it.
     val poolVm=rememberLoader("driver-pool") { container.delivery.availableDeliveries() }
+    // The cash on the order he is carrying: the driver is the one who takes it, so the driver is the one who says he has
+    // it. The office boy has nothing to do with restaurant orders.
+    val cashVm=rememberLoader("driver-cash") { container.payments.cashQueue() }
+    val cashRows=(cashVm.state.collectAsStateWithLifecycle().value as? UiState.Success<List<CashToCollectDto>>)?.data.orEmpty()
     val actions=rememberActions()
     val toast=toastOf()
     ScreenScaffold(title=t("My deliveries", "توصيلاتي"),actions={
@@ -108,6 +112,15 @@ fun DriverDeliveriesScreen(container: AppContainer) {
                                     container.delivery.updateStatus(delivery.id,"FAILED")
                                 }
                             }) { Text(t("Failed", "فشل")) }
+                        }
+                        val cashToTake=cashRows.firstOrNull { it.orderId==delivery.orderId && it.cashCollectedAt==null }
+                        if(!finished && cashToTake!=null) {
+                            Button(
+                                onClick={ actions.run(onSuccess={ cashVm.load(); toast(tx("Cash recorded", "تم تسجيل استلام الكاش")) }) {
+                                    container.payments.cashCollected(cashToTake.id)
+                                } },
+                                modifier=Modifier.fillMaxWidth().padding(top=4.dp)
+                            ) { Text(t("I took the cash", "استلمت الكاش")) }
                         }
                     }
                 }

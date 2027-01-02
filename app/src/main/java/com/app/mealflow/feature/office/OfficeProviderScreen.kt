@@ -46,7 +46,6 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
             add(t("Stock", "المخزون"))
             add(t("Accounts", "الحسابات"))
             add(t("Credit", "الآجل"))
-            add(t("Cash", "الكاش"))
         }
     }
     val current = tab.coerceIn(0, tabs.lastIndex)
@@ -88,8 +87,7 @@ fun OfficeProviderScreen(container: AppContainer, onBack: () -> Unit) {
                 1 -> ProviderRequestsTab(container, readOnly = !ownBooks)
                 2 -> ProviderStockTab(container)
                 3 -> ProviderAccountsTab(container)
-                4 -> ProviderCreditTab(container)
-                else -> ProviderCashTab(container)
+                else -> ProviderCreditTab(container)
             }
         }
     }
