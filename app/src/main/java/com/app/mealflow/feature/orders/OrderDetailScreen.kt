@@ -164,12 +164,15 @@ fun OrderDetailScreen(orderId: String, container: AppContainer, onBack: () -> Un
                                 Text(t("Your payment", "دفعتك"),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
                                 Text(t("Remaining: ", "الباقي: ") + com.app.mealflow.core.ui.egp(balance.remaining.toString()))
                                 if(balance.remaining>0.0) {
-                                    Button(onClick={
+                                    // The order was placed one way, so it is paid that way: offering both put a cash
+                                    // button on a salary order and a salary button on a cash one.
+                                    val cash = order.paymentMode == null || order.paymentMode == "CASH"
+                                    if (cash) Button(onClick={
                                         actions.run(onSuccess={toast(tx("Cash collection requested", "تم طلب تحصيل كاش"));paymentBalanceVm.load();vm.load()}) {
                                             container.payments.create("CASH",balance.remaining,order.id)
                                         }
                                     },modifier=Modifier.fillMaxWidth()){Text(t("Pay by cash", "الدفع كاش"))}
-                                    OutlinedButton(onClick={
+                                    else OutlinedButton(onClick={
                                         actions.run(onSuccess={toast(tx("Payroll deduction requested", "تم طلب خصم من الراتب"));paymentBalanceVm.load();vm.load()}) {
                                             container.payments.create("PAYROLL",balance.remaining,order.id)
                                         }

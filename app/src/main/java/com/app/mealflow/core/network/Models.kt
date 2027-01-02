@@ -178,6 +178,8 @@ data class OrderDto(
     val vendorName: String,
     val status: String,
     val paymentStatus: String,
+    /** CASH or DEFERRED, as the order was placed. Absent on older servers, which offered both ways at once. */
+    val paymentMode: String? = null,
     val lines: List<OrderLineDto> = emptyList(),
     val itemsTotal: MoneyDto,
     val deliveryFee: MoneyDto,
